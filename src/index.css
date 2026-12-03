@@ -30,6 +30,33 @@
   }
 }
 
+/* Vùng an toàn của iPhone / Android (tai thỏ, Dynamic Island, thanh Home). Ứng dụng iOS chạy toàn màn hình
+   (viewport-fit=cover, contentInset "never") nên mỗi màn hình tự chừa chỗ; trên máy tính các giá trị này bằng 0. */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+/* Thanh tiêu đề cao 3.5rem (h-14) cộng phần tai thỏ: nền thanh tiêu đề phủ lên vùng thanh trạng thái như ứng dụng native */
+@utility h-header {
+  height: calc(3.5rem + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+}
+
+/* iOS tự phóng to cả trang khi chạm vào ô nhập có cỡ chữ < 16px. Trên điện thoại nâng mọi ô nhập cỡ chữ nhỏ
+   (text-xs, text-sm, text-[10px]...[15px]) lên 16px; ô có chữ lớn hơn (vd. ô PassCode) giữ nguyên. */
+@media (max-width: 639px) {
+  :is(input, select, textarea):is(.text-xs, .text-sm, [class*="text-[10px]"], [class*="text-[11px]"], [class*="text-[12px]"],
+    [class*="text-[13px]"], [class*="text-[14px]"], [class*="text-[15px]"]) {
+    font-size: 16px;
+  }
+}
+
 /* Tailwind v4 mặc định cho `dark:` theo hệ điều hành; ép theo class `.dark` trên <html> do App.jsx điều khiển */
 @custom-variant dark (&:where(.dark, .dark *));
 

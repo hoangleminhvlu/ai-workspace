@@ -296,32 +296,35 @@ export default function CommManager() {
   const visible = (conversations || []).filter(c => !term || conversationTitle(c, me).toLowerCase().includes(term));
   const typingNames = Object.values(typing[activeId] || {}).filter(t => t && t.until > Date.now()).map(t => t.name);
   const chip = STATUS_CHIP[status];
+  // Điện thoại (< md): khi đang xem một hội thoại, ẩn thanh tiêu đề trang; ChatPane có nút quay về danh sách (kiểu iMessage)
+  const chatOpen = !!info?.allowed && !!detail && detail.id === activeId;
 
   return (
-    <div className="w-screen h-app flex flex-col bg-app text-fg font-sans antialiased overflow-hidden">
-      <header className="h-14 border-b border-line bg-panel px-4 sm:px-6 flex items-center gap-3 shrink-0">
-        <button onClick={() => navigate('/')} aria-label="Về AI Workspace" className="p-1.5 rounded-lg hover:bg-hover text-fg-muted hover:text-fg-strong transition-all">
-          <ArrowLeft size={16} />
+    <div className="w-screen h-app flex flex-col bg-app text-fg font-sans antialiased overflow-hidden pb-safe px-safe">
+      <header className={`h-header border-b border-line bg-panel px-4 sm:px-6 items-center gap-3 shrink-0 ${chatOpen ? 'hidden md:flex' : 'flex'}`}>
+        <button onClick={() => navigate('/')} aria-label="Về AI Workspace" className="p-2.5 -ml-1 sm:p-1.5 sm:ml-0 rounded-lg hover:bg-hover text-fg-muted hover:text-fg-strong transition-all">
+          <ArrowLeft size={18} className="sm:w-4 sm:h-4" />
         </button>
-        <MessagesSquare size={16} className="text-fg-muted" />
-        <span className="text-sm font-bold uppercase tracking-wider text-fg truncate">Trao đổi trực tuyến</span>
+        <MessagesSquare size={16} className="text-fg-muted shrink-0" />
+        <span className="text-base font-semibold text-fg-strong sm:text-sm sm:font-bold sm:uppercase sm:tracking-wider sm:text-fg truncate">Trao đổi trực tuyến</span>
         <span className="hidden md:inline text-xs text-fg-muted truncate">Người dùng · Nhóm · Trợ lý AI</span>
         {info?.can_view_archive && (
           <button onClick={() => navigate('/comm/archive')} title="Nhóm đã kết thúc: xem nguyên trạng, chỉ đọc (Quản trị viên)"
-            className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold text-fg-muted hover:text-fg-strong hover:bg-hover">
-            <Archive size={13} /><span className="hidden sm:inline">Lưu trữ nhóm</span>
+            aria-label="Lưu trữ nhóm"
+            className="ml-auto shrink-0 inline-flex items-center gap-1.5 p-2.5 sm:px-2 sm:py-1 rounded-lg text-[11px] font-semibold text-fg-muted hover:text-fg-strong hover:bg-hover">
+            <Archive size={18} className="sm:w-[13px] sm:h-[13px]" /><span className="hidden sm:inline">Lưu trữ nhóm</span>
           </button>
         )}
         {info?.allowed && (
-          <span className={`${info?.can_view_archive ? '' : 'ml-auto '}inline-flex items-center gap-1.5 text-[11px] text-fg-muted`} role="status">
+          <span className={`${info?.can_view_archive ? '' : 'ml-auto '}shrink-0 inline-flex items-center gap-1.5 text-[12px] sm:text-[11px] text-fg-muted`} role="status">
             <span className={`w-2 h-2 rounded-full ${chip.cls}`} />{chip.label}
           </span>
         )}
       </header>
-      {notice && <div className="px-4 pt-3"><Notice notice={notice} onClose={() => setNotice(null)} /></div>}
+      {notice && <div className={`px-4 pt-3 ${chatOpen ? 'max-md:pt-[calc(0.75rem+env(safe-area-inset-top))]' : ''}`}><Notice notice={notice} onClose={() => setNotice(null)} /></div>}
 
       {info && !info.allowed && (
-        <div className="p-6"><Notice notice={{ type: 'info', text: `Vai trò của bạn không được dùng Trao đổi trực tuyến (tài khoản Khách dùng chung không lưu được hội thoại riêng).` }} /></div>
+        <div className="p-4 sm:p-6"><Notice notice={{ type: 'info', text: `Vai trò của bạn không được dùng Trao đổi trực tuyến (tài khoản Khách dùng chung không lưu được hội thoại riêng).` }} /></div>
       )}
 
       {info?.allowed && (
@@ -336,26 +339,26 @@ export default function CommManager() {
             </div>
             <ul className="flex-1 overflow-y-auto">
               {conversations === null ? (
-                <li className="p-4 text-xs text-fg-subtle flex items-center gap-2"><Loader2 size={13} className="animate-spin" /> Đang tải...</li>
+                <li className="p-4 text-[14px] sm:text-xs text-fg-subtle flex items-center gap-2"><Loader2 size={13} className="animate-spin" /> Đang tải...</li>
               ) : visible.length === 0 ? (
-                <li className="p-6 text-center text-xs text-fg-subtle">
+                <li className="p-6 text-center text-[14px] sm:text-xs text-fg-subtle">
                   {term ? 'Không có hội thoại phù hợp.' : 'Chưa có hội thoại nào. Bấm + để nhắn tin cho đồng nghiệp, tạo nhóm hoặc hỏi Trợ lý AI.'}
                 </li>
               ) : visible.map(c => (
                 <li key={c.id}>
                   <button onClick={() => openConversation(c.id)} aria-current={c.id === activeId ? 'true' : undefined}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors ${c.id === activeId ? 'bg-active' : 'hover:bg-hover'}`}>
-                    <Avatar name={conversationTitle(c, me)} kind={c.kind} online={c.peer ? c.peer.online : undefined} />
+                    className={`w-full min-h-[64px] sm:min-h-0 flex items-center gap-3 px-4 sm:px-3 py-2.5 text-left transition-colors ${c.id === activeId ? 'bg-active' : 'hover:bg-hover'}`}>
+                    <Avatar name={conversationTitle(c, me)} kind={c.kind} online={c.peer ? c.peer.online : undefined} size="lg" />
                     <span className="flex-1 min-w-0">
                       <span className="flex items-center gap-2">
-                        <span className={`flex-1 truncate text-xs ${c.unread ? 'font-bold text-fg-strong' : 'font-semibold text-fg'}`}>{conversationTitle(c, me)}</span>
-                        <span className="text-[10px] text-fg-subtle shrink-0">{formatShortTime(c.last_message?.created_at || c.last_msg_at)}</span>
+                        <span className={`flex-1 truncate text-[15px] sm:text-xs ${c.unread ? 'font-bold text-fg-strong' : 'font-semibold text-fg'}`}>{conversationTitle(c, me)}</span>
+                        <span className="text-[12px] sm:text-[10px] text-fg-subtle shrink-0">{formatShortTime(c.last_message?.created_at || c.last_msg_at)}</span>
                       </span>
                       <span className="flex items-center gap-2">
-                        <span className={`flex-1 truncate text-[11px] ${c.unread ? 'text-fg' : 'text-fg-subtle'}`}>
+                        <span className={`flex-1 truncate text-[13px] sm:text-[11px] ${c.unread ? 'text-fg' : 'text-fg-subtle'}`}>
                           {aiStreams[c.id] ? 'Trợ lý AI đang trả lời...' : preview(c.last_message, me)}
                         </span>
-                        {c.unread > 0 && <span className="shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">{c.unread > 99 ? '99+' : c.unread}</span>}
+                        {c.unread > 0 && <span className="shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 text-white text-[11px] sm:text-[10px] font-bold flex items-center justify-center">{c.unread > 99 ? '99+' : c.unread}</span>}
                       </span>
                     </span>
                   </button>
@@ -377,7 +380,7 @@ export default function CommManager() {
               callsAllowed={!!info.calls?.allowed} inCall={!!call && call.phase !== 'ended'} onCall={startCall}
               aiModels={aiModels} onAiModelChange={changeAiModel} onRefreshAiModels={loadAiModels} />
           ) : (
-            <div className={`${activeId ? 'flex' : 'hidden md:flex'} flex-1 items-center justify-center text-xs text-fg-subtle`}>
+            <div className={`${activeId ? 'flex' : 'hidden md:flex'} flex-1 items-center justify-center text-[14px] sm:text-xs text-fg-subtle`}>
               {activeId ? <span className="flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Đang mở hội thoại...</span>
                 : <span className="flex flex-col items-center gap-2"><MessagesSquare size={28} className="opacity-40" />Chọn một hội thoại hoặc bấm + để bắt đầu.</span>}
             </div>

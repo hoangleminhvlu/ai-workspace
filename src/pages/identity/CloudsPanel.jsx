@@ -29,11 +29,11 @@ const badId = (value) => !!String(value || '').trim() && !OWNER_ID_RE.test(Strin
 
 const StatusBadges = ({ status, visibility, lifecycle }) => (
   <div className="flex flex-wrap gap-1">
-    <span className={`px-1.5 py-px rounded border text-[10px] ${status.visibility === 'Public' ? 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/30 dark:text-violet-400 dark:border-violet-900/50' : 'bg-elevated text-fg-muted border-line'}`}>
+    <span className={`px-1.5 py-px rounded border text-[12px] sm:text-[10px] ${status.visibility === 'Public' ? 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/30 dark:text-violet-400 dark:border-violet-900/50' : 'bg-elevated text-fg-muted border-line'}`}>
       {visibility?.[status.visibility] || status.visibility}
     </span>
-    {status.lifecycle && <span className={`px-1.5 py-px rounded border text-[10px] ${LIFECYCLE_CLS[status.lifecycle] || ''}`}>{lifecycle?.[status.lifecycle] || status.lifecycle}</span>}
-    {status.schedule && <span className="px-1.5 py-px rounded border text-[10px] bg-elevated text-fg-muted border-line" title="Lịch làm việc (iDCloudStatus)">{status.schedule}</span>}
+    {status.lifecycle && <span className={`px-1.5 py-px rounded border text-[12px] sm:text-[10px] ${LIFECYCLE_CLS[status.lifecycle] || ''}`}>{lifecycle?.[status.lifecycle] || status.lifecycle}</span>}
+    {status.schedule && <span className="px-1.5 py-px rounded border text-[12px] sm:text-[10px] bg-elevated text-fg-muted border-line" title="Lịch làm việc (iDCloudStatus)">{status.schedule}</span>}
   </div>
 );
 
@@ -89,7 +89,7 @@ function EditDialog({ cloud, data, onClose, onSaved }) {
           <Field label="Trưởng nhóm (OwnerID)"><input value={form.primary_member} onChange={e => setForm({ ...form, primary_member: e.target.value.trim() })} className={`${inputCls} font-mono`} /></Field>
           <Field label="Người hướng dẫn (OwnerID)" hint="Phân tách bằng dấu phẩy"><input value={form.supervisors} onChange={e => setForm({ ...form, supervisors: e.target.value })} className={`${inputCls} font-mono`} /></Field>
         </div>
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
           <Button onClick={onClose}>Hủy</Button>
           <Button type="submit" variant="primary" icon={Save} busy={busy} disabled={invalid}>Lưu</Button>
         </div>
@@ -126,26 +126,26 @@ function MembersDialog({ cloud, canManage, onClose, onSaved }) {
     <Modal title={`Thành viên ${current.name} (${current.branch}/${current.gid_number})`} onClose={onClose} width="max-w-xl">
       <div className="flex flex-col gap-3">
         <Notice notice={notice} onClose={() => setNotice(null)} />
-        <div className="text-[11px] text-fg-muted">
+        <div className="text-[13px] sm:text-[11px] text-fg-muted break-words">
           Trưởng nhóm: <b className="font-mono text-fg">{current.primary_member || '—'}</b> · Người hướng dẫn: <b className="font-mono text-fg">{current.supervisors.join(', ') || '—'}</b>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {current.member_ids.length === 0 && <span className="text-xs italic text-fg-subtle">Chưa có thành viên.</span>}
+          {current.member_ids.length === 0 && <span className="text-[14px] sm:text-xs italic text-fg-subtle">Chưa có thành viên.</span>}
           {current.member_ids.map(uid => (
-            <span key={uid} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-line bg-elevated text-[11px] font-mono">
+            <span key={uid} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-line bg-elevated text-[13px] sm:text-[11px] font-mono">
               {uid}
               {canManage && (
-                <button onClick={() => apply(`rm-${uid}`, [], [uid])} disabled={!!busy} aria-label={`Bớt thành viên ${uid}`} className="text-red-600 dark:text-red-400 hover:opacity-70 disabled:opacity-40">
-                  <UserMinus size={11} />
+                <button onClick={() => apply(`rm-${uid}`, [], [uid])} disabled={!!busy} aria-label={`Bớt thành viên ${uid}`} className="p-1.5 -m-1 sm:p-0 sm:m-0 text-red-600 dark:text-red-400 hover:opacity-70 disabled:opacity-40">
+                  <UserMinus size={16} className="sm:w-[11px] sm:h-[11px]" />
                 </button>
               )}
             </span>
           ))}
         </div>
         {canManage && (
-          <form onSubmit={add} className="flex gap-2 items-end">
+          <form onSubmit={add} className="flex flex-wrap sm:flex-nowrap gap-2 items-end [&>label]:flex-1 sm:[&>label]:flex-none">
             <Field label="Thêm thành viên (mã định danh OwnerID, phân tách bằng dấu phẩy)">
-              <input value={adding} onChange={e => setAdding(e.target.value)} className={`${controlCls} w-72 font-mono`} placeholder="2174802010123, NV001" />
+              <input value={adding} onChange={e => setAdding(e.target.value)} className={`${controlCls} w-full sm:w-72 font-mono`} placeholder="2174802010123, NV001" />
             </Field>
             <Button type="submit" variant="primary" icon={UserPlus} busy={busy === 'add'} disabled={!parseIds(adding).length || badIds(adding).length > 0}>Thêm</Button>
           </form>
@@ -194,8 +194,8 @@ function RestoreDialog({ archive, onClose, onRestored }) {
     <Modal title="Khôi phục Kho Tri thức đã lưu trữ" onClose={onClose} width="max-w-xl">
       <div className="flex flex-col gap-3">
         <Notice notice={error ? { type: 'error', text: error } : null} />
-        <div className="text-[11px] text-fg-muted leading-relaxed border border-line rounded-lg p-3 bg-elevated/40">
-          <div>Bản lưu trữ: <code className="font-mono text-fg">{archive.collection}</code></div>
+        <div className="text-[13px] sm:text-[11px] text-fg-muted leading-relaxed border border-line rounded-lg p-3 bg-elevated/40 break-words">
+          <div>Bản lưu trữ: <code className="font-mono text-fg break-all">{archive.collection}</code></div>
           <div>Phân vùng cũ: <b className="text-fg">{archive.cloud_name || '—'}</b> <span className="font-mono">({archive.key || '—'})</span> · lưu trữ lúc {formatTime(archive.archived_at)}</div>
           <div><b className="text-fg">{archive.chunks}</b> đoạn tri thức từ <b className="text-fg">{archive.files}</b> tệp</div>
         </div>
@@ -213,13 +213,13 @@ function RestoreDialog({ archive, onClose, onRestored }) {
           <Notice notice={{ type: 'error', text: `Phân vùng đích ${chosen.name} khác dự án đã lưu trữ (${archive.cloud_name}): mọi thành viên của ${chosen.name} sẽ khai thác được tri thức này.` }} />
         )}
         {archive.synced_chunks > 0 && (
-          <p className="text-[11px] text-amber-700 dark:text-amber-400">
+          <p className="text-[13px] sm:text-[11px] text-amber-700 dark:text-amber-400">
             {archive.synced_chunks} đoạn được nạp từ thư mục Kho Dữ liệu cũ. Nếu tệp gốc không còn trong thư mục của phân vùng đích,
             lần “Đồng bộ thư mục” sau có thể gỡ các đoạn này: hãy đưa lại tệp gốc vào Kho Dữ liệu trước khi đồng bộ.
           </p>
         )}
-        <p className="text-[11px] text-fg-subtle">Thao tác cần nhập lại PassCode để xác nhận.</p>
-        <div className="flex justify-end gap-2">
+        <p className="text-[13px] sm:text-[11px] text-fg-subtle">Thao tác cần nhập lại PassCode để xác nhận.</p>
+        <div className="flex justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
           <Button onClick={onClose}>Hủy</Button>
           <Button variant="primary" icon={ArchiveRestore} busy={busy} disabled={!chosen} onClick={restore}>Khôi phục</Button>
         </div>
@@ -252,14 +252,37 @@ function ArchivesSection({ version, onNotice }) {
 
   return (
     <Section title="Kho Tri thức đã lưu trữ" icon={Archive} actions={<Button icon={RefreshCw} onClick={() => load()}>Tải lại</Button>}>
-      <p className="text-[11px] text-fg-muted leading-relaxed">
+      <p className="text-[13px] sm:text-[11px] text-fg-muted leading-relaxed">
         Khi thu hồi phân vùng, Kho Tri thức được đổi tên thành <code className="font-mono">&lt;collection&gt;__a&lt;thời điểm&gt;</code> để
         dự án được cấp lại cùng gidNumber bắt đầu với kho trống. Khôi phục để thành viên của một phân vùng đang hoạt động khai thác lại tri thức này.
       </p>
       <input aria-label="Tìm Kho Tri thức đã lưu trữ" value={q} onChange={e => setQ(e.target.value)}
-        placeholder="Mã phân vùng cũ, collection hoặc gidNumber" className={`${controlCls} w-72`} />
+        placeholder="Mã phân vùng cũ, collection hoặc gidNumber" className={`${controlCls} w-full sm:w-72`} />
       <Notice notice={error ? { type: 'error', text: error } : null} />
-      <div className="overflow-x-auto">
+      {/* Điện thoại: thẻ thay cho bảng */}
+      <ul className="sm:hidden flex flex-col gap-2">
+        {archives === null ? (
+          <li className="py-6 text-center text-[14px] text-fg-subtle italic">Đang tải...</li>
+        ) : archives.length === 0 ? (
+          <li className="py-6 text-center text-[14px] text-fg-subtle italic">Không có Kho Tri thức nào đã lưu trữ.</li>
+        ) : archives.map(a => (
+          <li key={a.collection} className="border border-line rounded-xl p-3 flex flex-col gap-1.5 text-[13px] text-fg-muted">
+            <div>
+              <div className="text-[14px] font-mono font-semibold text-fg-strong break-all">{a.cloud_name || '—'}</div>
+              <div className="text-[12px] font-mono text-fg-subtle">{a.key || '—'}</div>
+            </div>
+            <div className="font-mono text-[12px] break-all">{a.collection}</div>
+            {a.reason === 'allocate' && <div className="text-[12px] text-fg-subtle">Tri thức còn sót khi cấp phát</div>}
+            <div>
+              {formatTime(a.archived_at)}
+              {a.archived_by && <span className="text-[12px] text-fg-subtle"> · bởi <span className="font-mono">{a.archived_by}</span></span>}
+            </div>
+            <div><b className="text-fg">{a.chunks}</b> đoạn · {a.files} tệp</div>
+            <Button icon={ArchiveRestore} disabled={!a.chunks} onClick={() => setRestoring(a)} className="w-full mt-1">Khôi phục</Button>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden sm:block overflow-x-auto">
         <table className="w-full text-xs text-left border-collapse">
           <thead>
             <tr className="border-b border-line text-fg-muted">
@@ -359,40 +382,40 @@ export default function CloudsPanel() {
     } finally { setBusy(''); }
   };
 
-  if (!data) return <div className="flex flex-col gap-4"><Notice notice={notice} />{!notice && <p className="text-xs text-fg-subtle">Đang tải danh mục phân vùng...</p>}</div>;
+  if (!data) return <div className="flex flex-col gap-4"><Notice notice={notice} />{!notice && <p className="text-[14px] sm:text-xs text-fg-subtle">Đang tải danh mục phân vùng...</p>}</div>;
   const canManage = data.can_manage;
   const freeTotal = Object.values(data.templates_free || {}).reduce((a, b) => a + b, 0);
   const createInvalid = badIds(form.supervisors).length > 0 || badIds(form.members).length > 0 || badId(form.primary_member);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 sm:gap-4">
       <Notice notice={notice} onClose={() => setNotice(null)} />
 
       <Section title="Phân vùng làm việc (iDragonCloud)" icon={FolderKanban} actions={
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button icon={RefreshCw} onClick={() => load()} disabled={!!busy}>Tải lại</Button>
           {canManage && <Button variant="primary" icon={Plus} disabled={!freeTotal} onClick={() => { setForm(EMPTY_FORM); setShowCreate(v => !v); }}>Cấp phát phân vùng</Button>}
         </div>
       }>
-        <p className="text-[11px] text-fg-muted leading-relaxed">
+        <p className="text-[13px] sm:text-[11px] text-fg-muted leading-relaxed">
           Mỗi phân vùng (dự án, nhóm thực tập, hội đồng) là một entry <code className="font-mono">cn=&lt;gid&gt;,ou=&lt;Nhánh&gt;,ou=&lt;ORGID&gt;</code> trên OpenLDAP,
           có Kho Dữ liệu và Kho Tri thức riêng. Thành viên được quản trị tại đây, độc lập với vai trò của người dùng.
           Phân vùng trống còn lại: {Object.entries(data.templates_free || {}).map(([b, n]) => <span key={b} className="mr-2"><b className="text-fg">{n}</b> {data.branches[b] || b}</span>)}
         </p>
 
         <div className="flex flex-wrap gap-2">
-          <select aria-label="Nhánh" value={filters.branch} onChange={e => setFilter({ branch: e.target.value })} className={`${controlCls} w-auto`}>
+          <select aria-label="Nhánh" value={filters.branch} onChange={e => setFilter({ branch: e.target.value })} className={`${controlCls} flex-1 min-w-0 sm:flex-none sm:w-auto`}>
             <option value="">Mọi nhánh</option>
             {Object.entries(data.branches).map(([k, label]) => <option key={k} value={k}>{label} ({k})</option>)}
           </select>
-          <select aria-label="Tiến độ" value={filters.lifecycle} onChange={e => setFilter({ lifecycle: e.target.value })} className={`${controlCls} w-auto`}>
+          <select aria-label="Tiến độ" value={filters.lifecycle} onChange={e => setFilter({ lifecycle: e.target.value })} className={`${controlCls} flex-1 min-w-0 sm:flex-none sm:w-auto`}>
             <option value="">Mọi tiến độ</option>
             {Object.entries(data.lifecycle).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
           </select>
-          <input aria-label="Tìm phân vùng" value={filters.q} onChange={e => setFilter({ q: e.target.value })} placeholder="Mã, tên đề tài hoặc gidNumber" className={`${controlCls} w-60`} />
+          <input aria-label="Tìm phân vùng" value={filters.q} onChange={e => setFilter({ q: e.target.value })} placeholder="Mã, tên đề tài hoặc gidNumber" className={`${controlCls} basis-full sm:basis-auto sm:w-60`} />
           {canManage && (
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-fg-muted">
-              <input type="checkbox" checked={filters.include_templates} onChange={e => setFilter({ include_templates: e.target.checked })} /> Hiện phân vùng trống
+            <label className="inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 text-[14px] sm:text-[11px] text-fg-muted">
+              <input type="checkbox" className="w-5 h-5 sm:w-auto sm:h-auto" checked={filters.include_templates} onChange={e => setFilter({ include_templates: e.target.checked })} /> Hiện phân vùng trống
             </label>
           )}
         </div>
@@ -422,14 +445,44 @@ export default function CloudsPanel() {
               <Field label="Người hướng dẫn (OwnerID)"><input value={form.supervisors} onChange={e => setForm({ ...form, supervisors: e.target.value })} className={`${inputCls} font-mono`} placeholder="GV001" /></Field>
               <Field label="Thành viên (OwnerID)"><input value={form.members} onChange={e => setForm({ ...form, members: e.target.value })} className={`${inputCls} font-mono`} placeholder="2174802010123, 2174802010124" /></Field>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
               <Button onClick={() => setShowCreate(false)}>Hủy</Button>
               <Button type="submit" variant="primary" icon={Save} busy={busy === 'create'} disabled={createInvalid}>Cấp phát</Button>
             </div>
           </form>
         )}
 
-        <div className="overflow-x-auto">
+        {/* Điện thoại: thẻ thay cho bảng 6 cột */}
+        <ul className="sm:hidden flex flex-col gap-2">
+          {data.clouds.length === 0 ? (
+            <li className="py-10 text-center text-[14px] text-fg-subtle italic">Không có phân vùng nào.</li>
+          ) : data.clouds.map(c => (
+            <li key={c.dn} className={`border border-line rounded-xl p-3 flex flex-col gap-2 text-[13px] ${c.template ? 'opacity-60' : ''}`}>
+              <div>
+                <div className="text-[14px] font-mono font-semibold text-fg-strong break-all">{c.name || 'Template'}</div>
+                <div className="text-[12px] font-mono text-fg-subtle">{c.branch}/{c.gid_number} · {data.types[c.type] || c.type || '—'}</div>
+              </div>
+              <div className="text-[14px] text-fg break-words">{c.template ? <i className="text-fg-subtle">Phân vùng trống</i> : c.description}</div>
+              <StatusBadges status={c.status} visibility={data.visibility} lifecycle={data.lifecycle} />
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <button onClick={() => setMembersOf(c)} disabled={c.template} className="inline-flex items-center gap-1.5 min-h-10 font-semibold text-blue-600 dark:text-blue-400 disabled:text-fg-subtle">
+                  <Users size={16} />{c.member_ids.length} thành viên
+                </button>
+                <span className="text-[12px] text-fg-subtle">HD: <span className="font-mono">{c.supervisors.join(', ') || '—'}</span></span>
+              </div>
+              <div className="flex items-center gap-1 font-mono text-[12px] text-fg-muted break-all" title={c.folder}><Database size={14} className="shrink-0" />{c.collection}</div>
+              {canManage && !c.template && (
+                <div className="grid grid-cols-3 gap-1.5">
+                  <Button icon={FolderOpen} disabled={!!busy} className="px-2"
+                    onClick={() => { requestOpenDomain(`${c.branch}/${c.gid_number}`); navigate('/'); }}>Mở Kho</Button>
+                  <Button icon={Pencil} disabled={!!busy} className="px-2" onClick={() => setEditing(c)}>Sửa</Button>
+                  <Button variant="ghostDanger" icon={Trash2} busy={busy === `recycle-${c.dn}`} disabled={!!busy} className="px-2" onClick={() => recycle(c)}>Thu hồi</Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
             <thead>
               <tr className="border-b border-line text-fg-muted">

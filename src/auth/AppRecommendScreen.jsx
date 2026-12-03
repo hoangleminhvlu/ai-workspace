@@ -20,7 +20,7 @@ export default function AppRecommendScreen({ onContinue, orgInfo }) {
   const apps = [...APPS].sort((a, b) => (b.id === platform) - (a.id === platform));
   return (
     <div
-      className="w-screen h-app overflow-y-auto bg-[#090d16] flex justify-center p-4 text-slate-200 antialiased bg-cover bg-center bg-no-repeat"
+      className="w-screen h-app overflow-y-auto bg-[#090d16] flex justify-center pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] text-slate-200 antialiased bg-cover bg-center bg-no-repeat"
       style={{ backgroundImage: "linear-gradient(rgba(4,8,16,.72), rgba(4,8,16,.72)), url('/background.jpg')" }}
     >
       <main aria-labelledby="web-notice-title" className="w-full min-w-0 max-w-xl my-auto bg-slate-900/85 border border-slate-700/40 backdrop-blur-md rounded-2xl p-5 sm:p-7 shadow-2xl animate-fade-in">
@@ -73,13 +73,13 @@ export default function AppRecommendScreen({ onContinue, orgInfo }) {
 
         <p className="mt-3 text-xs text-slate-400 leading-relaxed">
           Bản dùng thử: Windows hoặc Android có thể hiện cảnh báo khi cài đặt. Chỉ tải từ trang GitHub chính thức trên và làm theo tệp HUONG_DAN_CAI_DAT.txt trong gói.{' '}
-          <a href={GUIDE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-cyan-400 hover:text-cyan-300 underline">
+          <a href={GUIDE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 py-1 sm:py-0 font-semibold text-cyan-400 hover:text-cyan-300 underline">
             Xem hướng dẫn <ExternalLink size={12} />
           </a>
         </p>
 
         <button type="button" onClick={onContinue}
-          className="mt-5 w-full bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-100 font-bold text-sm rounded-xl py-3 transition-all">
+          className="mt-5 w-full bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-100 font-bold text-sm rounded-xl py-3.5 sm:py-3 transition-all">
           Tiếp tục bằng Web App
         </button>
       </main>

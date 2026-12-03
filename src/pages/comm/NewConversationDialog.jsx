@@ -66,11 +66,11 @@ export default function NewConversationDialog({ info, onClose, onCreated }) {
 
   return (
     <Modal title="Hội thoại mới" onClose={onClose}>
-      <div role="tablist" className="flex flex-wrap gap-1 p-1 rounded-lg bg-elevated border border-line">
+      <div role="tablist" className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1 p-1 rounded-lg bg-elevated border border-line">
         {tabs.map(t => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => switchTab(t.id)}
-            className={`flex-1 min-w-[90px] inline-flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md text-[11px] font-semibold transition-colors ${tab === t.id ? 'bg-blue-600 text-white shadow-sm' : 'text-fg-muted hover:text-fg hover:bg-hover'}`}>
-            <t.icon size={12} />{t.label}
+            className={`flex-1 min-w-0 sm:min-w-[90px] min-h-10 sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md text-[13px] sm:text-[11px] font-semibold transition-colors ${tab === t.id ? 'bg-blue-600 text-white shadow-sm' : 'text-fg-muted hover:text-fg hover:bg-hover'}`}>
+            <t.icon size={15} className="shrink-0 sm:w-3 sm:h-3" />{t.label}
           </button>
         ))}
       </div>
@@ -90,8 +90,8 @@ export default function NewConversationDialog({ info, onClose, onCreated }) {
 
       {tab === 'ldap' && (
         <Field label="Nhóm (posixGroup) trên OpenLDAP" hint="Thành viên tự đồng bộ theo memberUid của nhóm; không thêm/bớt thủ công.">
-          {units === null ? <span className="text-xs text-fg-subtle">Đang tải...</span> : units.length === 0 ? (
-            <span className="text-xs text-fg-muted">Không có nhóm nào bạn được quản trị.</span>
+          {units === null ? <span className="text-[14px] sm:text-xs text-fg-subtle">Đang tải...</span> : units.length === 0 ? (
+            <span className="text-[14px] sm:text-xs text-fg-muted">Không có nhóm nào bạn được quản trị.</span>
           ) : (
             <select value={unit} onChange={e => setUnit(e.target.value)} className={inputCls}>
               {units.map(u => <option key={u.unit} value={u.unit}>{u.unit}{u.description ? ` – ${u.description}` : ''} ({u.member_count} thành viên)</option>)}
@@ -124,7 +124,7 @@ export default function NewConversationDialog({ info, onClose, onCreated }) {
       )}
 
       <Notice notice={notice} onClose={() => setNotice(null)} />
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 [&>button]:flex-1 sm:[&>button]:flex-initial">
         <Button onClick={onClose}>Hủy</Button>
         <Button variant="primary" busy={busy} disabled={!ready} onClick={submit}>{tab === 'direct' ? 'Nhắn tin' : 'Tạo hội thoại'}</Button>
       </div>
