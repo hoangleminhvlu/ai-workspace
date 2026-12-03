@@ -163,6 +163,30 @@ body { font-size: calc(1rem * var(--font-scale)); }
 .text-\[12px\] { font-size: calc(12px * var(--font-scale)); }
 .text-\[13px\] { font-size: calc(13px * var(--font-scale)); }
 .text-\[15px\] { font-size: calc(15px * var(--font-scale)); }
+/* Các quy tắc ngoài @layer ở trên luôn thắng utility của Tailwind (nằm trong @layer), kể cả biến thể sm: / md:. Giao diện
+   điện thoại viết chữ lớn trước rồi trả cỡ cũ từ sm: (vd. "text-[13px] sm:text-[11px]", PROSE "text-[15px] sm:text-[13px]"),
+   nên các biến thể sm: / md: cũng phải khai báo lại ngoài @layer, đặt sau, để màn hình rộng giữ đúng cỡ chữ như trước. */
+@media (width >= 40rem) {
+  .sm\:text-xs { font-size: var(--text-xs); }
+  .sm\:text-sm { font-size: var(--text-sm); }
+  .sm\:text-base { font-size: var(--text-base); }
+  .sm\:text-lg { font-size: var(--text-lg); }
+  .sm\:text-xl { font-size: var(--text-xl); }
+  .sm\:text-2xl { font-size: var(--text-2xl); }
+  .sm\:text-\[9px\] { font-size: calc(9px * var(--font-scale)); }
+  .sm\:text-\[10px\] { font-size: calc(10px * var(--font-scale)); }
+  .sm\:text-\[11px\] { font-size: calc(11px * var(--font-scale)); }
+  .sm\:text-\[12px\] { font-size: calc(12px * var(--font-scale)); }
+  .sm\:text-\[13px\] { font-size: calc(13px * var(--font-scale)); }
+  .sm\:text-\[15px\] { font-size: calc(15px * var(--font-scale)); }
+}
+@media (width >= 48rem) {
+  .md\:text-xs { font-size: var(--text-xs); }
+  .md\:text-sm { font-size: var(--text-sm); }
+  .md\:text-\[10px\] { font-size: calc(10px * var(--font-scale)); }
+  .md\:text-\[11px\] { font-size: calc(11px * var(--font-scale)); }
+  .md\:text-\[12px\] { font-size: calc(12px * var(--font-scale)); }
+}
 
 body {
   background-color: var(--bg-workspace);
