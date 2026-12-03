@@ -38,39 +38,44 @@ export default function GetCodeScreen({ email, errorMessage, isLoading, orgInfo,
   };
 
   return (
-    <div className="w-screen h-app overflow-y-auto bg-[#090d16] flex justify-center p-4 text-slate-200 select-none bg-cover bg-center" style={{ backgroundImage: "url('/background.jpg')" }}>
+    <div className="w-screen h-app overflow-y-auto bg-[#090d16] flex justify-center pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] text-slate-200 select-none bg-cover bg-center" style={{ backgroundImage: "url('/background.jpg')" }}>
       <div className="w-full min-w-0 max-w-sm my-auto bg-[#070d16]/80 border border-slate-700/30 backdrop-blur-xl rounded-2xl p-5 sm:p-6 shadow-2xl">
         <div className="text-center mb-5">
           <h3 className="text-base font-bold text-white flex items-center justify-center gap-2">
             <KeyRound size={18} className="text-indigo-400" /> Nhận PassCode qua Email
           </h3>
-          <p className="text-[11px] text-slate-400 mt-1">Cung cấp tài khoản Email đã đăng ký với tổ chức</p>
+          <p className="text-[13px] sm:text-[11px] text-slate-400 mt-1">Cung cấp tài khoản Email đã đăng ký với tổ chức</p>
           <GatewayOrgLine org={orgInfo} />
         </div>
 
         <form onSubmit={handleGetCodeSubmit} className="space-y-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Email đã đăng ký *</label>
+            <label className="text-xs sm:text-[10px] font-bold text-slate-400 sm:uppercase sm:tracking-wider">Email đã đăng ký *</label>
             <input 
-              type="email" 
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
               required 
               placeholder="username@company.vn" 
               value={email}
               onChange={e => setEmail(e.target.value)}
-              className="w-full bg-[#162235]/60 text-slate-100 font-medium rounded-xl px-4 py-3 text-xs focus:outline-none border border-slate-700/60 focus:border-indigo-500 transition-all"
+              className="w-full bg-[#162235]/60 text-slate-100 font-medium rounded-xl px-4 py-3 text-base sm:text-xs focus:outline-none border border-slate-700/60 focus:border-indigo-500 transition-all"
             />
           </div>
 
           {statusMessage && (
-            <div className="p-3 bg-emerald-950/30 border border-emerald-900/30 text-emerald-400 text-[11px] rounded-xl flex items-start gap-2 leading-relaxed">
-              <ShieldCheck size={13} className="shrink-0 mt-0.5 text-emerald-500" />
+            <div className="p-3 bg-emerald-950/30 border border-emerald-900/30 text-emerald-400 text-[13px] sm:text-[11px] rounded-xl flex items-start gap-2 leading-relaxed">
+              <ShieldCheck size={15} className="shrink-0 mt-0.5 text-emerald-500 sm:w-[13px] sm:h-[13px]" />
               <span>{statusMessage}</span>
             </div>
           )}
 
           {errorMessage && (
-            <div className="p-3 bg-red-950/30 border border-red-900/30 text-red-400 text-[11px] rounded-xl flex items-start gap-2 leading-relaxed">
-              <CircleAlert size={13} className="shrink-0 mt-0.5 text-red-500" />
+            <div className="p-3 bg-red-950/30 border border-red-900/30 text-red-400 text-[13px] sm:text-[11px] rounded-xl flex items-start gap-2 leading-relaxed">
+              <CircleAlert size={15} className="shrink-0 mt-0.5 text-red-500 sm:w-[13px] sm:h-[13px]" />
               <span>{errorMessage}</span>
             </div>
           )}
@@ -78,18 +83,18 @@ export default function GetCodeScreen({ email, errorMessage, isLoading, orgInfo,
           <button 
             type="submit" 
             disabled={isLoading || !email}
-            className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-700 text-white font-bold text-xs rounded-xl py-3 shadow-lg transition-all flex items-center justify-center gap-2"
+            className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-700 text-white font-bold text-sm sm:text-xs rounded-xl py-3.5 sm:py-3 shadow-lg transition-all flex items-center justify-center gap-2"
           >
-            {isLoading ? <Loader2 size={14} className="animate-spin" /> : <span>Gửi PassCode về Email</span>}
+            {isLoading ? <Loader2 size={16} className="animate-spin sm:w-3.5 sm:h-3.5" /> : <span>Gửi PassCode về Email</span>}
           </button>
         </form>
 
         <div className="mt-5 pt-3 border-t border-slate-800/60 text-center">
           <button 
             onClick={() => { setErrorMessage(''); setStatusMessage(''); setViewState('LOGIN'); }} 
-            className="text-[11px] font-medium text-slate-400 hover:text-indigo-400 transition-colors inline-flex items-center gap-1"
+            className="py-2.5 px-3 sm:p-0 text-[13px] sm:text-[11px] font-medium text-slate-400 hover:text-indigo-400 transition-colors inline-flex items-center gap-1"
           >
-            <CornerDownLeft size={12} /> Quay lại màn hình đăng nhập
+            <CornerDownLeft size={14} className="sm:w-3 sm:h-3" /> Quay lại màn hình đăng nhập
           </button>
         </div>
       </div>

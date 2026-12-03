@@ -45,7 +45,7 @@ const formatTime = (iso) => {
 function StateBadge({ state }) {
   const s = SERVICE_STATE[state] || SERVICE_STATE.unknown;
   return (
-    <span className={`inline-flex items-center gap-1 text-[11px] font-semibold shrink-0 ${s.text}`}>
+    <span className={`inline-flex items-center gap-1 text-[12px] sm:text-[11px] font-semibold shrink-0 ${s.text}`}>
       <s.Icon size={13} /> {s.label}
     </span>
   );
@@ -61,14 +61,14 @@ function ServiceCard({ service }) {
             <Icon size={15} className="text-blue-600 dark:text-blue-400" />
           </span>
           <div className="min-w-0">
-            <div className="text-sm font-bold text-fg-strong truncate">{service.name}</div>
-            <div className="text-[11px] text-fg-subtle truncate" title={service.role}>{service.role}</div>
+            <div className="text-[15px] sm:text-sm font-bold text-fg-strong truncate">{service.name}</div>
+            <div className="text-[12px] sm:text-[11px] text-fg-subtle truncate" title={service.role}>{service.role}</div>
           </div>
         </div>
         <StateBadge state={service.state} />
       </div>
-      <div className="text-xs text-fg leading-relaxed break-words">{service.detail || '—'}</div>
-      <div className="flex items-center justify-between gap-2 text-[11px] text-fg-subtle font-mono min-w-0">
+      <div className="text-[13px] sm:text-xs text-fg leading-relaxed break-words">{service.detail || '—'}</div>
+      <div className="flex items-center justify-between gap-2 text-[12px] sm:text-[11px] text-fg-subtle font-mono min-w-0">
         <span className="truncate" title={service.target}>{service.target || ''}</span>
         {service.latency_ms != null && <span className="shrink-0">{service.latency_ms} ms</span>}
       </div>
@@ -77,12 +77,12 @@ function ServiceCard({ service }) {
           {service.items.map(item => {
             const s = SERVICE_STATE[item.state] || SERVICE_STATE.unknown;
             return (
-              <li key={item.id} className="flex items-center gap-2 text-[11px] min-w-0"
+              <li key={item.id} className="flex items-center gap-2 text-[12px] sm:text-[11px] min-w-0"
                 title={item.checked_at ? `Lần gọi gần nhất: ${formatTime(item.checked_at)}` : undefined}>
                 <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${s.dot}`} />
                 <span className="font-semibold text-fg truncate">{item.name}</span>
                 <span className="font-mono text-fg-subtle truncate hidden sm:inline">{item.target}</span>
-                <span className={`ml-auto shrink-0 ${s.text}`}>{item.detail}</span>
+                <span className={`ml-auto min-w-0 text-right sm:text-left sm:shrink-0 ${s.text}`}>{item.detail}</span>
               </li>
             );
           })}
@@ -94,9 +94,9 @@ function ServiceCard({ service }) {
 
 function InfoRow({ label, children, mono = false }) {
   return (
-    <div className="flex items-start justify-between gap-3 py-1.5 border-b border-line last:border-0 text-xs">
+    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-0.5 sm:gap-3 py-2 sm:py-1.5 border-b border-line last:border-0 text-[13px] sm:text-xs">
       <span className="text-fg-muted shrink-0">{label}</span>
-      <span className={`text-fg-strong text-right break-all ${mono ? 'font-mono text-[11px]' : 'font-medium'}`}>{children}</span>
+      <span className={`text-fg-strong sm:text-right break-all ${mono ? 'font-mono text-[12px] sm:text-[11px]' : 'font-medium'}`}>{children}</span>
     </div>
   );
 }
@@ -112,7 +112,7 @@ const FEATURE_LABELS = {
 function PlatformCard({ platform }) {
   return (
     <div className="bg-panel border border-line rounded-2xl p-4 shadow-sm flex flex-col gap-3 min-w-0">
-      <h3 className="text-xs font-bold text-fg-strong uppercase tracking-wider flex items-center gap-2 border-b border-line pb-2">
+      <h3 className="text-[14px] sm:text-xs font-bold text-fg-strong sm:uppercase sm:tracking-wider flex items-center gap-2 border-b border-line pb-2">
         <Server size={14} className="text-blue-600 dark:text-blue-400" /> Tiến trình AI Platform
       </h3>
       <div>
@@ -121,7 +121,7 @@ function PlatformCard({ platform }) {
         <InfoRow label="Hệ điều hành / Python" mono>{platform.os} · Python {platform.python}</InfoRow>
         <InfoRow label="Đã chạy">{formatUptime(platform.uptime_seconds)} (từ {formatTime(platform.started_at)})</InfoRow>
       </div>
-      <h3 className="text-xs font-bold text-fg-strong uppercase tracking-wider flex items-center gap-2 border-b border-line pb-2 mt-1">
+      <h3 className="text-[14px] sm:text-xs font-bold text-fg-strong sm:uppercase sm:tracking-wider flex items-center gap-2 border-b border-line pb-2 mt-1">
         <Building2 size={14} className="text-blue-600 dark:text-blue-400" /> Tổ chức và AI Gateway
       </h3>
       <div>
@@ -133,7 +133,7 @@ function PlatformCard({ platform }) {
       </div>
       <div className="flex flex-wrap gap-1.5">
         {Object.entries(platform.features || {}).map(([key, on]) => (
-          <span key={key} className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${on
+          <span key={key} className={`px-2 py-0.5 rounded-full text-[12px] sm:text-[10px] font-semibold border ${on
             ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10'
             : 'border-line text-fg-subtle bg-elevated'}`} title={on ? 'Đang bật' : 'Đang tắt'}>
             {on ? '●' : '○'} {FEATURE_LABELS[key] || key}
@@ -181,9 +181,9 @@ export default function PlatformStatusPanel() {
         <div className="flex items-center gap-3 min-w-0">
           {overall ? <StateBadge state={overall} /> : <Loader2 size={14} className="animate-spin text-fg-muted" />}
           <div className="min-w-0">
-            <div className="text-sm font-bold text-fg-strong">{overall ? overallText[overall] : 'Đang kiểm tra các dịch vụ nền...'}</div>
+            <div className="text-[15px] sm:text-sm font-bold text-fg-strong">{overall ? overallText[overall] : 'Đang kiểm tra các dịch vụ nền...'}</div>
             {data && (
-              <div className="text-[11px] text-fg-subtle">
+              <div className="text-[12px] sm:text-[11px] text-fg-subtle">
                 {summary.ok || 0} hoạt động · {summary.warning || 0} cần xử lý · {summary.error || 0} lỗi · {summary.disabled || 0} tắt
                 {' · '}kiểm tra lúc {formatTime(data.timestamp)}
               </div>
@@ -191,13 +191,13 @@ export default function PlatformStatusPanel() {
           </div>
         </div>
         <button onClick={() => load(true)} disabled={loading}
-          className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-elevated border border-line text-fg hover:bg-hover disabled:opacity-60">
+          className="shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 sm:px-3 sm:py-1.5 rounded-lg text-[14px] sm:text-xs font-bold bg-elevated border border-line text-fg hover:bg-hover disabled:opacity-60">
           <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> Kiểm tra lại
         </button>
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/30 rounded-xl px-4 py-2.5">
+        <div className="flex items-center gap-2 text-[14px] sm:text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/30 rounded-xl px-4 py-2.5">
           <TriangleAlert size={14} className="shrink-0" />{error}
         </div>
       )}
@@ -205,7 +205,7 @@ export default function PlatformStatusPanel() {
       {data?.warnings?.length > 0 && (
         <div className="flex flex-col gap-2">
           {data.warnings.map((w, i) => (
-            <div key={i} className={`flex items-start gap-2 text-xs leading-relaxed border rounded-xl px-4 py-2.5 ${WARNING_STYLE[w.level] || WARNING_STYLE.info}`}>
+            <div key={i} className={`flex items-start gap-2 text-[13px] sm:text-xs leading-relaxed border rounded-xl px-4 py-2.5 ${WARNING_STYLE[w.level] || WARNING_STYLE.info}`}>
               {w.level === 'info' ? <Info size={14} className="shrink-0 mt-0.5" /> : <TriangleAlert size={14} className="shrink-0 mt-0.5" />}
               <span>{w.message}</span>
             </div>

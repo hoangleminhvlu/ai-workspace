@@ -27,7 +27,7 @@ export default function LoginScreen({ acceptJoinOffer, activeGateway, connectGat
       {/* KHỐI CHỨA FORM LOGIN CHIẾM ĐÚNG 1/3 CHIỀU RỘNG MÀN HÌNH BÊN PHẢI */}
       {/* min-w-0: ô PassCode giãn chữ (tracking) có bề rộng nội tại lớn, không được kéo khung rộng hơn màn hình điện thoại.
           overflow-y-auto: màn hình thấp (điện thoại xoay ngang, bàn phím ảo) vẫn cuộn tới được nút Xác thực */}
-      <div className="w-full min-w-0 lg:w-[28rem] xl:w-1/3 lg:shrink-0 h-full overflow-y-auto bg-[#070d16]/80 border-l border-slate-800/60 backdrop-blur-2xl flex items-start justify-center p-4 sm:p-6 shadow-2xl transition-all">
+      <div className="w-full min-w-0 lg:w-[28rem] xl:w-1/3 lg:shrink-0 h-full overflow-y-auto bg-[#070d16]/80 border-l border-slate-800/60 backdrop-blur-2xl flex items-start justify-center p-4 sm:p-6 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pt-[max(1.5rem,env(safe-area-inset-top))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] shadow-2xl transition-all">
         <div className="w-full min-w-0 max-w-sm my-auto bg-slate-900/50 border border-slate-700/30 backdrop-blur-md rounded-2xl p-5 sm:p-6 shadow-2xl">
           <div className="text-center mb-6">
             <div className="flex justify-center mb-2">
@@ -54,12 +54,12 @@ export default function LoginScreen({ acceptJoinOffer, activeGateway, connectGat
           {joinOffer ? (
             // PassCode đúng nhưng chưa thuộc Tổ chức: đề nghị đăng ký trở thành Khách (liên kết xác nhận gửi qua Email)
             <div className="space-y-4">
-              <div className={`p-3.5 border text-xs rounded-xl flex items-start gap-2 leading-relaxed font-medium ${joinOffer.sent ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-200' : 'bg-amber-950/40 border-amber-500/60 text-amber-100'}`}>
+              <div className={`p-3.5 border text-[13px] sm:text-xs rounded-xl flex items-start gap-2 leading-relaxed font-medium ${joinOffer.sent ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-200' : 'bg-amber-950/40 border-amber-500/60 text-amber-100'}`}>
                 {joinOffer.sent ? <ShieldCheck size={14} className="shrink-0 mt-0.5 text-emerald-400" /> : <UserPlus size={14} className="shrink-0 mt-0.5 text-amber-400" />}
                 <span>{joinOffer.message}</span>
               </div>
               {errorMessage && (
-                <div className="p-3.5 bg-red-950/40 border border-red-500/60 text-red-200 text-xs rounded-xl flex items-start gap-2 leading-relaxed font-medium">
+                <div className="p-3.5 bg-red-950/40 border border-red-500/60 text-red-200 text-[13px] sm:text-xs rounded-xl flex items-start gap-2 leading-relaxed font-medium">
                   <CircleAlert size={14} className="shrink-0 mt-0.5 text-red-400" />
                   <span>{errorMessage}</span>
                 </div>
@@ -71,8 +71,8 @@ export default function LoginScreen({ acceptJoinOffer, activeGateway, connectGat
                 </button>
               )}
               <button type="button" onClick={() => { setJoinOffer(null); setErrorMessage(''); }}
-                className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl py-3 transition-all flex items-center justify-center gap-2">
-                <CornerDownLeft size={13} /> {joinOffer.sent ? 'Quay lại đăng nhập' : 'Không, quay lại'}
+                className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm sm:text-xs rounded-xl py-3.5 sm:py-3 transition-all flex items-center justify-center gap-2">
+                <CornerDownLeft size={15} className="sm:w-[13px] sm:h-[13px]" /> {joinOffer.sent ? 'Quay lại đăng nhập' : 'Không, quay lại'}
               </button>
             </div>
           ) : (
@@ -82,22 +82,25 @@ export default function LoginScreen({ acceptJoinOffer, activeGateway, connectGat
               <label className="text-xs font-bold text-cyan-400 uppercase tracking-wider">NHẬP MÃ ĐĂNG NHẬP (PASSCODE)</label>
               <input 
                 type="password"
-                inputMode="numeric"
+                inputMode="text"
                 autoComplete="one-time-code"
-                aria-label="Mã đăng nhập PassCode (6 chữ số)"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-label="Mã đăng nhập PassCode (6 ký tự, chữ hoặc số)"
                 size={6}
                 maxLength={6}
                 required
                 placeholder="••••••"
                 value={passcode}
-                onChange={e => setPasscode(e.target.value.replace(/\D/g, ''))}
+                onChange={e => setPasscode(e.target.value.replace(/[^0-9a-zA-Z]/g, ''))}
                 /* TĂNG SIZE TEXT, ĐỔI CHỮ SANG MÀU XANH BLUE ĐẬM SẮC NÉT TRÊN NỀN TRẮNG */
                 className="w-full bg-[#f0f5ff] text-blue-900 font-black rounded-xl px-4 py-3.5 text-center tracking-[1.5em] text-xl focus:outline-none shadow-inner border-2 border-blue-400/50 focus:border-cyan-400 transition-all"
               />
             </div>
 
             {errorMessage && (
-              <div className="p-3.5 bg-red-950/40 border border-red-500/60 text-red-200 text-xs rounded-xl flex items-start gap-2 leading-relaxed font-medium">
+              <div className="p-3.5 bg-red-950/40 border border-red-500/60 text-red-200 text-[13px] sm:text-xs rounded-xl flex items-start gap-2 leading-relaxed font-medium">
                 <CircleAlert size={14} className="shrink-0 mt-0.5 text-red-400" />
                 <span>{errorMessage}</span>
               </div>
@@ -115,11 +118,11 @@ export default function LoginScreen({ acceptJoinOffer, activeGateway, connectGat
           )}
 
           {/* TĂNG ĐỘ RÕ NÉT VÀ ĐỔI MÀU HOVER CỦA HAI NÚT TASK PHỤ */}
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mt-6 pt-4 border-t border-slate-800/80 text-xs font-semibold text-slate-300">
-            <button onClick={() => setViewState('GET_CODE')} className="hover:text-cyan-400 transition-colors">Tôi quên PassCode (GetCode)</button>
-            <button onClick={() => setViewState('REGISTER')} className="hover:text-emerald-400 transition-colors">Tôi muốn đăng ký (Register)</button>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-0 sm:gap-y-2 mt-6 pt-2 sm:pt-4 border-t border-slate-800/80 text-[13px] sm:text-xs font-semibold text-slate-300">
+            <button onClick={() => setViewState('GET_CODE')} className="py-2 sm:py-0 hover:text-cyan-400 transition-colors">Tôi quên PassCode (GetCode)</button>
+            <button onClick={() => setViewState('REGISTER')} className="py-2 sm:py-0 hover:text-emerald-400 transition-colors">Tôi muốn đăng ký (Register)</button>
             {/* Chỉ Web App: mở lại khuyến nghị cài ứng dụng Desktop / Mobile */}
-            {onShowApps && <button onClick={onShowApps} className="hover:text-cyan-400 transition-colors">Tải ứng dụng Windows / Android</button>}
+            {onShowApps && <button onClick={onShowApps} className="py-2 sm:py-0 hover:text-cyan-400 transition-colors">Tải ứng dụng Windows / Android</button>}
           </div>
         </div>
       </div>

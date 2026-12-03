@@ -95,16 +95,16 @@ export default function MembersDialog({ conversation, me, storages, onClose, onL
       )}
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-[11px] font-semibold text-fg-muted">Thành viên ({conversation.members.length})</span>
+        <span className="text-[13px] sm:text-[11px] font-semibold text-fg-muted">Thành viên ({conversation.members.length})</span>
         <ul className="border border-line rounded-lg divide-y divide-line max-h-72 overflow-y-auto">
           {conversation.members.map(m => (
-            <li key={m.user_id} className="flex items-center gap-2.5 px-3 py-2">
+            <li key={m.user_id} className="min-h-[52px] sm:min-h-0 flex items-center gap-2.5 px-3 py-2">
               <Avatar name={m.user_name} online={m.online} size="sm" />
               <span className="flex-1 min-w-0">
-                <span className="block text-xs font-semibold text-fg-strong truncate">
+                <span className="block text-[14px] sm:text-xs font-semibold text-fg-strong truncate">
                   {m.user_name}{m.user_id === me && <span className="font-normal text-fg-subtle"> (bạn)</span>}
                 </span>
-                <span className="block text-[10px] text-fg-subtle">{m.online ? 'Đang trực tuyến' : 'Ngoại tuyến'} · #{m.user_id}</span>
+                <span className="block text-[12px] sm:text-[10px] text-fg-subtle">{m.online ? 'Đang trực tuyến' : 'Ngoại tuyến'} · #{m.user_id}</span>
               </span>
               {m.member_role === 'owner' && <span title="Quản lý nhóm" className="text-amber-500"><Crown size={13} /></span>}
               {manualMembers && isOwner && m.user_id !== me && (
@@ -122,10 +122,11 @@ export default function MembersDialog({ conversation, me, storages, onClose, onL
         </Field>
       )}
 
-      <div className="flex flex-wrap justify-between items-center gap-2 pt-1 border-t border-line">
+      {/* Điện thoại: các nút xếp dọc, chiếm hết chiều ngang (dễ chạm); màn hình rộng: một hàng như cũ */}
+      <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:justify-between sm:items-center pt-3 sm:pt-1 border-t border-line">
         <Button icon={FileDown} busy={busy === 'export'} onClick={exportDocx} title="Tải lịch sử trao đổi về máy thành tệp Word (.docx)">Xuất DOCX</Button>
         {editable && (
-          <span className="flex flex-wrap items-center gap-2">
+          <span className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             {isOwner && conversation.kind === 'group' && (
               <Button variant="ghostDanger" icon={Flag} busy={busy === 'end'} onClick={endGroup}
                 title="Đóng nhóm: lịch sử lưu nguyên trạng, chỉ Quản trị viên Tổ chức xem được">Kết thúc nhóm</Button>
@@ -135,7 +136,7 @@ export default function MembersDialog({ conversation, me, storages, onClose, onL
         )}
       </div>
       {editable && isOwner && (
-        <span className="text-[10px] text-fg-subtle">
+        <span className="text-[12px] sm:text-[10px] text-fg-subtle">
           {conversation.members.length > 1 ? 'Khi bạn rời, quyền quản lý chuyển cho thành viên khác. ' : ''}
           {conversation.kind === 'group' ? 'Kết thúc nhóm: lịch sử giữ nguyên trong CSDL, chỉ Quản trị viên Tổ chức xem được, không ai sửa hay xóa được.' : ''}
         </span>

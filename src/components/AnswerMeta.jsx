@@ -38,7 +38,7 @@ export function AnswerFooter({ meta, at, className = '' }) {
     usage && `Token: ${formatCount(usage.input_tokens)} vào (Prompt + ngữ cảnh) · ${formatCount(usage.output_tokens)} ra (câu trả lời)`,
   ].filter(Boolean).join('\n');
   return (
-    <div className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 px-1 mt-0.5 text-[10px] text-fg-subtle ${className}`} title={detail || undefined}>
+    <div className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 px-1 mt-0.5 text-[11px] sm:text-[10px] text-fg-subtle ${className}`} title={detail || undefined}>
       <span className="inline-flex items-center gap-1">
         <Clock size={10} />
         {formatClock(meta.started_at || at)}
@@ -50,7 +50,7 @@ export function AnswerFooter({ meta, at, className = '' }) {
         <>
           {meta.duration_ms != null && <span>· {formatDuration(meta.duration_ms)}</span>}
           {usage && (
-            <span className="inline-flex items-center gap-1">· <Coins size={10} /> {formatCount(usage.total_tokens)} token
+            <span className="hidden sm:inline-flex items-center gap-1">· <Coins size={10} /> {formatCount(usage.total_tokens)} token
               <span className="hidden sm:inline">({formatCount(usage.input_tokens)} vào · {formatCount(usage.output_tokens)} ra)</span>
             </span>
           )}

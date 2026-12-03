@@ -56,11 +56,11 @@ export default function MessageActions({ content, isAsst, prompt, getHtml, onAcc
     }
   };
 
-  const button = `inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors disabled:opacity-60 ${
+  const button = `inline-flex items-center gap-1.5 sm:gap-1 px-2.5 py-2 sm:px-2 sm:py-1 rounded-lg text-[13px] sm:text-[11px] font-semibold transition-colors disabled:opacity-60 ${
     onAccent ? 'text-blue-100 hover:text-white hover:bg-white/15' : 'text-fg-muted hover:text-fg-strong hover:bg-hover'}`;
 
   return (
-    <div className={`mt-2 flex flex-wrap items-center gap-1 ${onAccent ? 'justify-end' : ''}`}>
+    <div className={`mt-1.5 sm:mt-2 -mx-1 sm:mx-0 flex flex-wrap items-center gap-1 ${onAccent ? 'justify-end' : ''}`}>
       <button type="button" onClick={copy} className={button}
         title={isAsst ? 'Sao chép câu trả lời (dán vào Word vẫn giữ định dạng)' : 'Sao chép câu hỏi (Prompt)'}>
         {copied === 'ok' ? <Check size={13} /> : copied === 'fail' ? <CircleAlert size={13} /> : <Copy size={13} />}

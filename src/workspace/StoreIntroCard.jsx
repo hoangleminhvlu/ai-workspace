@@ -5,10 +5,31 @@ import {
 } from 'lucide-react';
 import { storeScopeLabel, storeDescription, storeIconOf } from './constants';
 
-export default function StoreIntroCard({ activeCollection, canManageActive, focusStorePicker, storeList, workspaceOrgName }) {
+export default function StoreIntroCard({ activeCollection, canManageActive, focusStorePicker, hasMessages, storeList, workspaceOrgName }) {
   const ActiveStoreIcon = storeIconOf(activeCollection);
-  return (
-    <div className="w-full bg-card border-line border rounded-xl p-4 shadow-sm flex flex-col gap-1">
+  return (<>
+    {/* Điện thoại: tên Kho đã có trên thanh tiêu đề, ở đây chỉ còn một dòng gọn (mô tả, số tệp, quyền); ẩn khi đã có hội thoại */}
+    {activeCollection && !hasMessages && (
+      <div className="sm:hidden w-full rounded-2xl bg-card border border-line px-4 py-3 flex flex-col gap-1.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <ActiveStoreIcon size={16} className="shrink-0 text-blue-600 dark:text-blue-400" />
+          <span className="truncate text-[15px] font-semibold text-fg-strong">{activeCollection.display_name}</span>
+          <span className="shrink-0 text-[13px] text-fg-subtle">· {storeScopeLabel(activeCollection)}</span>
+        </div>
+        {storeDescription(activeCollection) && (
+          <p className="text-[14px] text-fg-muted leading-snug line-clamp-2">{storeDescription(activeCollection)}</p>
+        )}
+        <div className="flex items-center justify-between gap-2 text-[13px] text-fg-subtle">
+          <span>{activeCollection.file_count} tệp · {canManageActive ? 'Quản trị' : 'Chỉ khai thác'}</span>
+          {storeList.length > 1 && (
+            <button type="button" onClick={focusStorePicker} className="-my-2 -mr-2 px-2 py-2 font-semibold text-blue-600 dark:text-blue-400">
+              Đổi Kho ({storeList.length})
+            </button>
+          )}
+        </div>
+      </div>
+    )}
+    <div className="hidden sm:flex w-full bg-card border-line border rounded-xl p-4 shadow-sm flex-col gap-1">
       <div className="text-sm font-bold text-fg flex items-center gap-2">
         <Database size={15} className="text-blue-600 dark:text-blue-400" />
         <span>Hệ thống Quản lý Phân vùng Kho Tri thức tự động</span>
@@ -40,5 +61,5 @@ export default function StoreIntroCard({ activeCollection, canManageActive, focu
         <span className="text-[13px] text-fg-muted">Không gian làm việc đã sẵn sàng...</span>
       )}
     </div>
-  );
+  </>);
 }

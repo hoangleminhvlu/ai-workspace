@@ -30,17 +30,18 @@ export default function AiModelPicker({ conversation, models, onChange, onRefres
   };
 
   return (
-    <label className="flex items-center gap-1.5 min-w-0 text-[11px] text-fg-muted" title={policy}>
-      <Bot size={12} className="shrink-0" />
+    // Điện thoại: chữ 12px, ô chọn chiếm phần còn lại của dòng, cao ~40px (chữ 16px theo quy tắc chung trong index.css)
+    <label className="flex items-center gap-1.5 min-w-0 text-[12px] sm:text-[11px] text-fg-muted" title={policy}>
+      <Bot size={14} className="shrink-0 sm:w-3 sm:h-3" />
       <span className="shrink-0">Trợ lý AI dùng</span>
       <select value={value} onChange={e => change(e.target.value)} onFocus={onRefresh} disabled={busy}
         aria-label="Mô hình LLM của Trợ lý AI trong hội thoại này"
-        className="min-w-0 max-w-[15rem] sm:max-w-[22rem] truncate bg-elevated border border-line rounded-md px-1.5 py-0.5 text-[11px] text-fg font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/40 disabled:opacity-60">
+        className="flex-1 min-w-0 max-w-full sm:flex-initial sm:max-w-[22rem] truncate bg-elevated border border-line rounded-lg sm:rounded-md px-2 py-2 sm:px-1.5 sm:py-0.5 text-[11px] text-fg font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/40 disabled:opacity-60">
         <option value="">Mặc định ({ai.default_model})</option>
         {missing && <option value={value} disabled>{models === null ? ai.model : `⚠ ${ai.model} (không dùng được)`}</option>}
         <ModelOptions models={usable} />
       </select>
-      {busy && <Loader2 size={12} className="animate-spin shrink-0" />}
+      {busy && <Loader2 size={14} className="animate-spin shrink-0 sm:w-3 sm:h-3" />}
       <span className="hidden sm:inline truncate text-fg-subtle">· {ai.role_label || ai.role}{ai.onclouds ? '' : ' · chỉ On-Premise'}</span>
     </label>
   );

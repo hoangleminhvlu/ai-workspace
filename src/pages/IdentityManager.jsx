@@ -86,13 +86,13 @@ export default function IdentityManager() {
   const refreshCatalog = () => loadCatalog().catch(() => {});
 
   return (
-    <div className="w-screen h-app flex flex-col bg-app text-fg font-sans antialiased overflow-hidden">
-      <header className="h-14 border-b border-line bg-panel px-6 flex items-center justify-between shrink-0">
+    <div className="w-screen h-app flex flex-col bg-app text-fg font-sans antialiased overflow-hidden pb-safe px-safe">
+      <header className="h-header border-b border-line bg-panel px-3 sm:px-6 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <button onClick={() => navigate('/')} aria-label="Về AI Workspace" className="p-1.5 rounded-lg hover:bg-hover text-fg-muted hover:text-fg-strong transition-all">
+          <button onClick={() => navigate('/')} aria-label="Về AI Workspace" className="p-2.5 -ml-1 sm:p-1.5 sm:ml-0 rounded-lg hover:bg-hover text-fg-muted hover:text-fg-strong transition-all">
             <ArrowLeft size={16} />
           </button>
-          <span className="text-sm font-bold uppercase tracking-wider text-fg truncate">
+          <span className="text-base font-semibold text-fg-strong sm:text-sm sm:font-bold sm:uppercase sm:tracking-wider sm:text-fg truncate">
             {permissions.includes('identity.users.read') ? 'Quản trị Định danh' : 'Hồ sơ Định danh'}
           </span>
           {catalog && <span className="hidden md:inline text-xs text-fg-muted truncate">{catalog.org_name}</span>}
@@ -107,16 +107,16 @@ export default function IdentityManager() {
         )}
       </header>
 
-      <nav className="border-b border-line bg-panel px-6 flex gap-1 shrink-0 overflow-x-auto" role="tablist">
+      <nav className="border-b border-line bg-panel px-3 sm:px-6 flex gap-1 shrink-0 overflow-x-auto overscroll-x-contain" role="tablist">
         {tabs.map(t => (
           <button key={t.key} role="tab" aria-selected={active === t.key} onClick={() => setSearchParams({ tab: t.key })}
-            className={`flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors ${active === t.key ? 'border-blue-600 text-fg-strong' : 'border-transparent text-fg-muted hover:text-fg'}`}>
-            <t.icon size={13} />{t.label}
+            className={`shrink-0 flex items-center gap-1.5 px-3 min-h-11 sm:min-h-0 py-2.5 text-[14px] sm:text-xs font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors ${active === t.key ? 'border-blue-600 text-fg-strong' : 'border-transparent text-fg-muted hover:text-fg'}`}>
+            <t.icon size={16} className="sm:w-[13px] sm:h-[13px]" />{t.label}
           </button>
         ))}
       </nav>
 
-      <main className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 flex flex-col gap-3 sm:gap-4">
         <Notice notice={notice} onClose={() => setNotice(null)} />
         {me?.role_changed && (
           <Notice notice={{ type: 'info', text: `Vai trò của bạn trên OpenLDAP hiện là "${me.user_role}" (khác lúc đăng nhập). Đăng nhập lại để Workspace áp dụng vai trò mới.` }} />

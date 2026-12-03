@@ -31,16 +31,16 @@ const useCopy = () => {
 
 const CodeBlock = ({ id, text, copied, onCopy, onCopyWithToken }) => (
   <div className="relative">
-    <pre className="bg-elevated border border-line rounded-lg p-3 pr-24 text-[11px] font-mono text-fg overflow-x-auto whitespace-pre">{text}</pre>
+    <pre className="bg-elevated border border-line rounded-lg p-3 pt-14 sm:pt-3 sm:pr-24 text-[12px] sm:text-[11px] font-mono text-fg overflow-x-auto whitespace-pre">{text}</pre>
     <div className="absolute top-2 right-2 flex gap-1">
       <button onClick={() => onCopy(id, text)} title="Sao chép (mã truy cập để trống)" aria-label="Sao chép"
-        className="p-1.5 rounded-md bg-panel border border-line text-fg-muted hover:text-fg-strong">
-        {copied === id ? <Check size={12} /> : <Copy size={12} />}
+        className="p-2.5 sm:p-1.5 rounded-md bg-panel border border-line text-fg-muted hover:text-fg-strong">
+        {copied === id ? <Check size={16} className="sm:w-3 sm:h-3" /> : <Copy size={16} className="sm:w-3 sm:h-3" />}
       </button>
       {onCopyWithToken && (
         <button onClick={onCopyWithToken} title="Sao chép kèm mã truy cập của phiên này"
-          className="px-1.5 rounded-md bg-panel border border-line text-[10px] font-semibold text-fg-muted hover:text-fg-strong">
-          {copied === `${id}-token` ? <Check size={12} /> : '+ mã'}
+          className="px-3 sm:px-1.5 rounded-md bg-panel border border-line text-[13px] sm:text-[10px] font-semibold text-fg-muted hover:text-fg-strong">
+          {copied === `${id}-token` ? <Check size={16} className="sm:w-3 sm:h-3" /> : '+ mã'}
         </button>
       )}
     </div>
@@ -65,7 +65,7 @@ function ConnectSection({ info }) {
         <Notice notice={{ type: 'info', text: 'MCP Server của Gateway đang tắt (MCP_SERVER_ENABLED=false).' }} />
       ) : (
         <>
-          <p className="text-xs text-fg-muted">
+          <p className="text-[14px] sm:text-xs text-fg-muted">
             Claude Desktop, Claude Code hoặc agent khác hỗ trợ MCP có thể khai thác Kho Tri thức và Kho Dữ liệu theo đúng quyền của bạn
             (vai trò hiện tại). Giao thức <b>Streamable HTTP</b>, xác thực bằng mã truy cập (JWT) của phiên đăng nhập.
           </p>
@@ -73,28 +73,28 @@ function ConnectSection({ info }) {
             <Notice notice={{ type: 'info', text: 'Ứng dụng AI Workspace trên máy tính, điện thoại không hiển thị địa chỉ AI Gateway của Tổ chức. Để kết nối Claude Desktop, Claude Code, hãy mở trang Tích hợp MCP trên AI Workspace bản Web của Tổ chức, hoặc nhờ Quản trị viên cung cấp cấu hình.' }} />
           ) : (<>
           <div className="flex items-center gap-2">
-            <code className={`${controlCls} flex-1 font-mono truncate`}>{url}</code>
-            <Button icon={copied === 'url' ? Check : Copy} onClick={() => copy('url', url)}>Sao chép</Button>
+            <code className={`${controlCls} flex-1 min-w-0 font-mono truncate`}>{url}</code>
+            <Button icon={copied === 'url' ? Check : Copy} onClick={() => copy('url', url)} className="shrink-0">Sao chép</Button>
           </div>
           <Notice notice={{ type: 'info', text: 'Mã truy cập là mã cá nhân của phiên đăng nhập và hết hạn theo PassTime: không chia sẻ cho người khác; khi hết hạn, đăng nhập lại và cập nhật mã trong cấu hình Client.' }} />
-          <div className="grid gap-3 lg:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-semibold text-fg-muted">Claude Code (dòng lệnh)</span>
+          <div className="grid gap-3 lg:grid-cols-2 min-w-0">
+            <div className="flex flex-col gap-1.5 min-w-0">
+              <span className="text-[13px] sm:text-[11px] font-semibold text-fg-muted">Claude Code (dòng lệnh)</span>
               <CodeBlock id="cli" text={snippets.cli} copied={copied} onCopy={copy} onCopyWithToken={withToken('cli')} />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-semibold text-fg-muted">Cấu hình JSON (.mcp.json / Client hỗ trợ HTTP)</span>
+            <div className="flex flex-col gap-1.5 min-w-0">
+              <span className="text-[13px] sm:text-[11px] font-semibold text-fg-muted">Cấu hình JSON (.mcp.json / Client hỗ trợ HTTP)</span>
               <CodeBlock id="json" text={snippets.json} copied={copied} onCopy={copy} onCopyWithToken={withToken('json')} />
             </div>
           </div>
           </>)}
           <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-semibold text-fg-muted">Công cụ được cung cấp cho vai trò của bạn ({info.server.tools.length})</span>
+            <span className="text-[13px] sm:text-[11px] font-semibold text-fg-muted">Công cụ được cung cấp cho vai trò của bạn ({info.server.tools.length})</span>
             <ul className="grid gap-1.5 sm:grid-cols-2">
               {info.server.tools.map(t => (
                 <li key={t.name} className="border border-line rounded-lg px-3 py-2 bg-elevated">
-                  <div className="text-xs font-mono font-semibold text-fg-strong">{t.name}</div>
-                  <div className="text-[11px] text-fg-muted">{t.description}</div>
+                  <div className="text-[13px] sm:text-xs font-mono font-semibold text-fg-strong break-all">{t.name}</div>
+                  <div className="text-[13px] sm:text-[11px] text-fg-muted">{t.description}</div>
                 </li>
               ))}
             </ul>
@@ -116,22 +116,22 @@ function MyToolsSection({ info, refreshKey }) {
       {!info.client.enabled ? (
         <Notice notice={{ type: 'info', text: 'MCP Client đang tắt (MCP_CLIENT_ENABLED=false): mô hình AI chỉ trả lời dựa trên Kho Tri thức.' }} />
       ) : !state ? (
-        <span className="text-xs text-fg-subtle">Đang tải...</span>
+        <span className="text-[14px] sm:text-xs text-fg-subtle">Đang tải...</span>
       ) : state.error ? (
         <Notice notice={{ type: 'error', text: state.error }} />
       ) : state.tools.length === 0 ? (
-        <p className="text-xs text-fg-muted">Chưa có công cụ MCP bên ngoài nào dành cho vai trò của bạn. Mô hình AI trả lời dựa trên Kho Tri thức nội bộ.</p>
+        <p className="text-[14px] sm:text-xs text-fg-muted">Chưa có công cụ MCP bên ngoài nào dành cho vai trò của bạn. Mô hình AI trả lời dựa trên Kho Tri thức nội bộ.</p>
       ) : (
         <>
-          <p className="text-xs text-fg-muted">
+          <p className="text-[14px] sm:text-xs text-fg-muted">
             Khi Kho Tri thức không đủ thông tin, mô hình AI (hỗ trợ tool-calling, vd. gpt-oss, qwen, llama3.1) có thể tự gọi các công cụ sau,
             tối đa {info.client.max_tool_rounds} vòng mỗi câu trả lời. Mô hình không hỗ trợ tool-calling vẫn trả lời như bình thường.
           </p>
           <ul className="grid gap-1.5 sm:grid-cols-2">
             {state.tools.map(t => (
               <li key={t.name} className="border border-line rounded-lg px-3 py-2 bg-elevated">
-                <div className="text-xs font-mono font-semibold text-fg-strong">{t.tool} <span className="font-normal text-fg-subtle">· {t.server_id}</span></div>
-                <div className="text-[11px] text-fg-muted line-clamp-2">{t.description}</div>
+                <div className="text-[13px] sm:text-xs font-mono font-semibold text-fg-strong break-all">{t.tool} <span className="font-normal text-fg-subtle">· {t.server_id}</span></div>
+                <div className="text-[13px] sm:text-[11px] text-fg-muted line-clamp-2">{t.description}</div>
               </li>
             ))}
           </ul>
@@ -192,7 +192,7 @@ function ServerDialog({ server, roles, defaultRoles, onClose, onSaved }) {
         <Field label="Vai trò được dùng" hint={`Không chọn = mặc định (${defaultRoles.join(', ')})`}>
           <div className="flex flex-wrap gap-1.5">
             {roles.map(role => (
-              <label key={role} className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] cursor-pointer ${form.allowed_roles.includes(role) ? 'border-blue-500 text-fg-strong bg-blue-50 dark:bg-blue-950/30' : 'border-line text-fg-muted'}`}>
+              <label key={role} className={`inline-flex items-center gap-1 px-3 py-2 sm:px-2 sm:py-1 rounded-md border text-[14px] sm:text-[11px] cursor-pointer ${form.allowed_roles.includes(role) ? 'border-blue-500 text-fg-strong bg-blue-50 dark:bg-blue-950/30' : 'border-line text-fg-muted'}`}>
                 <input type="checkbox" className="sr-only" checked={form.allowed_roles.includes(role)} onChange={() => toggleRole(role)} />{role}
               </label>
             ))}
@@ -206,8 +206,8 @@ function ServerDialog({ server, roles, defaultRoles, onClose, onSaved }) {
             <input value={form.auth_header} onChange={set('auth_header')} pattern="[A-Za-z0-9\-]{1,100}" className={`${inputCls} font-mono`} />
           </Field>
           <Field label="Mã truy cập" hint="Khuyến nghị: lưu bí mật trong .env của Gateway và tham chiếu tên biến. Mã không bao giờ được hiển thị lại.">
-            <div className="flex gap-2">
-              <select value={tokenMode} onChange={e => setTokenMode(e.target.value)} className={`${controlCls} w-auto`} aria-label="Nguồn mã truy cập">
+            <div className="flex flex-col sm:flex-row gap-2">
+              <select value={tokenMode} onChange={e => setTokenMode(e.target.value)} className={`${controlCls} w-full sm:w-auto`} aria-label="Nguồn mã truy cập">
                 {!creating && server.token_source && <option value="keep">Giữ mã hiện tại</option>}
                 <option value="none">Không dùng</option>
                 <option value="env">Biến môi trường</option>
@@ -221,8 +221,8 @@ function ServerDialog({ server, roles, defaultRoles, onClose, onSaved }) {
             </div>
           </Field>
         </div>
-        <label className="flex items-center gap-2 text-xs text-fg">
-          <input type="checkbox" checked={form.enabled} onChange={set('enabled')} /> Bật cho mô hình AI sử dụng
+        <label className="flex items-center gap-2 py-1 sm:py-0 text-[14px] sm:text-xs text-fg">
+          <input type="checkbox" className="w-5 h-5 sm:w-auto sm:h-auto" checked={form.enabled} onChange={set('enabled')} /> Bật cho mô hình AI sử dụng
         </label>
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Hủy</Button>
@@ -260,27 +260,27 @@ function TestDialog({ server, onClose, onChanged }) {
 
   return (
     <Modal title={`Kiểm tra kết nối: ${server.name}`} onClose={onClose} width="max-w-xl">
-      {!result ? <span className="text-xs text-fg-subtle">Đang kết nối {server.url}...</span> : result.status !== 'SUCCESS' ? (
+      {!result ? <span className="text-[14px] sm:text-xs text-fg-subtle break-all">Đang kết nối {server.url}...</span> : result.status !== 'SUCCESS' ? (
         <Notice notice={{ type: 'error', text: result.detail || 'Không kết nối được MCP Server.' }} />
       ) : (
         <>
           <Notice notice={{ type: 'success', text: `${result.message} Server: ${result.server_info?.name || '?'} ${result.server_info?.version || ''}` }} />
           <Notice notice={error ? { type: 'error', text: error } : null} />
-          <p className="text-[11px] text-fg-muted">Bỏ chọn công cụ mà mô hình AI không được gọi (vd. công cụ ghi/xóa dữ liệu).</p>
+          <p className="text-[13px] sm:text-[11px] text-fg-muted">Bỏ chọn công cụ mà mô hình AI không được gọi (vd. công cụ ghi/xóa dữ liệu).</p>
           <ul className="flex flex-col gap-1.5">
             {result.tools.map(t => (
               <li key={t.name}>
-                <label className="flex items-start gap-2 border border-line rounded-lg px-3 py-2 bg-elevated cursor-pointer">
-                  <input type="checkbox" className="mt-0.5" checked={allowed.has(t.name)} onChange={() => toggle(t.name)} />
+                <label className="flex items-start gap-2 border border-line rounded-lg px-3 py-2.5 sm:py-2 bg-elevated cursor-pointer">
+                  <input type="checkbox" className="mt-0.5 w-5 h-5 sm:w-auto sm:h-auto shrink-0" checked={allowed.has(t.name)} onChange={() => toggle(t.name)} />
                   <span className="min-w-0">
-                    <span className="block text-xs font-mono font-semibold text-fg-strong">{t.name}</span>
-                    {t.description && <span className="block text-[11px] text-fg-muted line-clamp-2">{t.description}</span>}
+                    <span className="block text-[13px] sm:text-xs font-mono font-semibold text-fg-strong break-all">{t.name}</span>
+                    {t.description && <span className="block text-[13px] sm:text-[11px] text-fg-muted line-clamp-2">{t.description}</span>}
                   </span>
                 </label>
               </li>
             ))}
           </ul>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button onClick={onClose}>Đóng</Button>
             <Button variant="primary" icon={Check} busy={busy} onClick={save}>Lưu công cụ cho phép</Button>
           </div>
@@ -322,10 +322,38 @@ function ServersSection({ info, onChanged }) {
     <Section title="MCP Server bên ngoài (quản trị viên)" icon={Cable}
       actions={<Button variant="primary" icon={Plus} onClick={() => setEditing(null)}>Đăng ký</Button>}>
       <Notice notice={notice} onClose={() => setNotice(null)} />
-      {!servers ? <span className="text-xs text-fg-subtle">Đang tải...</span> : servers.length === 0 ? (
-        <p className="text-xs text-fg-muted">Chưa đăng ký MCP Server nào. Đăng ký một MCP Server (Streamable HTTP) để mô hình AI trong khung Chat gọi được công cụ của nó.</p>
-      ) : (
-        <div className="overflow-x-auto">
+      {!servers ? <span className="text-[14px] sm:text-xs text-fg-subtle">Đang tải...</span> : servers.length === 0 ? (
+        <p className="text-[14px] sm:text-xs text-fg-muted">Chưa đăng ký MCP Server nào. Đăng ký một MCP Server (Streamable HTTP) để mô hình AI trong khung Chat gọi được công cụ của nó.</p>
+      ) : (<>
+        {/* Điện thoại: thẻ thay cho bảng */}
+        <ul className="sm:hidden flex flex-col gap-2">
+          {servers.map(s => (
+            <li key={s.id} className="border border-line rounded-xl bg-elevated/40 px-3 py-2.5 flex flex-col gap-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 text-[14px] font-semibold text-fg-strong break-words">{s.name} <span className="font-mono font-normal text-fg-subtle">({s.id})</span></div>
+                <span className={`shrink-0 text-[13px] font-semibold ${s.enabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-fg-subtle'}`}>{s.enabled ? 'Đang bật' : 'Đã tắt'}</span>
+              </div>
+              <div className="font-mono text-[12px] text-fg-muted break-all">{s.url}</div>
+              <div className="text-[12px] text-fg-subtle">
+                {s.token_source === 'env' ? `Mã: biến ${s.token_env}` : s.token_source === 'stored' ? 'Mã: đã lưu' : 'Không dùng mã'}
+                {s.allowed_tools?.length ? ` · ${s.allowed_tools.length} công cụ cho phép` : ' · mọi công cụ'}
+              </div>
+              <div className="text-[13px] text-fg-muted">Vai trò: {s.effective_roles.join(', ')}{!s.allowed_roles?.length && <span className="text-fg-subtle"> (mặc định)</span>}</div>
+              <div className="text-[13px]">
+                {s.status?.error ? <div className="text-red-600 dark:text-red-400 line-clamp-2 break-words">{s.status.error}</div>
+                  : s.status ? <div className="text-fg-muted">{s.status.tool_count} công cụ · {formatDateTime(s.status.fetched_at)}</div>
+                    : <div className="text-fg-subtle">Chưa kết nối</div>}
+              </div>
+              <div className="flex gap-1.5 pt-1">
+                <Button icon={PlugZap} onClick={() => setTesting(s)} className="flex-1">Kiểm tra</Button>
+                <Button icon={Plug} onClick={() => toggle(s)} className="flex-1">{s.enabled ? 'Tắt' : 'Bật'}</Button>
+                <Button icon={Pencil} onClick={() => setEditing(s)} aria-label={`Sửa ${s.name}`} className="min-w-[44px]" />
+                <Button variant="ghostDanger" icon={Trash2} onClick={() => remove(s)} aria-label={`Gỡ ${s.name}`} className="min-w-[44px]" />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-xs">
             <thead className="text-[10px] uppercase tracking-wider text-fg-subtle text-left">
               <tr><th className="py-2 pr-3">MCP Server</th><th className="py-2 pr-3">Vai trò</th><th className="py-2 pr-3">Trạng thái</th><th className="py-2 text-right">Thao tác</th></tr>
@@ -361,7 +389,7 @@ function ServersSection({ info, onChanged }) {
             </tbody>
           </table>
         </div>
-      )}
+      </>)}
       {editing !== undefined && <ServerDialog server={editing} roles={info.roles} defaultRoles={info.client.default_roles} onClose={() => setEditing(undefined)} onSaved={done} />}
       {testing && <TestDialog server={testing} onClose={() => { setTesting(null); load(); }} onChanged={done} />}
     </Section>
@@ -382,15 +410,15 @@ export default function McpManager() {
   }, []);
 
   return (
-    <div className="w-screen h-app flex flex-col bg-app text-fg font-sans antialiased overflow-hidden">
-      <header className="h-14 border-b border-line bg-panel px-6 flex items-center gap-3 shrink-0">
-        <button onClick={() => navigate('/')} aria-label="Về AI Workspace" className="p-1.5 rounded-lg hover:bg-hover text-fg-muted hover:text-fg-strong transition-all">
+    <div className="w-screen h-app flex flex-col bg-app text-fg font-sans antialiased overflow-hidden pb-safe px-safe">
+      <header className="h-header border-b border-line bg-panel px-3 sm:px-6 flex items-center gap-3 shrink-0">
+        <button onClick={() => navigate('/')} aria-label="Về AI Workspace" className="p-2.5 -ml-1 sm:p-1.5 sm:ml-0 rounded-lg hover:bg-hover text-fg-muted hover:text-fg-strong transition-all">
           <ArrowLeft size={16} />
         </button>
-        <span className="text-sm font-bold uppercase tracking-wider text-fg truncate">Tích hợp MCP</span>
+        <span className="text-base font-semibold text-fg-strong sm:text-sm sm:font-bold sm:uppercase sm:tracking-wider sm:text-fg truncate">Tích hợp MCP</span>
         <span className="hidden md:inline text-xs text-fg-muted truncate">Model Context Protocol</span>
       </header>
-      <main className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
+      <main className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4">
         <Notice notice={notice} onClose={() => setNotice(null)} />
         {info && <ConnectSection info={info} />}
         {info && <MyToolsSection info={info} refreshKey={refreshKey} />}

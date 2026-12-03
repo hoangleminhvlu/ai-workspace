@@ -877,7 +877,11 @@ export default function App() {
   const otherStores = storeList.filter(c => c.storage_key !== PERSONAL_STORE);
   const activeOther = otherStores.find(c => c.storage_key === activeDomain);
 
+  // Điện thoại: thanh bên phủ lên khung Chat, nên đóng lại ngay sau khi chọn để người dùng thấy kết quả
+  const isPhone = () => window.matchMedia('(max-width: 767px)').matches;
+
   const handleSelectDomain = (col) => {
+    if (isPhone()) setIsLeftSidebarOpen(false);
     if (col.storage_key === activeDomain) return;
     setActiveDomain(col.storage_key);
     setActiveThreadId(newThreadId());
@@ -997,7 +1001,7 @@ export default function App() {
     switch (cmd) {
       case '/menu': {
         setIsLeftSidebarOpen(true);
-        setIsRightSidebarOpen(true);
+        setIsRightSidebarOpen(!isPhone());   // điện thoại: hai thanh bên chồng lên nhau, chỉ mở thanh trái
         replaceLastAssistant(
           "🧭 **[Menu tác vụ chính]** — Kho đang làm việc: `" + storeName + "` (" + (canManageActive ? "Quản trị" : "Chỉ khai thác") + ")\n\n" +
           SLASH_COMMANDS.map(c => "* `" + c.cmd + "` — " + c.desc).join("\n") +
@@ -1199,7 +1203,7 @@ export default function App() {
   }
 
   return (
-    <div className="w-screen h-app flex overflow-hidden bg-app text-fg font-sans antialiased selection:bg-blue-600/30">
+    <div className="w-screen h-app flex overflow-hidden bg-app text-fg font-sans antialiased selection:bg-blue-600/30 px-safe">
 
       {/* Điện thoại: lớp nền mờ khi mở thanh bên, chạm để đóng */}
       {(isLeftSidebarOpen || isRightSidebarOpen) && (
@@ -1213,10 +1217,11 @@ export default function App() {
         handleClosePublicCloud={handleClosePublicCloud} handleLogout={handleLogout} handleSelectDomain={handleSelectDomain}
         identityPermissions={identityPermissions} isLeftSidebarOpen={isLeftSidebarOpen} navigate={navigate} orgInfo={orgInfo}
         otherStores={otherStores} personalStore={personalStore} setShowPublicClouds={setShowPublicClouds} userData={userData}
-        workspaceOrgName={workspaceOrgName} />
+        workspaceOrgName={workspaceOrgName} theme={theme} setTheme={setTheme}
+        onClose={() => setIsLeftSidebarOpen(false)} />
 
-      {/* NÚT THU HẸP THANH TRÁI */}
-      <div className="h-app flex items-center justify-center z-10 shrink-0 bg-app">
+      {/* NÚT THU HẸP THANH TRÁI (điện thoại: dùng nút ☰ trên thanh tiêu đề, không chiếm chỗ ở mép màn hình) */}
+      <div className="hidden md:flex h-full items-center justify-center z-10 shrink-0 bg-app">
         <button 
           onClick={() => setIsLeftSidebarOpen(!isLeftSidebarOpen)} 
           className="w-4 h-12 bg-panel hover:bg-hover border-y border-r border-line text-fg-muted hover:text-fg-strong flex items-center justify-center rounded-r-md shadow-md focus:outline-none"
@@ -1227,16 +1232,16 @@ export default function App() {
 
       {/* 2. CỬA SỔ CHÍNH TRUNG TÂM */}
       {/* min-w-0: cho phép vùng giữa co lại, nội dung dài (tên tệp, văn bản) không đẩy RightSidebar ra ngoài màn hình */}
-      <main className="flex-1 min-w-0 h-app flex flex-col justify-between bg-app">
+      <main className="flex-1 min-w-0 h-full flex flex-col justify-between bg-app">
         <ChatHeader
           activeCollection={activeCollection} chatModels={chatModels}
           focusStorePicker={focusStorePicker} isLeftSidebarOpen={isLeftSidebarOpen}
           orgInfo={orgInfo} refreshChatModels={refreshChatModels} selectedModel={selectedModel}
           selectedRuntime={selectedRuntime} selectModel={selectModel} setIsLeftSidebarOpen={setIsLeftSidebarOpen}
-          setTheme={setTheme} theme={theme} workspaceOrgName={workspaceOrgName} />
+          setIsRightSidebarOpen={setIsRightSidebarOpen} setTheme={setTheme} theme={theme} workspaceOrgName={workspaceOrgName} />
 
         <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-6 flex justify-center custom-scrollbar">
-          <div className="w-full min-w-0 flex flex-col gap-4">
+          <div className="w-full min-w-0 flex flex-col gap-3 sm:gap-4">
 
             {viewer ? (
               // TRÌNH XEM TẬP TIN KHO DỮ LIỆU (thay khung hội thoại cho đến khi đóng hoặc gửi câu hỏi mới)
@@ -1246,7 +1251,7 @@ export default function App() {
                 syncOneDataFile={syncOneDataFile} viewer={viewer} />
             ) : (<>
             <StoreIntroCard
-              activeCollection={activeCollection} canManageActive={canManageActive}
+              activeCollection={activeCollection} canManageActive={canManageActive} hasMessages={messages.length > 0}
               focusStorePicker={focusStorePicker} storeList={storeList} workspaceOrgName={workspaceOrgName} />
 
             <ChatMessages
@@ -1262,8 +1267,8 @@ export default function App() {
           selectCommand={selectCommand} selectedCmdIndex={selectedCmdIndex} showSlashMenu={showSlashMenu} />
       </main>
 
-      {/* NÚT THU HẸP THANH PHẢI */}
-      <div className="h-app flex items-center justify-center z-10 shrink-0 bg-app">
+      {/* NÚT THU HẸP THANH PHẢI (điện thoại: nút Kho Dữ liệu trên thanh tiêu đề) */}
+      <div className="hidden md:flex h-full items-center justify-center z-10 shrink-0 bg-app">
         <button 
           onClick={() => setIsRightSidebarOpen(!isRightSidebarOpen)} 
           className="w-4 h-12 bg-panel hover:bg-hover border-y border-l border-line text-fg-muted hover:text-fg-strong flex items-center justify-center rounded-l-md shadow-md focus:outline-none"
@@ -1278,7 +1283,8 @@ export default function App() {
         dataBusyPath={dataBusyPath} dataCrumbs={dataCrumbs} dataFileInputRef={dataFileInputRef} dataFiles={dataFiles}
         dataFilesError={dataFilesError} dataFilesLoading={dataFilesLoading} dataFilter={dataFilter} dataFolders={dataFolders}
         dataNotice={dataNotice} dataSubdir={dataSubdir} deleteOneDataFile={deleteOneDataFile}
-        isRightSidebarOpen={isRightSidebarOpen} openDataFile={openDataFile} openDataFolder={openDataFolder}
+        isRightSidebarOpen={isRightSidebarOpen} onClose={() => setIsRightSidebarOpen(false)}
+        openDataFile={(file) => { if (isPhone()) setIsRightSidebarOpen(false); return openDataFile(file); }} openDataFolder={openDataFolder}
         ragListError={ragListError} ragOnlyFiles={ragOnlyFiles} refreshDataFiles={refreshDataFiles}
         removeRagChunks={removeRagChunks} runFolderSync={runFolderSync} selectedColDetails={selectedColDetails}
         setAutoSyncUpload={setAutoSyncUpload} setDataFilter={setDataFilter} setSyncForce={setSyncForce} syncForce={syncForce}

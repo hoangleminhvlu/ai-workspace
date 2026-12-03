@@ -12,18 +12,18 @@ import { ROLE_COLORS, STATUS_INFO } from './utils';
 
 export const StatusBadge = ({ status }) => {
   const info = STATUS_INFO[status] || { label: status, cls: 'bg-elevated text-fg-muted border-line' };
-  return <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-semibold whitespace-nowrap ${info.cls}`}>{info.label}</span>;
+  return <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[12px] sm:text-[10px] font-semibold whitespace-nowrap ${info.cls}`}>{info.label}</span>;
 };
 
 export const RoleChip = ({ role, onRemove, disabled }) => (
   <span
     title={role.value}
-    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-semibold whitespace-nowrap ${ROLE_COLORS[role.role] || 'bg-elevated text-fg-muted border-line'}`}
+    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[12px] sm:text-[10px] font-semibold whitespace-nowrap ${ROLE_COLORS[role.role] || 'bg-elevated text-fg-muted border-line'}`}
   >
     {role.role}{role.unit ? <span className="opacity-70">:{role.unit}</span> : null}
     {onRemove && (
-      <button type="button" disabled={disabled} onClick={onRemove} aria-label={`Gỡ ${role.value}`} className="hover:opacity-60 disabled:opacity-30">
-        <X size={10} />
+      <button type="button" disabled={disabled} onClick={onRemove} aria-label={`Gỡ ${role.value}`} className="p-1 -m-1 sm:p-0 sm:m-0 hover:opacity-60 disabled:opacity-30">
+        <X size={14} className="sm:w-2.5 sm:h-2.5" />
       </button>
     )}
   </span>
@@ -38,23 +38,24 @@ export const Notice = ({ notice, onClose }) => {
   };
   const Icon = notice.type === 'error' ? AlertCircle : notice.type === 'success' ? CheckCircle : Info;
   return (
-    <div role={notice.type === 'error' ? 'alert' : 'status'} className={`p-3 rounded-xl border text-xs flex items-start gap-2 ${styles[notice.type] || styles.info}`}>
+    <div role={notice.type === 'error' ? 'alert' : 'status'} className={`p-3 rounded-xl border text-[14px] sm:text-xs flex items-start gap-2 ${styles[notice.type] || styles.info}`}>
       <Icon size={14} className="shrink-0 mt-px" />
       <span className="flex-1 break-words">{notice.text}</span>
-      {onClose && <button onClick={onClose} aria-label="Đóng thông báo" className="opacity-60 hover:opacity-100"><X size={12} /></button>}
+      {onClose && <button onClick={onClose} aria-label="Đóng thông báo" className="p-2 -m-2 sm:p-0 sm:m-0 opacity-60 hover:opacity-100"><X size={16} className="sm:w-3 sm:h-3" /></button>}
     </div>
   );
 };
 
-// controlCls không đặt độ rộng (dùng khi tự chọn w-32, w-auto...); inputCls chiếm hết độ rộng khung chứa
-export const controlCls = 'bg-elevated border border-line text-xs rounded-lg px-3 py-2 text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-blue-500/40 disabled:opacity-60';
+// controlCls không đặt độ rộng (dùng khi tự chọn w-32, w-auto...); inputCls chiếm hết độ rộng khung chứa.
+// Điện thoại: chữ 16px (iOS không tự phóng to trang khi chạm vào ô nhập), ô cao 44px.
+export const controlCls = 'bg-elevated border border-line text-base sm:text-xs rounded-lg px-3 py-2.5 sm:py-2 text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-blue-500/40 disabled:opacity-60';
 export const inputCls = `w-full ${controlCls}`;
 
 export const Field = ({ label, hint, children }) => (
-  <label className="flex flex-col gap-1 text-[11px] font-medium text-fg-muted">
+  <label className="flex flex-col gap-1 text-[13px] sm:text-[11px] font-medium text-fg-muted">
     <span>{label}</span>
     {children}
-    {hint && <span className="text-[10px] font-normal text-fg-subtle">{hint}</span>}
+    {hint && <span className="text-[12px] sm:text-[10px] font-normal text-fg-subtle">{hint}</span>}
   </label>
 );
 
@@ -70,7 +71,7 @@ export const Button = ({ variant = 'secondary', icon: Icon, busy, children, clas
     type="button"
     {...props}
     disabled={props.disabled || busy}
-    className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${BUTTON_VARIANTS[variant]} ${className}`}
+    className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:px-3 sm:py-2 rounded-lg border text-[14px] sm:text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${BUTTON_VARIANTS[variant]} ${className}`}
   >
     {Icon && <Icon size={13} className={busy ? 'animate-pulse' : ''} />}
     {children}
@@ -79,22 +80,23 @@ export const Button = ({ variant = 'secondary', icon: Icon, busy, children, clas
 
 export const Section = ({ title, icon: Icon, children, actions }) => (
   <section className="border border-line rounded-xl bg-card">
-    <header className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-line">
-      <h3 className="text-xs font-bold text-fg-strong flex items-center gap-1.5">{Icon && <Icon size={13} className="text-fg-muted" />}{title}</h3>
+    <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-line">
+      <h3 className="text-[15px] sm:text-xs font-bold text-fg-strong flex items-center gap-1.5">{Icon && <Icon size={13} className="text-fg-muted" />}{title}</h3>
       {actions}
     </header>
     <div className="p-4 flex flex-col gap-3">{children}</div>
   </section>
 );
 
+// Điện thoại (< 640px): trượt lên từ đáy màn hình, cao tối đa 92% khung nhìn động (bàn phím ảo không che), chừa thanh Home.
 export const Modal = ({ title, onClose, children, width = 'max-w-lg' }) => (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <div role="dialog" aria-modal="true" aria-label={title} className={`w-full ${width} bg-panel border border-line rounded-2xl shadow-xl flex flex-col max-h-[90vh]`}>
-      <header className="flex items-center justify-between px-5 py-3 border-b border-line">
-        <h2 className="text-sm font-bold text-fg-strong">{title}</h2>
-        <button onClick={onClose} aria-label="Đóng" className="p-1 rounded-md text-fg-muted hover:bg-hover"><X size={14} /></button>
+  <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div role="dialog" aria-modal="true" aria-label={title} className={`w-full ${width} bg-panel border border-line rounded-t-2xl sm:rounded-2xl shadow-xl flex flex-col max-h-[92dvh] sm:max-h-[90vh] pb-safe sm:pb-0`}>
+      <header className="flex items-center justify-between pl-5 pr-2 sm:pr-5 py-1.5 sm:py-3 border-b border-line">
+        <h2 className="text-base sm:text-sm font-bold text-fg-strong">{title}</h2>
+        <button onClick={onClose} aria-label="Đóng" className="p-2.5 sm:p-1 rounded-md text-fg-muted hover:bg-hover"><X size={20} className="sm:w-3.5 sm:h-3.5" /></button>
       </header>
-      <div className="p-5 overflow-y-auto flex flex-col gap-4">{children}</div>
+      <div className="p-4 sm:p-5 overflow-y-auto flex flex-col gap-4">{children}</div>
     </div>
   </div>
 );

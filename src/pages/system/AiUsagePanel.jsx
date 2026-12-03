@@ -34,7 +34,7 @@ function Segmented({ value, options, onChange, label }) {
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-line bg-elevated p-0.5">
       {options.map(([v, text]) => (
         <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
-          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${value === v ? 'bg-panel text-fg-strong shadow-sm' : 'text-fg-muted hover:text-fg-strong'}`}>
+          className={`px-3 py-2 sm:px-2.5 sm:py-1 rounded-md text-[13px] sm:text-[11px] font-semibold transition-colors ${value === v ? 'bg-panel text-fg-strong shadow-sm' : 'text-fg-muted hover:text-fg-strong'}`}>
           {text}
         </button>
       ))}
@@ -44,12 +44,12 @@ function Segmented({ value, options, onChange, label }) {
 
 function Tile({ label, value, sub, swatch }) {
   return (
-    <div className="bg-panel border border-line rounded-xl px-4 py-3 flex flex-col gap-0.5 min-w-0">
-      <span className="text-[11px] text-fg-muted flex items-center gap-1.5">
+    <div className="bg-panel border border-line rounded-xl px-3 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
+      <span className="text-[12px] sm:text-[11px] text-fg-muted flex items-center gap-1.5">
         {swatch && <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: swatch }} aria-hidden="true" />}{label}
       </span>
-      <span className="text-xl font-bold text-fg-strong tabular-nums">{value}</span>
-      {sub && <span className="text-[11px] text-fg-subtle truncate">{sub}</span>}
+      <span className="text-lg sm:text-xl font-bold text-fg-strong tabular-nums">{value}</span>
+      {sub && <span className="text-[12px] sm:text-[11px] text-fg-subtle break-words sm:truncate">{sub}</span>}
     </div>
   );
 }
@@ -63,11 +63,13 @@ function UsageChart({ series, granularity }) {
   useEffect(() => {
     const el = boxRef.current;
     if (!el) return undefined;
-    const ro = new ResizeObserver(([entry]) => setW(Math.max(320, Math.round(entry.contentRect.width))));
+    const ro = new ResizeObserver(([entry]) => setW(Math.max(280, Math.round(entry.contentRect.width))));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const H = 260, padL = 70, padB = 26, padT = 10, padR = 8;
+  // Điện thoại (khung hẹp < 480px): cột trục tung hẹp hơn, biểu đồ thấp hơn để vừa màn hình
+  const narrow = W < 480;
+  const H = narrow ? 220 : 260, padL = narrow ? 52 : 70, padB = 26, padT = 10, padR = 8;
   const max = Math.max(1, ...series.map(s => s.total_tokens));
   const step = (() => { const raw = max / 4; const mag = 10 ** Math.floor(Math.log10(raw)); return Math.ceil(raw / mag) * mag; })();
   const top = step * 4;
@@ -113,7 +115,7 @@ function UsageChart({ series, granularity }) {
         <line x1={padL} x2={W - padR} y1={y(0)} y2={y(0)} stroke="var(--text-subtle)" strokeWidth="1" />
       </svg>
       {hovered && (
-        <div className="pointer-events-none absolute top-1 bg-panel border border-line rounded-lg shadow-lg px-3 py-2 text-[11px] min-w-[11rem]"
+        <div className="pointer-events-none absolute top-1 bg-panel border border-line rounded-lg shadow-lg px-3 py-2 text-[12px] sm:text-[11px] min-w-[11rem]"
           style={(() => {   // đặt cạnh cột đang rê chuột, phía còn trống
             const cx = padL + hover * slot + slot / 2;
             return cx > W / 2 ? { right: W - cx + barW / 2 + 8 } : { left: cx + barW / 2 + 8 };
@@ -136,6 +138,18 @@ function UsageChart({ series, granularity }) {
 
 const th = 'py-2 px-3 font-medium text-left';
 const td = 'py-2 px-3 tabular-nums';
+
+// Điện thoại: các cột số của một hàng bảng hiển thị thành lưới hai cột (nhãn · giá trị); items: [[nhãn, giá trị, đậm?]]
+const KeyValues = ({ items }) => (
+  <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-[13px]">
+    {items.map(([label, value, strong]) => (
+      <div key={label} className="flex items-baseline justify-between gap-2 min-w-0">
+        <dt className="text-fg-muted truncate">{label}</dt>
+        <dd className={`tabular-nums ${strong ? 'font-semibold text-fg-strong' : 'text-fg'}`}>{value}</dd>
+      </div>
+    ))}
+  </dl>
+);
 
 export default function AiUsagePanel() {
   const [granularity, setGranularity] = useState('day');
@@ -181,7 +195,8 @@ export default function AiUsagePanel() {
   const t = data?.totals;
   const users = data?.users || [];
   const selectedUser = users.find(u => u.user_id === userId);
-  const controlCls = 'bg-elevated border border-line text-[11px] rounded-lg px-2 py-1.5 text-fg focus:outline-none focus:ring-2 focus:ring-blue-500/40';
+  // Điện thoại: chữ 16px (iOS không tự phóng to khi chạm), ô cao ~44px, chiếm hết bề ngang
+  const controlCls = 'w-full sm:w-auto bg-elevated border border-line text-base sm:text-[11px] rounded-lg px-3 py-2.5 sm:px-2 sm:py-1.5 text-fg focus:outline-none focus:ring-2 focus:ring-blue-500/40';
 
   return (
     <div className="flex flex-col gap-4 w-full max-w-6xl">
@@ -194,23 +209,23 @@ export default function AiUsagePanel() {
         <select aria-label="Kênh" value={channel} onChange={e => setChannel(e.target.value)} className={controlCls}>
           <option value="">Mọi kênh</option><option value="chat">AI Chat/Work</option><option value="comm">Trao đổi trực tuyến</option>
         </select>
-        <select aria-label="Người dùng" value={userId} onChange={e => setUserId(e.target.value)} className={`${controlCls} max-w-[14rem]`}>
+        <select aria-label="Người dùng" value={userId} onChange={e => setUserId(e.target.value)} className={`${controlCls} sm:max-w-[14rem]`}>
           <option value="">Mọi người dùng</option>
           {userId && !selectedUser && <option value={userId}>{userId}</option>}
           {users.map(u => <option key={u.user_id} value={u.user_id}>{u.user_name || u.user_id}{u.owner_id ? ` (${u.owner_id})` : ''}</option>)}
         </select>
         <span className="ml-auto flex items-center gap-1.5">
           <button type="button" onClick={load} disabled={!!busy} aria-label="Tải lại" title="Tải lại"
-            className="p-1.5 rounded-lg border border-line bg-elevated text-fg-muted hover:text-fg-strong disabled:opacity-50">
-            <RefreshCw size={13} className={busy === 'load' ? 'animate-spin' : ''} />
+            className="p-2.5 sm:p-1.5 rounded-lg border border-line bg-elevated text-fg-muted hover:text-fg-strong disabled:opacity-50">
+            <RefreshCw size={18} className={`sm:w-[13px] sm:h-[13px] ${busy === 'load' ? 'animate-spin' : ''}`} />
           </button>
           <button type="button" onClick={exportCsv} disabled={!!busy || !t?.requests}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line bg-elevated text-[11px] font-semibold text-fg hover:bg-hover disabled:opacity-50">
+            className="flex items-center gap-1.5 px-3 py-2.5 sm:px-2.5 sm:py-1.5 rounded-lg border border-line bg-elevated text-[14px] sm:text-[11px] font-semibold text-fg hover:bg-hover disabled:opacity-50">
             {busy === 'csv' ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />} Xuất CSV
           </button>
           {data?.can_backfill && (
             <button type="button" onClick={backfill} disabled={!!busy} title="Nạp số liệu của các câu trả lời đã lưu trước khi có thống kê"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line bg-elevated text-[11px] font-semibold text-fg hover:bg-hover disabled:opacity-50">
+              className="flex items-center gap-1.5 px-3 py-2.5 sm:px-2.5 sm:py-1.5 rounded-lg border border-line bg-elevated text-[14px] sm:text-[11px] font-semibold text-fg hover:bg-hover disabled:opacity-50">
               {busy === 'backfill' ? <Loader2 size={12} className="animate-spin" /> : <History size={12} />} Nạp số liệu cũ
             </button>
           )}
@@ -219,7 +234,7 @@ export default function AiUsagePanel() {
 
       {error && <Notice notice={{ type: 'error', text: error }} />}
       <Notice notice={notice} onClose={() => setNotice(null)} />
-      {!data && !error && <div className="text-xs text-fg-subtle flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Đang tải...</div>}
+      {!data && !error && <div className="text-[14px] sm:text-xs text-fg-subtle flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Đang tải...</div>}
 
       {data && (
         <>
@@ -233,14 +248,14 @@ export default function AiUsagePanel() {
             <Tile label="Người dùng" value={fmt(t.users)} sub={t.unmeasured ? `${fmt(t.unmeasured)} lượt mô hình không báo số token` : 'Mọi lượt đều có số token'} />
           </div>
 
-          <section className="bg-panel border border-line rounded-xl p-4 flex flex-col gap-2">
+          <section className="bg-panel border border-line rounded-xl p-3 sm:p-4 flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-bold text-fg-strong flex items-center gap-1.5">
+              <h3 className="text-[14px] sm:text-xs font-bold text-fg-strong flex flex-wrap items-center gap-1.5">
                 <Coins size={13} className="text-fg-muted" /> AI Tokens theo {granularity === 'month' ? 'tháng' : 'ngày'}
                 {selectedUser ? ` của ${selectedUser.user_name || selectedUser.user_id}` : ''}
                 <span className="font-normal text-fg-subtle">({data.start.split('-').reverse().join('/')} – {data.end.split('-').reverse().join('/')})</span>
               </h3>
-              <div className="flex items-center gap-3 text-[11px] text-fg-muted" aria-label="Chú giải">
+              <div className="flex items-center gap-3 text-[12px] sm:text-[11px] text-fg-muted" aria-label="Chú giải">
                 {['onpremise', 'onclouds'].map(k => (
                   <span key={k} className="flex items-center gap-1.5" title={LOC[k].hint}>
                     <span className="w-2.5 h-2.5 rounded-sm" style={{ background: LOC[k].color }} aria-hidden="true" />{LOC[k].label}
@@ -249,16 +264,32 @@ export default function AiUsagePanel() {
               </div>
             </div>
             {t.requests ? <UsageChart series={data.series} granularity={granularity} />
-              : <div className="py-10 text-center text-xs text-fg-subtle italic">Chưa có lượt trả lời nào trong khoảng thời gian này.</div>}
+              : <div className="py-10 text-center text-[13px] sm:text-xs text-fg-subtle italic">Chưa có lượt trả lời nào trong khoảng thời gian này.</div>}
           </section>
 
           <div className="grid gap-4 xl:grid-cols-2">
             <section className="bg-panel border border-line rounded-xl overflow-hidden">
-              <h3 className="text-xs font-bold text-fg-strong px-4 py-2.5 border-b border-line flex items-center gap-1.5">
+              <h3 className="text-[14px] sm:text-xs font-bold text-fg-strong px-4 py-2.5 border-b border-line flex flex-wrap items-center gap-1.5">
                 <Users size={13} className="text-fg-muted" /> Theo người dùng
                 {data.scope === 'units' && <span className="font-normal text-fg-subtle">(đơn vị {data.scope_units.join(', ')}; số tổng phía trên là của toàn Tổ chức)</span>}
               </h3>
-              <div className="max-h-80 overflow-auto">
+              {/* Điện thoại: thẻ khóa / giá trị thay cho bảng (không cuộn ngang) */}
+              <ul className="sm:hidden max-h-96 overflow-y-auto divide-y divide-line">
+                {users.length === 0 && <li className="py-6 text-center text-[13px] text-fg-subtle italic">Không có số liệu.</li>}
+                {users.map(u => (
+                  <li key={u.user_id}>
+                    <button type="button" onClick={() => setUserId(u.user_id === userId ? '' : u.user_id)} aria-pressed={u.user_id === userId}
+                      className={`w-full text-left px-4 py-3 flex flex-col gap-1.5 ${u.user_id === userId ? 'bg-active' : 'active:bg-hover'}`}>
+                      <span className="min-w-0">
+                        <span className="block text-[14px] font-medium text-fg truncate">{u.user_name || `uid ${u.user_id}`}</span>
+                        <span className="block text-[12px] text-fg-subtle font-mono truncate">{u.owner_id || '—'} · uid {u.user_id}</span>
+                      </span>
+                      <KeyValues items={[['Lượt', fmt(u.requests)], ['On-Premise', fmt(u.onpremise_tokens)], ['On-Clouds', fmt(u.onclouds_tokens)], ['Tổng', fmt(u.total_tokens), true]]} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden sm:block max-h-80 overflow-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-elevated text-fg-muted sticky top-0"><tr>
                     <th className={th}>Người dùng</th><th className={`${th} text-right`}>Lượt</th>
@@ -283,8 +314,23 @@ export default function AiUsagePanel() {
             </section>
 
             <section className="bg-panel border border-line rounded-xl overflow-hidden">
-              <h3 className="text-xs font-bold text-fg-strong px-4 py-2.5 border-b border-line">Theo mô hình</h3>
-              <div className="max-h-80 overflow-auto">
+              <h3 className="text-[14px] sm:text-xs font-bold text-fg-strong px-4 py-2.5 border-b border-line">Theo mô hình</h3>
+              <ul className="sm:hidden max-h-96 overflow-y-auto divide-y divide-line">
+                {data.models.length === 0 && <li className="py-6 text-center text-[13px] text-fg-subtle italic">Không có số liệu.</li>}
+                {data.models.map(m => (
+                  <li key={`${m.model}|${m.location}|${m.provider}`} className="px-4 py-3 flex flex-col gap-1.5">
+                    <span className="min-w-0">
+                      <span className="block text-[14px] font-mono text-fg break-all">{m.model}</span>
+                      <span className="block text-[12px] text-fg-muted">
+                        <span className="inline-block w-2 h-2 rounded-sm mr-1.5" style={{ background: LOC[m.location]?.color }} aria-hidden="true" />
+                        {LOC[m.location]?.label}{m.provider ? ` · ${m.provider}` : ''}
+                      </span>
+                    </span>
+                    <KeyValues items={[['Lượt', fmt(m.requests)], ['Vào', fmt(m.input_tokens)], ['Ra', fmt(m.output_tokens)], ['Tổng', fmt(m.total_tokens), true]]} />
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden sm:block max-h-80 overflow-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-elevated text-fg-muted sticky top-0"><tr>
                     <th className={th}>Mô hình</th><th className={th}>Nơi chạy</th><th className={`${th} text-right`}>Lượt</th>
@@ -312,8 +358,17 @@ export default function AiUsagePanel() {
           </div>
 
           <section className="bg-panel border border-line rounded-xl overflow-hidden">
-            <h3 className="text-xs font-bold text-fg-strong px-4 py-2.5 border-b border-line">Bảng số liệu theo {granularity === 'month' ? 'tháng' : 'ngày'}</h3>
-            <div className="max-h-72 overflow-auto">
+            <h3 className="text-[14px] sm:text-xs font-bold text-fg-strong px-4 py-2.5 border-b border-line">Bảng số liệu theo {granularity === 'month' ? 'tháng' : 'ngày'}</h3>
+            <ul className="sm:hidden max-h-96 overflow-y-auto divide-y divide-line">
+              {[...data.series].reverse().filter(s => s.requests).map(s => (
+                <li key={s.period} className="px-4 py-3 flex flex-col gap-1.5">
+                  <span className="text-[14px] font-medium text-fg">{granularity === 'month' ? periodLabel(s.period, 'month') : s.period.split('-').reverse().join('/')}</span>
+                  <KeyValues items={[['Lượt', fmt(s.requests)], ['On-Premise', fmt(s.onpremise.total_tokens)], ['On-Clouds', fmt(s.onclouds.total_tokens)], ['Tổng', fmt(s.total_tokens), true]]} />
+                </li>
+              ))}
+              {!data.series.some(s => s.requests) && <li className="py-6 text-center text-[13px] text-fg-subtle italic">Không có số liệu.</li>}
+            </ul>
+            <div className="hidden sm:block max-h-72 overflow-auto">
               <table className="w-full text-xs">
                 <thead className="bg-elevated text-fg-muted sticky top-0"><tr>
                   <th className={th}>{granularity === 'month' ? 'Tháng' : 'Ngày'}</th><th className={`${th} text-right`}>Lượt</th>
@@ -335,7 +390,7 @@ export default function AiUsagePanel() {
             </div>
           </section>
 
-          <p className="text-[11px] text-fg-subtle leading-relaxed">
+          <p className="text-[12px] sm:text-[11px] text-fg-subtle leading-relaxed">
             Số token do mô hình báo về sau mỗi lượt trả lời (On-Premise: Ollama; On-Clouds: nhà cung cấp), gồm token vào (câu hỏi, ngữ cảnh
             từ Kho Tri thức, lịch sử, kết quả công cụ) và token ra (câu trả lời). Chưa gồm token tạo embedding khi nạp Kho Tri thức. Ngày, tháng
             tính theo giờ {data.timezone}. Lượt bị từ chối vì Kho không có thông tin (không gọi mô hình) không được tính.
