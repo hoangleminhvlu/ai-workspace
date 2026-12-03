@@ -5,7 +5,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Archive, ArrowLeft, Loader2, MessagesSquare, Plus, Search } from 'lucide-react';
+import { Archive, ArrowLeft, CircleAlert, Loader2, MessagesSquare, Plus, RefreshCw, Search } from 'lucide-react';
 import iThunderAPI, { commAPI } from '../services/api';
 import { useComm } from '../comm/commContext';
 import { Button, Notice, inputCls } from './identity/shared';
@@ -46,6 +46,7 @@ export default function CommManager() {
   const { info, infoError, status, subscribe, send, request, call, calls } = useComm();
   const [notice, setNotice] = useState(null);
   const [conversations, setConversations] = useState(null);
+  const [listState, setListState] = useState('loading'); // danh sách hội thoại chưa tải được: 'loading' | 'error'
   const [detail, setDetail] = useState(null);
   const [threads, setThreads] = useState({});        // conv_id -> { items, hasMore, loaded, loading }
   const [aiStreams, setAiStreams] = useState({});    // conv_id -> { stream_id, text, model }
@@ -72,9 +73,13 @@ export default function CommManager() {
 
   // ------------------------------------------------------------------ tải dữ liệu
   const loadConversations = useCallback(async () => {
+    setListState('loading');
     const res = await commAPI.listConversations();
     if (res?.status === 'SUCCESS') setConversations(res.conversations);
-    else setNotice({ type: 'error', text: res?.detail || 'Không tải được danh sách hội thoại.' });
+    else {
+      setListState('error');
+      setNotice({ type: 'error', text: res?.detail || 'Không tải được danh sách hội thoại.' });
+    }
   }, []);
 
   const loadDetail = useCallback(async (id) => {
@@ -338,8 +343,16 @@ export default function CommManager() {
               <Button variant="primary" icon={Plus} onClick={() => setShowNew(true)} aria-label="Hội thoại mới" />
             </div>
             <ul className="flex-1 overflow-y-auto">
-              {conversations === null ? (
+              {conversations === null ? (listState === 'error' ? (
+                // Tải thất bại (máy chủ gián đoạn...): báo lỗi và cho thử lại thay vì để "Đang tải..." quay mãi
+                <li className="p-6 flex flex-col items-center gap-3 text-center text-[14px] sm:text-xs text-fg-subtle">
+                  <CircleAlert size={20} className="text-red-500 sm:w-4 sm:h-4" />
+                  <span>Không tải được danh sách hội thoại.</span>
+                  <Button icon={RefreshCw} onClick={() => { setNotice(null); loadConversations(); }}>Thử lại</Button>
+                </li>
+              ) : (
                 <li className="p-4 text-[14px] sm:text-xs text-fg-subtle flex items-center gap-2"><Loader2 size={13} className="animate-spin" /> Đang tải...</li>
+              )
               ) : visible.length === 0 ? (
                 <li className="p-6 text-center text-[14px] sm:text-xs text-fg-subtle">
                   {term ? 'Không có hội thoại phù hợp.' : 'Chưa có hội thoại nào. Bấm + để nhắn tin cho đồng nghiệp, tạo nhóm hoặc hỏi Trợ lý AI.'}
