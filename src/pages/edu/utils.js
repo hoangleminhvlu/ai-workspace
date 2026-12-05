@@ -170,5 +170,10 @@ export const MENTOR_STATUS_CLS = {
 export const COUNCIL_ROLE_LABEL = { chair: 'Chủ tịch', secretary: 'Thư ký', member: 'Thành viên' };
 export const INTERN_STATUS_LABEL = { applied: 'Chờ duyệt', accepted: 'Đang thực tập', rejected: 'Bị từ chối', withdrawn: 'Đã rút' };
 export const INTERN_STATUS_CLS = { ...MENTOR_STATUS_CLS, applied: MENTOR_STATUS_CLS.proposed, withdrawn: MENTOR_STATUS_CLS[''] };
+export const DEVOPS_STATUS_LABEL = { building: 'Đang xây', running: 'Đang chạy', stopped: 'Không chạy', error: 'Lỗi', removed: 'Đã xóa' };
+export const DEVOPS_STATUS_CLS = {
+  building: MENTOR_STATUS_CLS.proposed, running: MENTOR_STATUS_CLS.accepted, stopped: MENTOR_STATUS_CLS[''],
+  error: MENTOR_STATUS_CLS.rejected, removed: MENTOR_STATUS_CLS[''],
+};
 export const personText = (names, id) => (id ? `${names?.[id] || id}${names?.[id] ? ` (${id})` : ''}` : '–');
 export const slotText2 = (s) => (s ? `${s.id} · ${s.start_at ? formatDateTime(s.start_at) : ''}${s.room ? ` · ${s.room}` : ''}` : '');

@@ -1423,6 +1423,23 @@ export const eduAPI = {
     return stepUpSend(`/api/edu/internships/${enc(id)}/files`, "POST", form, "tải báo cáo thực tập", { form: true });
   },
   removeInternFile: (id, name) => eduSend("DELETE", `/internships/${enc(id)}/files/${enc(name)}`, undefined, "xóa báo cáo thực tập"),
+  // DevOps Lab (M8): { admin, ended, servers, options: [{ course_id, course_name, servers }], containers, managed, passcode_hint }
+  devops: (term) => eduSend("GET", `/devops${eduQuery({ term })}`, undefined, "truy vấn DevOps Lab"),
+  buildDevops: (body) => eduSend("POST", "/devops/build", body, "xây DevOps"),
+  refreshDevops: (id) => eduSend("POST", `/devops/containers/${enc(id)}/refresh`, {}, "kiểm tra DevOps"),
+  removeDevops: (id) => eduSend("DELETE", `/devops/containers/${enc(id)}`, undefined, "xóa DevOps"),
+  devopsCourse: (term, course, refresh = false) => eduSend("GET", `/devops/course/${enc(term)}/${enc(course)}${refresh ? "?refresh=1" : ""}`, undefined, "truy vấn DevOps của môn"),
+  devopsAssign: (term, course, serverIds) => eduSend("PUT", `/devops/course/${enc(term)}/${enc(course)}/servers`, { server_ids: serverIds }, "gán máy chủ DevOps"),
+  devopsBulkBuild: (term, course, serverId, ownerIds) => eduSend("POST", `/devops/course/${enc(term)}/${enc(course)}/build`, { server_id: serverId, owner_ids: ownerIds }, "xây DevOps cho SV"),
+  devopsBulkRemove: (term, course, serverId, ownerIds) => eduSend("POST", `/devops/course/${enc(term)}/${enc(course)}/remove`, { server_id: serverId, owner_ids: ownerIds }, "xóa DevOps của SV"),
+  devopsServers: () => eduSend("GET", "/devops/servers", undefined, "truy vấn máy chủ Lab"),
+  createDevopsServer: (id, body) => eduSend("POST", `/devops/servers/${enc(id)}`, body, "thêm máy chủ Lab"),
+  updateDevopsServer: (id, body) => eduSend("PATCH", `/devops/servers/${enc(id)}`, body, "sửa máy chủ Lab"),
+  deleteDevopsServer: (id) => eduSend("DELETE", `/devops/servers/${enc(id)}`, undefined, "xóa máy chủ Lab"),
+  checkDevopsServer: (id) => eduSend("POST", `/devops/servers/${enc(id)}/check`, {}, "kiểm tra máy chủ Lab"),
+  refreshDevopsServer: (id) => eduSend("POST", `/devops/servers/${enc(id)}/refresh`, {}, "kiểm tra DevOps trên máy chủ"),
+  devopsStale: () => eduSend("GET", "/devops/stale", undefined, "truy vấn DevOps của HK đã kết thúc"),
+  removeStaleDevops: (ids) => eduSend("POST", "/devops/stale/remove", { ids }, "xóa DevOps của HK đã kết thúc"),
   // Tải tệp (đề / bài nộp / bảng điểm CSV) qua phiên đăng nhập rồi lưu về máy
   download: async (path, filename) => {
     const res = await stepUpSend(`/api/edu${path}`, "GET", undefined, "tải tệp", { raw: true });
