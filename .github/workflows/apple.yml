@@ -1,0 +1,151 @@
+# Build thử AI Workspace cho iOS / iPadOS (Capacitor) và macOS (Tauri) trên máy macOS của GitHub.
+# Giai đoạn 1: CHƯA KÝ (không cần tài khoản Apple Developer), chỉ để kiểm tra build, chạy trình giả lập, chụp màn hình.
+# Bản chạy thử trên trình giả lập có chèn scripts/native/apple/diag.js; bản .app / .dmg macOS và bản iOS cho thiết bị thì không.
+name: Apple (iOS, macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [apple-*]
+  pull_request:
+    paths:
+      - ios/**
+      - src-tauri/**
+      - scripts/native/apple/**
+      - .github/workflows/apple.yml
+      - package.json
+      - package-lock.json
+      - capacitor.config.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DIAG_PORT: "8765"
+
+jobs:
+  ios:
+    name: iOS, iPadOS (chưa ký)
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Phiên bản công cụ
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes | grep -i ios || true
+      - run: npm ci
+      - name: Build giao diện, đồng bộ vào ios/
+        run: npm run build && npx cap sync ios
+      - name: Biên dịch cho thiết bị iOS thật (không ký)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 25
+          ls build/device/Build/Products/Release-iphoneos/
+      - name: Đóng gói bản thiết bị chưa ký (.ipa, chỉ để lưu, chưa cài được)
+        run: |
+          mkdir -p out/Payload
+          cp -R build/device/Build/Products/Release-iphoneos/App.app out/Payload/
+          (cd out && zip -qry "iThunder-AI-Workspace-$(node -p 'require("../package.json").version')-iOS-unsigned.ipa" Payload && rm -rf Payload)
+          ls -la out
+      - name: Máy chủ chẩn đoán
+        run: |
+          LAN_IP=$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || echo 127.0.0.1)
+          echo "LAN_IP=$LAN_IP" >> "$GITHUB_ENV"
+          nohup python3 scripts/native/apple/diag_server.py "$DIAG_PORT" "$PWD/out/diag-ios.jsonl" > out/diag-server.log 2>&1 &
+          sleep 1; curl -s "http://127.0.0.1:$DIAG_PORT/ping"; echo; echo "LAN $LAN_IP"
+      - name: Build bản trình giả lập (có chẩn đoán)
+        run: |
+          scripts/native/apple/inject_diag.sh ios/App/App/public "http://$LAN_IP:$DIAG_PORT" "http://127.0.0.1:$DIAG_PORT"
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 15
+      - name: Chạy trên iPhone, iPad giả lập, chụp màn hình
+        run: scripts/native/apple/sim_shots.sh build/sim/Build/Products/Debug-iphonesimulator/App.app out/screenshots
+      - name: Kết quả chẩn đoán
+        if: always()
+        run: |
+          cat out/diag-ios.jsonl 2>/dev/null | python3 -m json.tool --json-lines || echo "Không nhận được báo cáo qua http (xem ảnh chụp)"
+          cat out/diag-server.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-unsigned
+          path: out/
+          retention-days: 14
+
+  macos:
+    name: macOS (Tauri, chưa ký)
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Rust (Apple Silicon + Intel)
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          rustc -V
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: macos-cargo-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: macos-cargo-
+      - run: npm ci
+      - name: Build .app và .dmg universal (Apple Silicon + Intel)
+        run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+      - name: Thu thập bản build
+        run: |
+          V=$(node -p 'require("./package.json").version')
+          B=src-tauri/target/universal-apple-darwin/release/bundle
+          mkdir -p out
+          cp "$B"/dmg/*.dmg "out/iThunder-AI-Workspace-$V-macOS-universal-unsigned.dmg"
+          ditto -c -k --keepParent "$B/macos/iThunder AI Workspace.app" "out/iThunder-AI-Workspace-$V-macOS-universal-unsigned.app.zip"
+          lipo -archs "$B/macos/iThunder AI Workspace.app/Contents/MacOS/"* | tee out/archs.txt
+          /usr/libexec/PlistBuddy -c Print "$B/macos/iThunder AI Workspace.app/Contents/Info.plist" | tee out/Info.plist.txt
+          (cd out && shasum -a 256 *.dmg *.zip | tee SHA256SUMS.txt)
+      - name: Máy chủ chẩn đoán
+        run: |
+          LAN_IP=$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || echo 127.0.0.1)
+          echo "LAN_IP=$LAN_IP" >> "$GITHUB_ENV"
+          nohup python3 scripts/native/apple/diag_server.py "$DIAG_PORT" "$PWD/out/diag-macos.jsonl" > out/diag-server.log 2>&1 &
+          sleep 1; curl -s "http://127.0.0.1:$DIAG_PORT/ping"; echo
+      - name: Build bản chạy thử có chẩn đoán (Apple Silicon)
+        run: |
+          npm run build
+          scripts/native/apple/inject_diag.sh dist "http://$LAN_IP:$DIAG_PORT" "http://127.0.0.1:$DIAG_PORT"
+          npx tauri build --target aarch64-apple-darwin --bundles app --config '{"build":{"beforeBuildCommand":""}}'
+      - name: Mở ứng dụng, chụp màn hình
+        continue-on-error: true
+        run: |
+          APP="src-tauri/target/aarch64-apple-darwin/release/bundle/macos/iThunder AI Workspace.app"
+          open "$APP"
+          sleep 25
+          mkdir -p out/screenshots
+          screencapture -x out/screenshots/macOS.png
+          pkill -f "iThunder AI Workspace" || true
+      - name: Kết quả chẩn đoán
+        if: always()
+        run: |
+          cat out/diag-macos.jsonl 2>/dev/null | python3 -m json.tool --json-lines || echo "Không nhận được báo cáo qua http (xem ảnh chụp)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-unsigned
+          path: out/
+          retention-days: 14
