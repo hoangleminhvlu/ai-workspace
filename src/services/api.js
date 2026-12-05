@@ -1376,6 +1376,53 @@ export const eduAPI = {
   // source quiz: điểm phiếu quy về thang ca thi; ai: điểm AI
   acceptExam: (id, source, ownerIds = null) => eduSend("POST", `/exams/${enc(id)}/accept`, { source, owner_ids: ownerIds }, "nhận điểm tự chấm"),
   aiGradeExam: (id, body = {}) => eduSend("POST", `/exams/${enc(id)}/ai-grade`, body, "chấm AI bài thi"),
+  // ---------------- Tốt nghiệp (M7)
+  // { settings: { grad_course_ids, intern_course_ids, specs, criteria: [{ key, label, weight }], council_weight, mentor_weight,
+  //   midterm_slots: [{ id, start_at, end_at, room, capacity }], reg_start, reg_end, results_published }, manage, reg_open,
+  //   student: { classes, thesis } | null, mentoring: [hồ sơ], councils_member: [{ ...Hội đồng, theses }],
+  //   managed: { classes (null = cả HK), theses, candidates: [{ owner_id, class_code }], councils } | null, names }
+  // Hồ sơ: { id, owner_id, class_code, spec, title, summary, mentor_id, co_mentor_id, mentor_status, mentor_note, council,
+  //   council_id, midterm_slot, files, mentor_score, mentor_comment, marks: { GV: { criteria, score, note } }, council_score,
+  //   final_score, eligibility }
+  graduation: (term) => eduSend("GET", `/graduation/${enc(term)}`, undefined, "truy vấn Tốt nghiệp"),
+  gradSettings: (term, body) => eduSend("PUT", `/graduation/${enc(term)}/settings`, body, "cấu hình Tốt nghiệp"),
+  proposeThesis: (term, body) => eduSend("POST", `/graduation/${enc(term)}/thesis`, body, "đề xuất đề tài Tốt nghiệp"),
+  createThesis: (term, body) => eduSend("POST", `/graduation/${enc(term)}/theses`, body, "tạo hồ sơ Tốt nghiệp"),
+  updateThesis: (id, patch) => eduSend("PATCH", `/theses/${enc(id)}`, patch, "cập nhật hồ sơ Tốt nghiệp"),
+  deleteThesis: (id) => eduSend("DELETE", `/theses/${enc(id)}`, undefined, "xóa hồ sơ Tốt nghiệp"),
+  mentorDecision: (id, accept, note = "") => eduSend("POST", `/theses/${enc(id)}/decision`, { accept, note }, "duyệt hướng dẫn"),
+  chooseMidterm: (id, slot) => eduSend("POST", `/theses/${enc(id)}/midterm`, { slot }, "đăng ký Bảo vệ giữa kỳ"),
+  mentorScore: (id, score, comment = "") => eduSend("PUT", `/theses/${enc(id)}/mentor-score`, { score, comment }, "chấm điểm GVHD"),
+  councilMark: (id, criteria, note = "", memberId = null) => eduSend("PUT", `/theses/${enc(id)}/marks`, { criteria, note, member_id: memberId }, "chấm điểm Hội đồng"),
+  thesisFiles: (id, files) => {
+    const form = new FormData();
+    [...files].forEach(f => form.append("files", f));
+    return stepUpSend(`/api/edu/theses/${enc(id)}/files`, "POST", form, "tải tệp hồ sơ", { form: true });
+  },
+  removeThesisFile: (id, name) => eduSend("DELETE", `/theses/${enc(id)}/files/${enc(name)}`, undefined, "xóa tệp hồ sơ"),
+  createCouncil: (term, body) => eduSend("POST", `/graduation/${enc(term)}/councils`, body, "tạo Hội đồng"),
+  updateCouncil: (id, patch) => eduSend("PATCH", `/councils/${enc(id)}`, patch, "cập nhật Hội đồng"),
+  deleteCouncil: (id) => eduSend("DELETE", `/councils/${enc(id)}`, undefined, "xóa Hội đồng"),
+  // ---------------- Thực tập (M7)
+  // { intern_course_ids, manage, programs: [{ id, code, name, host, description, duration, cost, url, mentors, capacity,
+  //   status, accepted, applied }], student: { classes, internships } | null, mentoring: [hồ sơ, không có điểm],
+  //   managed: { classes (null = cả HK), internships } | null, names }
+  internships: (term) => eduSend("GET", `/internships/${enc(term)}`, undefined, "truy vấn Thực tập"),
+  createProgram: (term, body) => eduSend("POST", `/internships/${enc(term)}/programs`, body, "tạo Xưởng thực tập"),
+  updateProgram: (id, patch) => eduSend("PATCH", `/intern-programs/${enc(id)}`, patch, "cập nhật Xưởng thực tập"),
+  deleteProgram: (id) => eduSend("DELETE", `/intern-programs/${enc(id)}`, undefined, "xóa Xưởng thực tập"),
+  applyInternship: (term, body) => eduSend("POST", `/internships/${enc(term)}/apply`, body, "đăng ký thực tập"),
+  withdrawInternship: (id) => eduSend("POST", `/internships/${enc(id)}/withdraw`, undefined, "rút đăng ký thực tập"),
+  internDecision: (id, accept, note = "") => eduSend("POST", `/internships/${enc(id)}/decision`, { accept, note }, "duyệt thực tập"),
+  companyReview: (id, confirmed, note) => eduSend("POST", `/internships/${enc(id)}/company`, { confirmed, note }, "nhận xét thực tập"),
+  gradeInternship: (id, score, feedback = "") => eduSend("PUT", `/internships/${enc(id)}/grade`, { score, feedback }, "chấm thực tập"),
+  publishInternships: (term, classCode, published) => eduSend("POST", `/internships/${enc(term)}/publish`, { class_code: classCode, published }, "công bố điểm thực tập"),
+  internFiles: (id, files) => {
+    const form = new FormData();
+    [...files].forEach(f => form.append("files", f));
+    return stepUpSend(`/api/edu/internships/${enc(id)}/files`, "POST", form, "tải báo cáo thực tập", { form: true });
+  },
+  removeInternFile: (id, name) => eduSend("DELETE", `/internships/${enc(id)}/files/${enc(name)}`, undefined, "xóa báo cáo thực tập"),
   // Tải tệp (đề / bài nộp / bảng điểm CSV) qua phiên đăng nhập rồi lưu về máy
   download: async (path, filename) => {
     const res = await stepUpSend(`/api/edu${path}`, "GET", undefined, "tải tệp", { raw: true });

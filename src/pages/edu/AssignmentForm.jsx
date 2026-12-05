@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Paperclip, Save, Trash2 } from 'lucide-react';
 import { eduAPI, iThunderAPI } from '../../services/api';
-import { Button, Field, Modal, Notice, controlCls, inputCls } from '../identity/shared';
+import { Button, Field, FieldGroup, Modal, Notice, controlCls, inputCls } from '../identity/shared';
 import { COMPONENT_LABEL, fileSize, fromLocalInput, toLocalInput } from './utils';
 
 // Mẫu prompt chấm Đồ án của AI-LMS (iAIP_edu_legacy aiprompt): chỉ hai phần dùng được làm yêu cầu / tiêu chí
@@ -124,7 +124,7 @@ export default function AssignmentForm({ assignment, classCode, siblings = [], o
         </Field>
       </div>
       {!editing && siblings.length > 1 && (
-        <Field label="Giao cho các Lớp HP" hint="Mỗi lớp nhận một bản bài tập riêng (bài nộp, điểm tách theo lớp).">
+        <FieldGroup label="Giao cho các Lớp HP" hint="Mỗi lớp nhận một bản bài tập riêng (bài nộp, điểm tách theo lớp).">
           <div className="flex flex-wrap gap-2">
             {siblings.map(code => (
               <label key={code} className="flex items-center gap-1.5 text-xs font-mono text-fg">
@@ -133,9 +133,9 @@ export default function AssignmentForm({ assignment, classCode, siblings = [], o
               </label>
             ))}
           </div>
-        </Field>
+        </FieldGroup>
       )}
-      <Field label="Tệp đề bài" hint="Lưu riêng ngoài Kho Lớp; SV tải được khi bài đã giao và tới thời điểm mở.">
+      <FieldGroup label="Tệp đề bài" hint="Lưu riêng ngoài Kho Lớp; SV tải được khi bài đã giao và tới thời điểm mở.">
         <div className="flex flex-col gap-1.5">
           {attachments.map(f => (
             <span key={f.name} className="flex items-center gap-2 text-xs">
@@ -145,7 +145,7 @@ export default function AssignmentForm({ assignment, classCode, siblings = [], o
           ))}
           <input type="file" multiple onChange={e => setFiles([...e.target.files])} className="text-xs text-fg-muted" />
         </div>
-      </Field>
+      </FieldGroup>
       <div className="flex justify-end gap-2">
         <Button onClick={onClose}>Hủy</Button>
         <Button variant="primary" icon={Save} busy={busy} onClick={save}>{editing ? 'Lưu' : `Giao bài (${targets.length} lớp)`}</Button>

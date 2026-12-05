@@ -58,6 +58,16 @@ export const Field = ({ label, hint, children }) => (
   </label>
 );
 
+// Như Field nhưng KHÔNG phải <label>: dùng khi bên trong có nhiều điều khiển / nút (label sẽ gắn vào điều khiển đầu tiên,
+// bấm vào chữ nhãn sẽ bấm nút / đổi ô chọn đó).
+export const FieldGroup = ({ label, hint, children }) => (
+  <div role="group" aria-label={label} className="flex flex-col gap-1 text-[11px] font-medium text-fg-muted">
+    <span>{label}</span>
+    {children}
+    {hint && <span className="text-[10px] font-normal text-fg-subtle">{hint}</span>}
+  </div>
+);
+
 const BUTTON_VARIANTS = {
   primary: 'bg-blue-600 hover:bg-blue-700 text-white border-blue-600',
   secondary: 'bg-elevated hover:bg-hover text-fg border-line',

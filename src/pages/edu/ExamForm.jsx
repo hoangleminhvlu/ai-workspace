@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { FileKey, Paperclip, Plus, Save, Trash2 } from 'lucide-react';
 import { eduAPI, iThunderAPI } from '../../services/api';
-import { Button, Field, Modal, Notice, controlCls, inputCls } from '../identity/shared';
+import { Button, Field, FieldGroup, Modal, Notice, controlCls, inputCls } from '../identity/shared';
 import { COMPONENT_LABEL, EXAM_KIND_LABEL, fileSize, fmtScore, fromLocalInput, splitOwnerIds, toLocalInput } from './utils';
 
 const EMPTY = {
@@ -69,12 +69,12 @@ function VariantEditor({ exam, onExam, setNotice }) {
         </Field>
       </div>
       {quiz && (
-        <Field label="Đáp án (chỉ GV thấy)" hint="Mỗi dòng một câu, dạng AI-LMS: 'Q.1: A 0.5' hoặc nhiều phương án 'Q.2: A 0.25, C 0.25' (thiếu điểm = 1). Hoặc chọn tệp .asw / .txt.">
+        <FieldGroup label="Đáp án (chỉ GV thấy)" hint="Mỗi dòng một câu, dạng AI-LMS: 'Q.1: A 0.5' hoặc nhiều phương án 'Q.2: A 0.25, C 0.25' (thiếu điểm = 1). Hoặc chọn tệp .asw / .txt.">
           <div className="flex flex-col gap-1.5">
             <textarea value={keyText} onChange={e => setKeyText(e.target.value)} rows={4} className={`${inputCls} font-mono`} placeholder={'Q.1: A 0.5\nQ.2: B 0.5'} />
             <input key={`k${inputKey}`} type="file" accept=".asw,.txt" onChange={e => setKeyFile(e.target.files[0] || null)} className="text-xs text-fg-muted" aria-label="Tệp đáp án" />
           </div>
-        </Field>
+        </FieldGroup>
       )}
       <div className="flex justify-end"><Button icon={Plus} busy={busy} onClick={save}>Lưu mã đề</Button></div>
     </div>
@@ -179,7 +179,7 @@ export default function ExamForm({ exam: initial, classCode, siblings = [], onCl
         </>
       )}
       {siblings.length > 1 && (
-        <Field label="Lớp dự thi" hint="Một ca thi chung cho các Lớp HP đã chọn của cùng môn.">
+        <FieldGroup label="Lớp dự thi" hint="Một ca thi chung cho các Lớp HP đã chọn của cùng môn.">
           <div className="flex flex-wrap gap-2">
             {siblings.map(code => (
               <label key={code} className="flex items-center gap-1.5 text-xs font-mono text-fg">
@@ -188,7 +188,7 @@ export default function ExamForm({ exam: initial, classCode, siblings = [], onCl
               </label>
             ))}
           </div>
-        </Field>
+        </FieldGroup>
       )}
       <div className="flex justify-end gap-2">
         <Button onClick={onClose}>Đóng</Button>

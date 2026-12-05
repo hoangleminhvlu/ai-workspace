@@ -158,3 +158,17 @@ export const examTimeText = (e) => {
   const sameDay = new Date(e.start_at).toDateString() === end.toDateString();
   return `${formatDateTime(e.start_at)} – ${sameDay ? end.toLocaleTimeString('vi-VN', { timeStyle: 'short' }) : formatDateTime(e.end_at)}`;
 };
+
+// ---------------- Tốt nghiệp & Thực tập (M7)
+export const MENTOR_STATUS_LABEL = { '': 'Chưa có GVHD', proposed: 'Chờ GVHD duyệt', accepted: 'GVHD đã nhận', rejected: 'GVHD từ chối' };
+export const MENTOR_STATUS_CLS = {
+  '': 'bg-elevated text-fg-muted border-line',
+  proposed: 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/50',
+  accepted: 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900/50',
+  rejected: 'bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-900/50',
+};
+export const COUNCIL_ROLE_LABEL = { chair: 'Chủ tịch', secretary: 'Thư ký', member: 'Thành viên' };
+export const INTERN_STATUS_LABEL = { applied: 'Chờ duyệt', accepted: 'Đang thực tập', rejected: 'Bị từ chối', withdrawn: 'Đã rút' };
+export const INTERN_STATUS_CLS = { ...MENTOR_STATUS_CLS, applied: MENTOR_STATUS_CLS.proposed, withdrawn: MENTOR_STATUS_CLS[''] };
+export const personText = (names, id) => (id ? `${names?.[id] || id}${names?.[id] ? ` (${id})` : ''}` : '–');
+export const slotText2 = (s) => (s ? `${s.id} · ${s.start_at ? formatDateTime(s.start_at) : ''}${s.room ? ` · ${s.room}` : ''}` : '');

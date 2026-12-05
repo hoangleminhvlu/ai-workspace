@@ -1,12 +1,12 @@
 /**
- * iThunder AI Workspace - Bản Giáo dục (V6.12.05)
+ * iThunder AI Workspace - Bản Giáo dục (V6.12.06)
  * Lớp Học phần theo Học kỳ: lớp của tôi, Thời khóa biểu, đăng ký học phần (SV), quản lý lớp (Quản trị đào tạo,
- * Trưởng Bộ môn, người giám sát môn), quản trị đào tạo (học kỳ, thời hạn đăng ký, Bộ môn). AI Platform kiểm tra quyền ở
+ * Trưởng Bộ môn, người giám sát môn), Tốt nghiệp (đề tài, GVHD, Hội đồng), Thực tập (Xưởng thực tập), quản trị đào tạo (học kỳ, thời hạn đăng ký, Bộ môn). AI Platform kiểm tra quyền ở
  * từng API (/api/edu/*); trang chỉ ẩn / hiện tab theo vai trò.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, CalendarDays, ClipboardList, GraduationCap, Settings2 } from 'lucide-react';
+import { ArrowLeft, Award, BookOpen, Briefcase, CalendarDays, ClipboardList, GraduationCap, Settings2 } from 'lucide-react';
 import { eduAPI, setStepUpHandler } from '../services/api';
 import { Notice, controlCls } from './identity/shared';
 import StepUpDialog from './identity/StepUpDialog';
@@ -17,6 +17,8 @@ import TimetablePanel from './edu/TimetablePanel';
 import RegisterPanel from './edu/RegisterPanel';
 import ManagePanel from './edu/ManagePanel';
 import AdminPanel from './edu/AdminPanel';
+import GraduationPanel from './edu/GraduationPanel';
+import InternshipPanel from './edu/InternshipPanel';
 
 export default function EduManager() {
   const navigate = useNavigate();
@@ -52,6 +54,8 @@ export default function EduManager() {
     { key: 'mine', label: 'Lớp của tôi', icon: BookOpen, show: true },
     { key: 'timetable', label: 'Thời khóa biểu', icon: CalendarDays, show: true },
     { key: 'register', label: 'Đăng ký học phần', icon: GraduationCap, show: STUDENT_ROLES.includes(role) },
+    { key: 'graduation', label: 'Tốt nghiệp', icon: Award, show: true },
+    { key: 'internship', label: 'Thực tập', icon: Briefcase, show: true },
     { key: 'manage', label: 'Quản lý lớp', icon: ClipboardList, show: Boolean(info?.can_manage || departments.length || supervises) },
     { key: 'admin', label: 'Quản trị đào tạo', icon: Settings2, show: Boolean(info?.can_manage) },
   ].filter(t => t.show), [role, info, departments.length, supervises]);
@@ -116,6 +120,8 @@ export default function EduManager() {
         {me && active === 'mine' && <MyClassesPanel me={me} term={term} navigate={navigate} />}
         {me && active === 'timetable' && <TimetablePanel classes={(me.classes || []).filter(c => c.term_id === term)} term={termInfo} />}
         {me && active === 'register' && <RegisterPanel term={term} termInfo={termInfo} me={me} onChanged={reload} />}
+        {me && active === 'graduation' && <GraduationPanel term={term} me={me.owner_id} />}
+        {me && active === 'internship' && <InternshipPanel term={term} />}
         {me && active === 'manage' && <ManagePanel term={term} me={me} info={info} />}
         {me && active === 'admin' && <AdminPanel terms={terms} onChanged={reload} />}
       </main>
