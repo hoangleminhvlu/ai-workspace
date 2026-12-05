@@ -1,4 +1,4 @@
-# AI Workspace: ứng dụng Windows 11, Android, iOS
+# AI Workspace: ứng dụng Windows 11, Android, iOS, macOS
 
 Cùng một mã nguồn React/Vite (`src/`) được đóng gói thành:
 
@@ -6,7 +6,8 @@ Cùng một mã nguồn React/Vite (`src/`) được đóng gói thành:
 |---|---|---|---|
 | Windows 11 | Tauri 2 (WebView2) | `src-tauri/` | Có, biên dịch chéo bằng `cargo-xwin` |
 | Android | Capacitor 8 | `android/` | Có (JDK 21 + Android SDK 36) |
-| iOS | Capacitor 8 | `ios/` | Không: chỉ đồng bộ mã nguồn, build phải dùng macOS + Xcode |
+| iOS, iPadOS | Capacitor 8 | `ios/` | Không: build trên GitHub Actions (`.github/workflows/apple.yml`) |
+| macOS 11+ (Apple Silicon, Intel) | Tauri 2 (WKWebView) | `src-tauri/` | Không: build trên GitHub Actions |
 
 Mã định danh ứng dụng (Windows, Android, iOS; thử nghiệm): `vn.aitech.aiworkspace`.
 Phiên bản lấy theo `package.json` (hiện `6.11.30`): Tauri đọc trực tiếp; Android versionCode / iOS build ghi `61130`
@@ -20,7 +21,9 @@ trên trang Đăng nhập. Origin của từng ứng dụng đã nằm trong `CL
 - Windows (Tauri): `http://tauri.localhost`
 - Android: `http://localhost` (`server.androidScheme = "http"` trong `capacitor.config.json`, để gọi được AI Gateway
   On-Premise `http://IP-nội-bộ` mà không vướng Mixed Content; `usesCleartextTraffic` đã bật)
-- iOS: `capacitor://localhost` (ATS: `NSAllowsLocalNetworking`)
+- iOS: `capacitor://localhost` (ATS: `NSAllowsLocalNetworking`, `NSAllowsArbitraryLoadsInWebContent` để WebView gọi AI Gateway
+  On-Premise qua http; `normalizeGatewayUrl` vẫn bắt https cho địa chỉ Internet)
+- macOS (Tauri): `tauri://localhost`; ATS và quyền camera, micro trong `src-tauri/Info.plist`
 
 Quyền camera và micro (cho gọi thoại/video và Face ID) đã khai báo trong `AndroidManifest.xml` và `Info.plist`.
 
@@ -97,6 +100,27 @@ hành (cùng các kiểm tra khóa ký, `webContentsDebuggingEnabled` như trên
 `release/iThunder-AI-Workspace-<pb>-Android.zip` gồm APK, TL1 (PDF), `HUONG_DAN_CAI_DAT.txt` (mẫu
 `scripts/native/release/HUONG_DAN_CAI_DAT_ANDROID.txt`, có dấu vân tay chứng thư ký) và `SHA256SUMS.txt`.
 
+## iOS, iPadOS, macOS trên GitHub Actions (Giai đoạn 1: chưa ký)
+
+Apple chỉ cho build bằng Xcode trên macOS, nên bản Apple được build trên máy `macos-26` của GitHub (kho công khai: không
+tốn phí). Quy trình `.github/workflows/apple.yml` chạy khi đẩy nhánh `apple-*`, khi PR sửa `ios/`, `src-tauri/`,
+`scripts/native/apple/`, hoặc bấm Run workflow:
+
+- **iOS**: `npm run build && npx cap sync ios`; biên dịch Release cho thiết bị thật không ký (lưu `…-iOS-unsigned.ipa`,
+  chưa cài được); build Debug cho trình giả lập, chạy trên iPhone và iPad giả lập mới nhất, chụp màn hình sáng / tối.
+- **macOS**: `tauri build --target universal-apple-darwin --bundles app,dmg` (Apple Silicon + Intel), lưu `.dmg`,
+  `.app.zip`, `SHA256SUMS.txt`, kiến trúc (`lipo`) và Info.plist; build thêm bản Apple Silicon có chẩn đoán, mở và chụp.
+- Kết quả tải về ở mục Artifacts của lần chạy (`ios-unsigned`, `macos-unsigned`, giữ 14 ngày), hoặc
+  `gh run download <mã lần chạy> -R hoangleminhvlu/ai-workspace`.
+
+Bản chạy thử (trình giả lập iOS, bản macOS chụp màn hình) được chèn `scripts/native/apple/diag.js` bằng
+`inject_diag.sh`: khung chữ xanh ở cuối màn hình ghi secure context, WebCrypto + IndexedDB (khóa thiết bị FaceID), API
+camera, kết quả gọi `https://aigate.is-tech.vn/api/org/info`, http IP nội bộ và http loopback (máy chủ
+`diag_server.py` trên máy CI, cũng nhận báo cáo JSON in ra ở bước "Kết quả chẩn đoán"). Bản `.dmg`, `.app.zip`, `.ipa` không có chẩn đoán.
+
+Giai đoạn 2 (cần Apple Developer Program): ký iOS, đẩy TestFlight bằng khóa API App Store Connect; ký macOS bằng
+Developer ID (`src-tauri/Entitlements.plist`: camera, micro, mạng) và notarize. Chứng thư, khóa để trong GitHub Secrets.
+
 ## Toolchain trong WSL (thư mục nhà, không cần sudo)
 
 - Rust stable + target `x86_64-pc-windows-msvc`, `cargo-xwin` (`~/.cargo`). Lần build đầu, cargo-xwin tải
@@ -122,4 +146,4 @@ Cần cài bằng sudo cho bản Windows: `clang lld llvm nsis`.
   (cần Pillow) vào `assets/`. Khi có biểu tượng chính thức 1024×1024, thay các tệp trong `assets/` rồi chạy
   `npx tauri icon assets/icon.png` (xóa `src-tauri/icons/android`, `src-tauri/icons/ios` sinh thừa) và
   `npx @capacitor/assets generate --android --ios --iconBackgroundColor '#061430' --splashBackgroundColor '#060b13'`.
-- iOS: cần máy Mac có Xcode 26+, hoặc GitHub Actions `macos` runner, cùng tài khoản Apple Developer để ký.
+- iOS, macOS: build trên GitHub Actions (mục trên); ký và phát hành cần tài khoản Apple Developer (Giai đoạn 2).

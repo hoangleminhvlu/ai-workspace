@@ -63,12 +63,13 @@ jobs:
           echo "LAN_IP=$LAN_IP" >> "$GITHUB_ENV"
           nohup python3 scripts/native/apple/diag_server.py "$DIAG_PORT" "$PWD/out/diag-ios.jsonl" > out/diag-server.log 2>&1 &
           sleep 1; curl -s "http://127.0.0.1:$DIAG_PORT/ping"; echo; echo "LAN $LAN_IP"
-      - name: Build bản trình giả lập (có chẩn đoán)
+      - name: Build bản trình giả lập (có chẩn đoán, ký ad-hoc như Xcode để dùng Keychain)
         run: |
           scripts/native/apple/inject_diag.sh ios/App/App/public "http://$LAN_IP:$DIAG_PORT" "http://127.0.0.1:$DIAG_PORT"
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
-            CODE_SIGNING_ALLOWED=NO build | tail -n 15
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build | tail -n 15
+          codesign -dv --entitlements - build/sim/Build/Products/Debug-iphonesimulator/App.app 2>&1 | tail -n 12
       - name: Chạy trên iPhone, iPad giả lập, chụp màn hình
         run: scripts/native/apple/sim_shots.sh build/sim/Build/Products/Debug-iphonesimulator/App.app out/screenshots
       - name: Kết quả chẩn đoán

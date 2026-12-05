@@ -7,7 +7,7 @@
   var out = { ua: navigator.userAgent, origin: location.origin, protocol: location.protocol };
   function to(p, ms) { return Promise.race([p, new Promise(function (_, r) { setTimeout(function () { r(new Error('timeout')); }, ms); })]); }
   function tryFetch(url, opts) {
-    return to(fetch(url, opts || {}), 8000).then(function (r) { return 'OK ' + (r.type === 'opaque' ? 'opaque' : r.status); },
+    return to(fetch(url, opts || {}), 15000).then(function (r) { return 'OK ' + (r.type === 'opaque' ? 'opaque' : r.status); },
       function (e) { return 'FAIL ' + (e && e.message || e); });
   }
   function idbKey() {
@@ -48,5 +48,5 @@
       var body = JSON.stringify(out);
       [LOOP, LAN].forEach(function (u) { try { fetch(u + '/report', { method: 'POST', body: body, mode: 'no-cors' }).catch(function () {}); } catch (e) {} });
     });
-  }, 5000);
+  }, 8000);
 })();
