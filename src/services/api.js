@@ -1440,6 +1440,10 @@ export const eduAPI = {
   refreshDevopsServer: (id) => eduSend("POST", `/devops/servers/${enc(id)}/refresh`, {}, "kiểm tra DevOps trên máy chủ"),
   devopsStale: () => eduSend("GET", "/devops/stale", undefined, "truy vấn DevOps của HK đã kết thúc"),
   removeStaleDevops: (ids) => eduSend("POST", "/devops/stale/remove", { ids }, "xóa DevOps của HK đã kết thúc"),
+  // Lưu trữ AI-LMS (M9, chỉ đọc): { roots: [{ area, path, course_id, course_name, label }] }
+  archive: () => eduSend("GET", "/archive", undefined, "truy vấn Lưu trữ AI-LMS"),
+  archiveList: (area, path) => eduSend("GET", `/archive/list${eduQuery({ area, path })}`, undefined, "truy vấn Lưu trữ AI-LMS"),
+  archiveFileUrl: (area, path) => `/archive/file${eduQuery({ area, path })}`,
   // Tải tệp (đề / bài nộp / bảng điểm CSV) qua phiên đăng nhập rồi lưu về máy
   download: async (path, filename) => {
     const res = await stepUpSend(`/api/edu${path}`, "GET", undefined, "tải tệp", { raw: true });

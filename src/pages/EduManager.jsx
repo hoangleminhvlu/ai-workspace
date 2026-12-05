@@ -1,12 +1,12 @@
 /**
  * iThunder AI Workspace - Bản Giáo dục (V6.12.06)
  * Lớp Học phần theo Học kỳ: lớp của tôi, Thời khóa biểu, đăng ký học phần (SV), quản lý lớp (Quản trị đào tạo,
- * Trưởng Bộ môn, người giám sát môn), Tốt nghiệp (đề tài, GVHD, Hội đồng), Thực tập (Xưởng thực tập), DevOps Lab (máy chủ Lab, DevOps của SV), quản trị đào tạo (học kỳ, thời hạn đăng ký, Bộ môn). AI Platform kiểm tra quyền ở
+ * Trưởng Bộ môn, người giám sát môn), Tốt nghiệp (đề tài, GVHD, Hội đồng), Thực tập (Xưởng thực tập), DevOps Lab (máy chủ Lab, DevOps của SV), Lưu trữ AI-LMS (tệp đã di trú, chỉ đọc), quản trị đào tạo (học kỳ, thời hạn đăng ký, Bộ môn). AI Platform kiểm tra quyền ở
  * từng API (/api/edu/*); trang chỉ ẩn / hiện tab theo vai trò.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Award, BookOpen, Briefcase, CalendarDays, ClipboardList, GraduationCap, Server, Settings2 } from 'lucide-react';
+import { Archive, ArrowLeft, Award, BookOpen, Briefcase, CalendarDays, ClipboardList, GraduationCap, Server, Settings2 } from 'lucide-react';
 import { eduAPI, setStepUpHandler } from '../services/api';
 import { Notice, controlCls } from './identity/shared';
 import StepUpDialog from './identity/StepUpDialog';
@@ -20,6 +20,7 @@ import AdminPanel from './edu/AdminPanel';
 import GraduationPanel from './edu/GraduationPanel';
 import InternshipPanel from './edu/InternshipPanel';
 import DevOpsPanel from './edu/DevOpsPanel';
+import ArchivePanel from './edu/ArchivePanel';
 
 export default function EduManager() {
   const navigate = useNavigate();
@@ -59,8 +60,9 @@ export default function EduManager() {
     { key: 'internship', label: 'Thực tập', icon: Briefcase, show: true },
     { key: 'devops', label: 'DevOps Lab', icon: Server, show: true },
     { key: 'manage', label: 'Quản lý lớp', icon: ClipboardList, show: Boolean(info?.can_manage || departments.length || supervises) },
+    { key: 'archive', label: 'Lưu trữ AI-LMS', icon: Archive, show: Boolean(info?.can_manage || departments.length || supervises || (me?.classes || []).some(c => c.role === 'teacher' || c.role === 'coteacher')) },
     { key: 'admin', label: 'Quản trị đào tạo', icon: Settings2, show: Boolean(info?.can_manage) },
-  ].filter(t => t.show), [role, info, departments.length, supervises]);
+  ].filter(t => t.show), [role, info, departments.length, supervises, me]);
   const active = tabs.find(t => t.key === searchParams.get('tab'))?.key || 'mine';
 
   const defaultTerm = info?.current_term?.term_id || terms[0]?.term_id || '';
@@ -125,6 +127,7 @@ export default function EduManager() {
         {me && active === 'graduation' && <GraduationPanel term={term} me={me.owner_id} />}
         {me && active === 'internship' && <InternshipPanel term={term} />}
         {me && active === 'devops' && <DevOpsPanel term={term} />}
+        {me && active === 'archive' && <ArchivePanel />}
         {me && active === 'manage' && <ManagePanel term={term} me={me} info={info} />}
         {me && active === 'admin' && <AdminPanel terms={terms} onChanged={reload} />}
       </main>
