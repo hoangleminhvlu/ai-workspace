@@ -1,4 +1,4 @@
-// Bảng điểm của Lớp HP theo trọng số môn: điểm từng bài tập (thang của bài), điểm thành phần thang 10 (TB có hệ số các bài
+// Bảng điểm của Lớp HP theo trọng số môn: điểm từng bài tập và ca thi (thang của bài / ca thi), điểm thành phần thang 10 (TB có hệ số các bài
 // đã chấm; quá hạn không nộp = 0), Quá trình (TH + GK), Tổng kết. GV nhập đè điểm thành phần (vd. điểm thi) – bỏ trống để
 // dùng lại điểm tính. SV chỉ thấy dòng của mình, chỉ các bài đã công bố điểm.
 import React, { useState } from 'react';
@@ -64,8 +64,8 @@ export default function GradebookPanel({ data, onChanged }) {
             <tr>
               <th className="p-2 text-left sticky left-0 bg-elevated">Sinh viên</th>
               {data.assignments.map(a => (
-                <th key={a.id} className="p-2 font-normal max-w-[8rem]" title={`${a.title} (${a.class_code})`}>
-                  <span className="block truncate max-w-[8rem]">{a.title}</span><span className="text-[10px] text-fg-subtle">{a.component.toUpperCase()} /{fmtScore(a.max_score)}</span>
+                <th key={a.id} className={`p-2 font-normal max-w-[8rem] ${a.kind === 'exam' ? 'bg-amber-500/5' : ''}`} title={`${a.kind === 'exam' ? 'Ca thi: ' : ''}${a.title} (${a.class_code || (a.classes || []).join(', ')})`}>
+                  <span className="block truncate max-w-[8rem]">{a.title}</span><span className="text-[10px] text-fg-subtle">{a.kind === 'exam' ? 'THI ' : ''}{a.component.toUpperCase()} /{fmtScore(a.max_score)}</span>
                 </th>
               ))}
               {comps.map(c => <th key={c.id} className="p-2 bg-blue-600/5">{c.label}<span className="block text-[10px] font-normal">{fmtScore(c.weight)}%</span></th>)}
@@ -81,7 +81,7 @@ export default function GradebookPanel({ data, onChanged }) {
                 </td>
                 {data.assignments.map(a => {
                   const c = r.cells[a.id];
-                  return <td key={a.id} className={`p-2 text-center ${CELL_CLS[c?.state] || ''}`} title={{ missing: 'Không nộp', submitted: 'Đã nộp, chưa chấm', open: 'Chưa tới hạn' }[c?.state] || ''}>
+                  return <td key={a.id} className={`p-2 text-center ${CELL_CLS[c?.state] || ''} ${a.kind === 'exam' ? 'bg-amber-500/5' : ''}`} title={(a.kind === 'exam' ? { missing: 'Vắng thi', submitted: 'Đã nộp, chưa chấm', open: 'Chưa thi' } : { missing: 'Không nộp', submitted: 'Đã nộp, chưa chấm', open: 'Chưa tới hạn' })[c?.state] || ''}>
                     {c ? (c.state === 'submitted' ? 'nộp' : fmtScore(c.score)) : ''}</td>;
                 })}
                 {comps.map(c => (

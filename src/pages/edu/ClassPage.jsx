@@ -1,16 +1,17 @@
 /**
  * iThunder AI Workspace - Bản Giáo dục (V6.12.06): trang một Lớp Học phần (/edu/class/:code)
- * Bài tập (giao, nộp, chấm AI) và Bảng điểm theo trọng số môn. AI Platform kiểm tra quyền ở từng API (/api/edu/...):
+ * Bài tập (giao, nộp, chấm AI), Thi / Kiểm tra (ca thi, mã đề, giám thị, chấm) và Bảng điểm theo trọng số môn. AI Platform kiểm tra quyền ở từng API (/api/edu/...):
  * GV của lớp, người giám sát môn, Trưởng Bộ môn, Quản trị đào tạo quản lý; SV của lớp nộp bài, xem điểm đã công bố.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ClipboardList, FolderOpen, MessagesSquare, Sheet } from 'lucide-react';
+import { ArrowLeft, ClipboardList, FileCheck2, FolderOpen, MessagesSquare, Sheet } from 'lucide-react';
 import { eduAPI, requestOpenDomain, setStepUpHandler } from '../../services/api';
 import { Button, Notice } from '../identity/shared';
 import StepUpDialog from '../identity/StepUpDialog';
 import { RoleBadge } from './MyClassesPanel';
 import AssignmentsPanel from './AssignmentsPanel';
+import ExamsPanel from './ExamsPanel';
 import GradebookPanel from './GradebookPanel';
 import { KIND_LABEL, scheduleText } from './utils';
 
@@ -18,11 +19,12 @@ export default function ClassPage() {
   const { code } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = searchParams.get('tab') === 'grades' ? 'grades' : 'assignments';
+  const tab = ['grades', 'exams'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'assignments';
   const [cls, setCls] = useState(null);
   const [me, setMe] = useState(null);
   const [assignments, setAssignments] = useState(null);
   const [grades, setGrades] = useState(null);
+  const [exams, setExams] = useState(null);
   const [siblings, setSiblings] = useState([]);
   const [notice, setNotice] = useState(null);
   const [stepUpRequest, setStepUpRequest] = useState(null);
@@ -41,6 +43,11 @@ export default function ClassPage() {
     if (res?.status === 'SUCCESS') setGrades(res); else setNotice({ type: 'error', text: res?.detail || 'Không tải được bảng điểm.' });
   }, [code]);
 
+  const loadExams = useCallback(async () => {
+    const res = await eduAPI.exams(code);
+    if (res?.status === 'SUCCESS') setExams(res); else setNotice({ type: 'error', text: res?.detail || 'Không tải được lịch thi.' });
+  }, [code]);
+
   useEffect(() => {
     eduAPI.classDetail(code).then(res => {
       if (res?.status !== 'SUCCESS') { setNotice({ type: 'error', text: res?.detail || 'Không có Lớp Học phần này.' }); return; }
@@ -50,12 +57,15 @@ export default function ClassPage() {
     });
     eduAPI.me().then(res => { if (res?.status === 'SUCCESS') setMe(res); });
   }, [code]);
-  useEffect(() => { if (tab === 'assignments') loadAssignments(); else loadGrades(); }, [tab, loadAssignments, loadGrades]);
+  useEffect(() => {
+    if (tab === 'assignments') loadAssignments(); else if (tab === 'exams') loadExams(); else loadGrades();
+  }, [tab, loadAssignments, loadExams, loadGrades]);
 
   const mine = (me?.classes || []).find(c => c.class_code === code);
   const reload = () => { loadAssignments(); if (tab === 'grades' || grades) loadGrades(); };
   const tabs = [
     { key: 'assignments', label: 'Bài tập', icon: ClipboardList },
+    { key: 'exams', label: 'Thi / Kiểm tra', icon: FileCheck2 },
     { key: 'grades', label: 'Bảng điểm', icon: Sheet },
   ];
 
@@ -81,9 +91,9 @@ export default function ClassPage() {
       </nav>
       <main className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4">
         <Notice notice={notice} onClose={() => setNotice(null)} />
-        {tab === 'assignments'
-          ? <AssignmentsPanel classCode={code} data={assignments} siblings={siblings} me={me?.owner_id} onChanged={reload} />
-          : <GradebookPanel data={grades} onChanged={loadGrades} />}
+        {tab === 'assignments' && <AssignmentsPanel classCode={code} data={assignments} siblings={siblings} me={me?.owner_id} onChanged={reload} />}
+        {tab === 'exams' && <ExamsPanel classCode={code} data={exams} siblings={siblings} me={me?.owner_id} onChanged={loadExams} />}
+        {tab === 'grades' && <GradebookPanel data={grades} onChanged={loadGrades} />}
       </main>
       {stepUpRequest && <StepUpDialog request={stepUpRequest} minutes={10} onDone={(ok) => { stepUpRequest.resolve(ok); setStepUpRequest(null); }} />}
     </div>

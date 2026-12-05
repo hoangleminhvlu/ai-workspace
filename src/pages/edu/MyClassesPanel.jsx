@@ -1,9 +1,10 @@
 // Lớp của tôi: Lớp HP của học kỳ đang chọn theo vai trò (SV / GV / giám sát), mở Nhóm Trao đổi trực tuyến và Kho của lớp
-import React, { useMemo, useState } from 'react';
-import { ClipboardList, Clock, FolderOpen, MessagesSquare, Users } from 'lucide-react';
-import { requestOpenDomain } from '../../services/api';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ClipboardCheck, ClipboardList, Clock, FolderOpen, MessagesSquare, Users } from 'lucide-react';
+import { eduAPI, requestOpenDomain } from '../../services/api';
 import { Button, Section } from '../identity/shared';
-import { KIND_LABEL, ROLE_CLS, ROLE_LABEL, scheduleText } from './utils';
+import { EXAM_PHASE_CLS, EXAM_PHASE_LABEL, KIND_LABEL, ROLE_CLS, ROLE_LABEL, examTimeText, scheduleText } from './utils';
+import ExamRoomModal from './ExamRoomModal';
 import RosterModal from './RosterModal';
 
 const ORDER = { teacher: 0, coteacher: 1, supervisor: 2, student: 3 };
@@ -29,7 +30,7 @@ function ClassCard({ c, navigate, onRoster }) {
       </header>
       <p className="text-[11px] text-fg-muted flex items-start gap-1.5"><Clock size={12} className="mt-0.5 shrink-0" />{scheduleText(c.schedule)}</p>
       <div className="flex flex-wrap gap-2 pt-1">
-        <Button variant="primary" icon={ClipboardList} onClick={() => navigate(`/edu/class/${encodeURIComponent(c.class_code)}`)}>Bài tập, điểm</Button>
+        <Button variant="primary" icon={ClipboardList} onClick={() => navigate(`/edu/class/${encodeURIComponent(c.class_code)}`)}>Bài tập, thi, điểm</Button>
         {c.conv_id && <Button icon={MessagesSquare} onClick={() => navigate(`/comm?c=${c.conv_id}`)}>Nhóm trao đổi</Button>}
         {c.cloud_gid && <Button icon={FolderOpen} onClick={openStore}>Kho Dữ liệu</Button>}
         {c.role !== 'student' && <Button icon={Users} onClick={() => onRoster(c)}>Danh sách lớp</Button>}
@@ -40,6 +41,11 @@ function ClassCard({ c, navigate, onRoster }) {
 
 export default function MyClassesPanel({ me, term, navigate }) {
   const [roster, setRoster] = useState(null);
+  const [proctoring, setProctoring] = useState([]);
+  const [room, setRoom] = useState(null);
+  const staff = (me.classes || []).some(c => c.role !== 'student') || !(me.classes || []).length;
+  const loadProctoring = () => eduAPI.proctoring().then(res => setProctoring(Array.isArray(res?.exams) ? res.exams : []));
+  useEffect(() => { if (staff) loadProctoring(); }, [staff]);
   const classes = useMemo(() => (me.classes || [])
     .filter(c => c.term_id === term)
     .sort((a, b) => (ORDER[a.role] - ORDER[b.role]) || a.class_code.localeCompare(b.class_code)), [me, term]);
@@ -59,6 +65,18 @@ export default function MyClassesPanel({ me, term, navigate }) {
           {classes.map(c => <ClassCard key={c.class_code} c={c} navigate={navigate} onRoster={setRoster} />)}
         </div>
       )}
+      {proctoring.length > 0 && (
+        <Section title="Coi thi">
+          {proctoring.map(e => (
+            <div key={e.id} className="flex flex-wrap items-center gap-2 text-xs">
+              <span className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold ${EXAM_PHASE_CLS[e.phase]}`}>{EXAM_PHASE_LABEL[e.phase]}</span>
+              <b className="text-fg">{e.title}</b>
+              <span className="text-fg-muted">{examTimeText(e)}{e.room ? ` · phòng ${e.room}` : ''} · <span className="font-mono">{e.class_codes.join(', ')}</span></span>
+              <Button icon={ClipboardCheck} onClick={() => setRoom(e)}>Điểm danh</Button>
+            </div>
+          ))}
+        </Section>
+      )}
       {(requests.length > 0 || teach.length > 0) && (
         <Section title="Đang chờ xử lý">
           {requests.map(r => (
@@ -69,6 +87,7 @@ export default function MyClassesPanel({ me, term, navigate }) {
           ))}
         </Section>
       )}
+      {room && <ExamRoomModal exam={room} onClose={() => { setRoom(null); loadProctoring(); }} />}
       {roster && <RosterModal classCode={roster.class_code} title={`${roster.class_code} – ${roster.course_name}`} onClose={() => setRoster(null)} />}
     </div>
   );

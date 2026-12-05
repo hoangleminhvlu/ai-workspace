@@ -1337,6 +1337,45 @@ export const eduAPI = {
   gradebook: (code) => eduSend("GET", `/classes/${enc(code)}/gradebook`, undefined, "truy vấn bảng điểm"),
   // body { term_id, course_id, owner_id, component, score (null = bỏ nhập đè), note }
   setComponent: (body) => eduSend("PUT", "/grades", body, "nhập điểm thành phần"),
+  // ---------------- Thi / Kiểm tra (M6)
+  // GV / người quản lý môn: { manage: true, exams: [{ id, title, kind (file|quiz), component, max_score, weight, class_codes,
+  //   start_at, end_at, grace_minutes, room, allowed_ips, proctors, require_checkin, quiz_options, variants: [{ code, paper,
+  //   questions, total }], status (draft|scheduled|closed), phase, scores_published, started, submitted, graded, checked_in }] }
+  // SV: { manage: false, your_ip, exams: [{ ..., phase, start_reason, submit_reason, attempt: { variant, started_at,
+  //   checked_in, files, text, answers, attempt, submitted_at, late, paper, questions, score, feedback, graded } | null }] }
+  exams: (code) => eduSend("GET", `/classes/${enc(code)}/exams`, undefined, "truy vấn ca thi"),
+  proctoring: () => eduSend("GET", "/exams/proctoring", undefined, "truy vấn ca coi thi"),
+  exam: (id) => eduSend("GET", `/exams/${enc(id)}`, undefined, "truy vấn ca thi"),
+  createExam: (body) => eduSend("POST", "/exams", body, "tạo ca thi"),
+  updateExam: (id, patch) => eduSend("PATCH", `/exams/${enc(id)}`, patch, "cập nhật ca thi"),
+  deleteExam: (id, force = false) => eduSend("DELETE", `/exams/${enc(id)}${force ? "?force=true" : ""}`, undefined, "xóa ca thi"),
+  // Thêm / thay mã đề: tệp đề (thay toàn bộ khi chọn tệp mới), đáp án trắc nghiệm (nội dung hoặc tệp .asw / .txt)
+  setVariant: (id, code, files, keyText, keyFile) => {
+    const form = new FormData();
+    form.append("code", code);
+    [...(files || [])].forEach(f => form.append("files", f));
+    if (keyText) form.append("key_text", keyText);
+    if (keyFile) form.append("key_file", keyFile);
+    return stepUpSend(`/api/edu/exams/${enc(id)}/variants`, "POST", form, "cập nhật mã đề", { form: true });
+  },
+  removeVariant: (id, code) => eduSend("DELETE", `/exams/${enc(id)}/variants/${enc(code)}`, undefined, "xóa mã đề"),
+  startExam: (id) => eduSend("POST", `/exams/${enc(id)}/start`, undefined, "bắt đầu làm bài thi"),
+  // answers: { "Q.1": ["A"], ... } (trắc nghiệm); keepFiles: nộp lại giữ tệp đã nộp
+  submitExam: (id, { files, text = "", answers = {}, keepFiles = false } = {}) => {
+    const form = new FormData();
+    [...(files || [])].forEach(f => form.append("files", f));
+    form.append("text", text || "");
+    form.append("answers", JSON.stringify(answers || {}));
+    form.append("keep_files", keepFiles ? "true" : "false");
+    return stepUpSend(`/api/edu/exams/${enc(id)}/submit`, "POST", form, "nộp bài thi", { form: true });
+  },
+  // { manage (GV: có bài làm, điểm), exam, rows: [{ owner_id, outside, attempt: {...} | null }], names }
+  attendance: (id) => eduSend("GET", `/exams/${enc(id)}/attendance`, undefined, "truy vấn danh sách dự thi"),
+  checkin: (id, ownerIds, undo = false, note = "") => eduSend("POST", `/exams/${enc(id)}/checkin`, { owner_ids: ownerIds, undo, note }, "điểm danh dự thi"),
+  setExamGrades: (id, grades) => eduSend("PUT", `/exams/${enc(id)}/grades`, { grades }, "chấm điểm thi"),
+  // source quiz: điểm phiếu quy về thang ca thi; ai: điểm AI
+  acceptExam: (id, source, ownerIds = null) => eduSend("POST", `/exams/${enc(id)}/accept`, { source, owner_ids: ownerIds }, "nhận điểm tự chấm"),
+  aiGradeExam: (id, body = {}) => eduSend("POST", `/exams/${enc(id)}/ai-grade`, body, "chấm AI bài thi"),
   // Tải tệp (đề / bài nộp / bảng điểm CSV) qua phiên đăng nhập rồi lưu về máy
   download: async (path, filename) => {
     const res = await stepUpSend(`/api/edu${path}`, "GET", undefined, "tải tệp", { raw: true });

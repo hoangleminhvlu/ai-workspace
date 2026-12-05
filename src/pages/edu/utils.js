@@ -140,3 +140,21 @@ export const AI_STATUS_LABEL = { queued: 'Chờ chấm AI', running: 'Đang ch�
 export const fmtScore = (v) => (v === null || v === undefined || v === '' ? '–' : Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 2 }));
 export const fileSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((n || 0) / 1024))} KB`);
 export const isPast = (iso) => Boolean(iso) && new Date(iso).getTime() < Date.now();
+
+// ---------------- Thi / Kiểm tra (M6)
+export const EXAM_KIND_LABEL = { file: 'Tự luận / nộp tệp', quiz: 'Trắc nghiệm' };
+export const EXAM_STATUS_LABEL = { draft: 'Nháp', scheduled: 'Đã xếp lịch', closed: 'Đã đóng' };
+export const EXAM_PHASE_LABEL = { unscheduled: 'Chưa có giờ thi', before: 'Sắp thi', open: 'Đang thi', grace: 'Gia hạn nộp', after: 'Đã thi xong' };
+export const EXAM_PHASE_CLS = {
+  unscheduled: 'bg-elevated text-fg-muted border-line',
+  before: 'bg-sky-50 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-900/50',
+  open: 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900/50',
+  grace: 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/50',
+  after: 'bg-slate-100 dark:bg-slate-800/50 text-fg-muted border-line',
+};
+export const examTimeText = (e) => {
+  if (!e.start_at) return 'Chưa có giờ thi';
+  const end = new Date(e.end_at);
+  const sameDay = new Date(e.start_at).toDateString() === end.toDateString();
+  return `${formatDateTime(e.start_at)} – ${sameDay ? end.toLocaleTimeString('vi-VN', { timeStyle: 'short' }) : formatDateTime(e.end_at)}`;
+};

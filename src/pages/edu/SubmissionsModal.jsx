@@ -7,7 +7,7 @@ import Markdown from '../../components/Markdown';
 import { Button, Modal, Notice } from '../identity/shared';
 import { AI_STATUS_LABEL, fmtScore, formatDateTime } from './utils';
 
-function AIDetail({ s }) {
+export function AIDetail({ s }) {
   return (
     <div className="flex flex-col gap-2 text-xs">
       {s.ai_criteria?.length > 0 && (
