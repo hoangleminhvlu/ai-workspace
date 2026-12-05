@@ -13,6 +13,7 @@ import McpManager from './pages/McpManager'; // Trang phụ Tích hợp MCP (MCP
 import CommManager from './pages/CommManager'; // Trang phụ Trao đổi trực tuyến (Text Chat người dùng/nhóm/Trợ lý AI)
 import ArchiveManager from './pages/comm/ArchiveManager'; // Lưu trữ nhóm đã kết thúc (Quản trị viên, chỉ đọc)
 import HistoryManager from './pages/HistoryManager'; // Trang phụ Lịch sử Làm việc (phiên hội thoại trên các Kho Tri thức)
+import EduManager from './pages/EduManager'; // Bản Giáo dục: Lớp Học phần, Thời khóa biểu, đăng ký, xếp lớp, quản trị đào tạo
 import CommProvider from './comm/CommProvider'; // Kết nối /ws/comm dùng chung: cuộc gọi đến đổ chuông ở mọi trang
 
 // --- RÀO CHẮN BẢO MẬT PHÂN QUYỀN (ROUTER GUARD) ---
@@ -107,6 +108,16 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute>
             <HistoryManager />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* 8. Bản Giáo dục (EDITION=edu): lớp của tôi, Thời khóa biểu, đăng ký học phần, quản lý lớp, quản trị đào tạo */}
+      <Route
+        path="/edu"
+        element={
+          <ProtectedRoute>
+            <EduManager />
           </ProtectedRoute>
         }
       />

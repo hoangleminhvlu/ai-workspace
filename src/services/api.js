@@ -1239,3 +1239,61 @@ export const getStoragePermission = (collection, userRole) => {
 
 // Ép buộc xuất bản đối tượng mặc định cho React SPA
 export default iThunderAPI;
+
+/**
+ * Bản Giáo dục (EDITION=edu) - /api/edu: Học kỳ, Môn, Lớp Học phần, đăng ký / xếp lớp / phân công (edu_lms trên AI Platform).
+ * Vai trò đọc lại từ OpenLDAP ở mỗi yêu cầu; giao diện chỉ ẩn / hiện nút, Backend kiểm tra quyền ở từng API.
+ */
+const eduQuery = (params = {}) => {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) query.set(key, value);
+  });
+  const text = query.toString();
+  return text ? `?${text}` : "";
+};
+const eduSend = (method, path, body, label) => stepUpSend(`/api/edu${path}`, method, body, label);
+const enc = encodeURIComponent;
+
+export const eduAPI = {
+  // { enabled, edition, role, can_read, can_manage, current_term: { term_id, label, ... } }
+  info: () => eduSend("GET", "/info", undefined, "truy vấn Bản Giáo dục"),
+  // { owner_id, departments, classes: [{ class_code, term_id, course_id, course_name, section, kind, role, conv_id, cloud_gid,
+  //   schedule }], course_requests, teach_requests }
+  me: () => eduSend("GET", "/me", undefined, "truy vấn lớp của tôi"),
+  terms: () => eduSend("GET", "/terms", undefined, "truy vấn học kỳ"),
+  termCourses: (term) => eduSend("GET", `/terms/${enc(term)}/courses`, undefined, "truy vấn môn mở trong học kỳ"),
+  // params { term, course, q, limit, offset } => { total, classes: [{ ..., capacity, enrolled, seats_left, schedule }] }
+  classes: (params) => eduSend("GET", `/classes${eduQuery(params)}`, undefined, "truy vấn Lớp Học phần"),
+  classDetail: (code) => eduSend("GET", `/classes/${enc(code)}`, undefined, "truy vấn Lớp Học phần"),
+  courses: (params) => eduSend("GET", `/courses${eduQuery(params)}`, undefined, "truy vấn môn học"),
+  departments: () => eduSend("GET", "/departments", undefined, "truy vấn Bộ môn"),
+
+  // Sinh viên
+  enroll: (classCode, labCode) => eduSend("POST", "/enroll", { class_code: classCode, lab_code: labCode || null }, "đăng ký Lớp Học phần"),
+  withdraw: (term, course) => eduSend("POST", "/withdraw", { term_id: term, course_id: course }, "rút môn học"),
+  requestCourse: (term, course) => eduSend("POST", "/course-requests", { term_id: term, course_id: course }, "đăng ký môn học"),
+  cancelRequest: (term, course) => eduSend("DELETE", `/course-requests/${enc(term)}/${enc(course)}`, undefined, "hủy đăng ký môn học"),
+
+  // Giảng viên
+  teachRequest: (code, note = "") => eduSend("POST", `/classes/${enc(code)}/teach-request`, { note }, "đăng ký giảng dạy"),
+
+  // Quản trị đào tạo / Trưởng Bộ môn / người giám sát môn
+  courseRequests: (params) => eduSend("GET", `/course-requests${eduQuery(params)}`, undefined, "truy vấn đăng ký môn học"),
+  teachRequests: (term) => eduSend("GET", `/teach-requests${eduQuery({ term })}`, undefined, "truy vấn đăng ký giảng dạy"),
+  // body { term_id, course_id, owner_ids?, class_code?, lab_code?, force? } => { placed, failed, warnings }
+  place: (body) => eduSend("POST", "/place", body, "xếp lớp"),
+  roster: (code) => eduSend("GET", `/classes/${enc(code)}/roster`, undefined, "truy vấn danh sách lớp"),
+  removeStudents: (code, ownerIds) => eduSend("POST", `/classes/${enc(code)}/remove`, { owner_ids: ownerIds }, "gỡ sinh viên"),
+  setTeachers: (code, ownerIds) => eduSend("PUT", `/classes/${enc(code)}/teachers`, { owner_ids: ownerIds }, "phân công giảng viên"),
+  // patch { capacity, status }
+  updateClass: (code, patch) => eduSend("PATCH", `/classes/${enc(code)}`, patch, "cập nhật Lớp Học phần"),
+  supervisors: (term, course) => eduSend("GET", `/supervisors/${enc(term)}/${enc(course)}`, undefined, "truy vấn người giám sát"),
+  setSupervisors: (term, course, ownerIds) => eduSend("PUT", `/supervisors/${enc(term)}/${enc(course)}`, { owner_ids: ownerIds }, "gán người giám sát"),
+
+  // Chỉ Quản trị đào tạo
+  // patch { status, start_date, end_date, reg_start, reg_end } (null = xóa ngày)
+  updateTerm: (term, patch) => eduSend("PATCH", `/terms/${enc(term)}`, patch, "cập nhật học kỳ"),
+  setDepartment: (course, department) => eduSend("PUT", `/courses/${enc(course)}/department`, { department }, "gán Bộ môn"),
+  summary: () => eduSend("GET", "/summary", undefined, "thống kê danh mục đào tạo"),
+};
