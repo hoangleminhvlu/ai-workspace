@@ -1296,4 +1296,59 @@ export const eduAPI = {
   updateTerm: (term, patch) => eduSend("PATCH", `/terms/${enc(term)}`, patch, "cập nhật học kỳ"),
   setDepartment: (course, department) => eduSend("PUT", `/courses/${enc(course)}/department`, { department }, "gán Bộ môn"),
   summary: () => eduSend("GET", "/summary", undefined, "thống kê danh mục đào tạo"),
+
+  // ---------------- Bài tập & chấm AI (M5)
+  // GV / người quản lý môn: { manage: true, assignments: [{ id, title, component, max_score, weight, open_at, due_at, status,
+  //   scores_published, attachments, submitted, graded, ai_graded, ai_pending, ... }] }
+  // SV: { manage: false, assignments: [{ ..., can_submit, would_be_late, closed_reason, submission: { files, text, attempt,
+  //   submitted_at, late, score, feedback, graded } }] }
+  assignments: (code) => eduSend("GET", `/classes/${enc(code)}/assignments`, undefined, "truy vấn bài tập"),
+  // body { class_codes: [..], title, description, component (th|gk|bc|ex), max_score, weight, open_at, due_at, allow_late,
+  //   rubric, ai_enabled, ai_model, ai_runtime, status (draft|published|closed) }
+  createAssignment: (body) => eduSend("POST", "/assignments", body, "giao bài tập"),
+  updateAssignment: (id, patch) => eduSend("PATCH", `/assignments/${enc(id)}`, patch, "cập nhật bài tập"),
+  deleteAssignment: (id, force = false) => eduSend("DELETE", `/assignments/${enc(id)}${force ? "?force=true" : ""}`, undefined, "xóa bài tập"),
+  addAttachments: (id, files) => {
+    const form = new FormData();
+    [...files].forEach(f => form.append("files", f));
+    return stepUpSend(`/api/edu/assignments/${enc(id)}/attachments`, "POST", form, "đính kèm đề bài", { form: true });
+  },
+  removeAttachment: (id, name) => eduSend("DELETE", `/assignments/${enc(id)}/attachments/${enc(name)}`, undefined, "xóa tệp đề bài"),
+  // files: FileList | File[]; keepFiles: nộp lại chỉ sửa nội dung, giữ tệp đã nộp
+  submit: (id, files, text = "", keepFiles = false) => {
+    const form = new FormData();
+    [...(files || [])].forEach(f => form.append("files", f));
+    form.append("text", text || "");
+    form.append("keep_files", keepFiles ? "true" : "false");
+    return stepUpSend(`/api/edu/assignments/${enc(id)}/submit`, "POST", form, "nộp bài", { form: true });
+  },
+  unsubmit: (id) => eduSend("DELETE", `/assignments/${enc(id)}/submit`, undefined, "rút bài nộp"),
+  // { assignment, rows: [{ owner_id, submission: {..., ai_status, ai_score, ai_feedback, ai_criteria, ai_error, score,
+  //   feedback} | null, left_class? }], names }
+  submissions: (id) => eduSend("GET", `/assignments/${enc(id)}/submissions`, undefined, "truy vấn bài nộp"),
+  // grades: [{ owner_id, score (null = bỏ điểm), feedback }]
+  setGrades: (id, grades) => eduSend("PUT", `/assignments/${enc(id)}/grades`, { grades }, "chấm điểm"),
+  acceptAI: (id, ownerIds = null) => eduSend("POST", `/assignments/${enc(id)}/accept-ai`, { owner_ids: ownerIds }, "nhận điểm AI"),
+  // body { owner_ids?, regrade?, model?, runtime? } => { queued: [owner_id], model }
+  aiGrade: (id, body = {}) => eduSend("POST", `/assignments/${enc(id)}/ai-grade`, body, "chấm AI"),
+  rubricTemplates: () => eduSend("GET", "/rubric-templates", undefined, "truy vấn mẫu tiêu chí chấm"),
+  // { manage, weights, components: [{ id, label, weight }], assignments: [cột], rows: [{ owner_id, lab, cells: { [id]: { score,
+  //   state } }, components: { th: { score, source, note } ... }, process, total }], names? }
+  gradebook: (code) => eduSend("GET", `/classes/${enc(code)}/gradebook`, undefined, "truy vấn bảng điểm"),
+  // body { term_id, course_id, owner_id, component, score (null = bỏ nhập đè), note }
+  setComponent: (body) => eduSend("PUT", "/grades", body, "nhập điểm thành phần"),
+  // Tải tệp (đề / bài nộp / bảng điểm CSV) qua phiên đăng nhập rồi lưu về máy
+  download: async (path, filename) => {
+    const res = await stepUpSend(`/api/edu${path}`, "GET", undefined, "tải tệp", { raw: true });
+    if (!(res instanceof Response)) return res;
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return { status: "SUCCESS" };
+  },
 };

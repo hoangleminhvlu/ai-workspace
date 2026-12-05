@@ -1,6 +1,6 @@
 // Lớp của tôi: Lớp HP của học kỳ đang chọn theo vai trò (SV / GV / giám sát), mở Nhóm Trao đổi trực tuyến và Kho của lớp
 import React, { useMemo, useState } from 'react';
-import { Clock, FolderOpen, MessagesSquare, Users } from 'lucide-react';
+import { ClipboardList, Clock, FolderOpen, MessagesSquare, Users } from 'lucide-react';
 import { requestOpenDomain } from '../../services/api';
 import { Button, Section } from '../identity/shared';
 import { KIND_LABEL, ROLE_CLS, ROLE_LABEL, scheduleText } from './utils';
@@ -29,6 +29,7 @@ function ClassCard({ c, navigate, onRoster }) {
       </header>
       <p className="text-[11px] text-fg-muted flex items-start gap-1.5"><Clock size={12} className="mt-0.5 shrink-0" />{scheduleText(c.schedule)}</p>
       <div className="flex flex-wrap gap-2 pt-1">
+        <Button variant="primary" icon={ClipboardList} onClick={() => navigate(`/edu/class/${encodeURIComponent(c.class_code)}`)}>Bài tập, điểm</Button>
         {c.conv_id && <Button icon={MessagesSquare} onClick={() => navigate(`/comm?c=${c.conv_id}`)}>Nhóm trao đổi</Button>}
         {c.cloud_gid && <Button icon={FolderOpen} onClick={openStore}>Kho Dữ liệu</Button>}
         {c.role !== 'student' && <Button icon={Users} onClick={() => onRoster(c)}>Danh sách lớp</Button>}

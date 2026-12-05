@@ -193,6 +193,7 @@ export default function AiUsagePanel() {
         </select>
         <select aria-label="Kênh" value={channel} onChange={e => setChannel(e.target.value)} className={controlCls}>
           <option value="">Mọi kênh</option><option value="chat">AI Chat/Work</option><option value="comm">Trao đổi trực tuyến</option>
+          {data?.channels?.edu && <option value="edu">Chấm AI bài tập</option>}
         </select>
         <select aria-label="Người dùng" value={userId} onChange={e => setUserId(e.target.value)} className={`${controlCls} max-w-[14rem]`}>
           <option value="">Mọi người dùng</option>
@@ -229,7 +230,7 @@ export default function AiUsagePanel() {
               sub={`${pct(data.locations.onpremise.total_tokens, t.total_tokens)} · ${fmt(data.locations.onpremise.requests)} lượt`} />
             <Tile label="On-Clouds" swatch={LOC.onclouds.color} value={compact(data.locations.onclouds.total_tokens)}
               sub={`${pct(data.locations.onclouds.total_tokens, t.total_tokens)} · ${fmt(data.locations.onclouds.requests)} lượt`} />
-            <Tile label="Lượt trả lời" value={fmt(t.requests)} sub={`AI Chat/Work ${fmt(data.channels.chat.requests)} · Trao đổi ${fmt(data.channels.comm.requests)}`} />
+            <Tile label="Lượt trả lời" value={fmt(t.requests)} sub={`AI Chat/Work ${fmt(data.channels.chat.requests)} · Trao đổi ${fmt(data.channels.comm.requests)}${data.channels.edu?.requests ? ` · Chấm bài ${fmt(data.channels.edu.requests)}` : ''}`} />
             <Tile label="Người dùng" value={fmt(t.users)} sub={t.unmeasured ? `${fmt(t.unmeasured)} lượt mô hình không báo số token` : 'Mọi lượt đều có số token'} />
           </div>
 

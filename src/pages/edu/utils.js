@@ -126,3 +126,17 @@ export const groupLectures = (classes) => {
 };
 
 export const seatsText = (c) => (c.capacity == null ? `${c.enrolled ?? 0} SV · chưa có sĩ số` : `${c.enrolled ?? 0}/${c.capacity} SV`);
+
+// ---------------- Bài tập & bảng điểm (M5)
+// Thành phần điểm theo trọng số môn (iAIP_edu_term_courses.weights, mặc định 30,20,20,30)
+export const COMPONENT_LABEL = { th: 'Thực hành', gk: 'Giữa kỳ', bc: 'Báo cáo đồ án', ex: 'Thi cuối kỳ' };
+export const ASSIGNMENT_STATUS_LABEL = { draft: 'Nháp', published: 'Đã giao', closed: 'Đã đóng' };
+export const ASSIGNMENT_STATUS_CLS = {
+  draft: 'bg-elevated text-fg-muted border-line',
+  published: 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900/50',
+  closed: 'bg-slate-100 dark:bg-slate-800/50 text-fg-muted border-line',
+};
+export const AI_STATUS_LABEL = { queued: 'Chờ chấm AI', running: 'Đang chấm AI', done: 'AI đã chấm', failed: 'Chấm AI lỗi' };
+export const fmtScore = (v) => (v === null || v === undefined || v === '' ? '–' : Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 2 }));
+export const fileSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((n || 0) / 1024))} KB`);
+export const isPast = (iso) => Boolean(iso) && new Date(iso).getTime() < Date.now();

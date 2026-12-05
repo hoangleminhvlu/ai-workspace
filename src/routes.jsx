@@ -14,6 +14,7 @@ import CommManager from './pages/CommManager'; // Trang phụ Trao đổi trực
 import ArchiveManager from './pages/comm/ArchiveManager'; // Lưu trữ nhóm đã kết thúc (Quản trị viên, chỉ đọc)
 import HistoryManager from './pages/HistoryManager'; // Trang phụ Lịch sử Làm việc (phiên hội thoại trên các Kho Tri thức)
 import EduManager from './pages/EduManager'; // Bản Giáo dục: Lớp Học phần, Thời khóa biểu, đăng ký, xếp lớp, quản trị đào tạo
+import EduClassPage from './pages/edu/ClassPage'; // Bản Giáo dục: một Lớp HP – Bài tập, chấm AI, Bảng điểm
 import CommProvider from './comm/CommProvider'; // Kết nối /ws/comm dùng chung: cuộc gọi đến đổ chuông ở mọi trang
 
 // --- RÀO CHẮN BẢO MẬT PHÂN QUYỀN (ROUTER GUARD) ---
@@ -118,6 +119,14 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute>
             <EduManager />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/edu/class/:code"
+        element={
+          <ProtectedRoute>
+            <EduClassPage />
           </ProtectedRoute>
         }
       />
