@@ -6,7 +6,7 @@ import { Sparkles, Bot, Loader2, Info } from 'lucide-react';
 import Markdown from '../components/Markdown';
 import MessageActions from '../components/MessageActions';
 import { messageHtml } from '../components/clipboard';
-import { LocationChip, AnswerFooter } from '../components/AnswerMeta';
+import { LocationChip, AnswerFooter, RouteChip, RouteNote } from '../components/AnswerMeta';
 import { PROSE, formatClock } from '../components/answerFormat';
 
 const initials = (name) => String(name || '?').trim().split(/\s+/).slice(-2).map(w => w[0]).join('').toUpperCase();
@@ -77,6 +77,7 @@ export default function ChatMessages({ isLoading, messages, messagesEndRef, user
                 <span className="font-semibold text-fg-muted">{isAnswer ? 'Trợ lý AI' : 'iThunder AI'}</span>
                 {isAnswer && meta.model && <span className="font-mono text-fg-subtle truncate max-w-[16rem]" title={meta.runtime_name ? `${meta.model} · ${meta.runtime_name}` : meta.model}>· {meta.model}</span>}
                 {isAnswer && <LocationChip location={meta.location} />}
+                {isAnswer && (meta.route || meta.auto) && <RouteChip route={meta.route} pending={meta.auto} />}
               </div>
               <div className={`rounded-2xl rounded-tl-md px-3 py-2 border shadow-sm max-w-full ${isAnswer ? 'bg-card border-line' : 'bg-elevated border-line'}`}>
                 {msg.content ? (
@@ -90,6 +91,7 @@ export default function ChatMessages({ isLoading, messages, messagesEndRef, user
                 )}
                 {isComplete && <MessageActions content={msg.content} isAsst prompt={prompt} getHtml={() => messageHtml(document.getElementById(bodyId))} />}
               </div>
+              {isAnswer && !meta.pending && <RouteNote route={meta.route} />}
               {isAnswer ? <AnswerFooter meta={meta} at={msg.at} />
                 : msg.at && <span className="px-1 mt-0.5 text-[10px] text-fg-subtle">{formatClock(msg.at)}</span>}
             </div>

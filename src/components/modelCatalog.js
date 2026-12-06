@@ -3,6 +3,15 @@
 
 export const modelKey = (runtime, name) => `${runtime}::${name}`;
 
+// Chế độ "Tự động": AI Gateway (AI Platform, model_router) chọn mô hình theo từng câu hỏi; gửi aimodel = "auto", runtime rỗng.
+// Nguyên tắc: ưu tiên Tri thức nội bộ và mô hình On-Premise, On-Clouds chỉ khi được quyền và có khuyến cáo.
+export const AUTO_MODEL = 'auto';
+export const AUTO_KEY = `::${AUTO_MODEL}`;
+export const AUTO_LABEL = '🔀 Tự động (AI Gateway chọn mô hình)';
+export const AUTO_TITLE = 'AI Gateway chọn mô hình theo từng câu hỏi: ưu tiên Tri thức nội bộ và mô hình On-Premise; '
+  + 'chỉ dùng mô hình On-Clouds khi vai trò được dùng và có khuyến cáo (câu hỏi cần tra Internet, tác vụ nặng).';
+export const isAuto = (name) => String(name || '').toLowerCase() === AUTO_MODEL;
+
 export const parseModelKey = (key) => {
   const [runtime, ...name] = String(key || '').split('::');
   return { runtime, name: name.join('::') };

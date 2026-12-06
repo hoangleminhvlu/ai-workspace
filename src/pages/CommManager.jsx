@@ -11,6 +11,7 @@ import { useComm } from '../comm/commContext';
 import { Button, Notice, inputCls } from './identity/shared';
 import { Avatar } from './comm/shared';
 import { conversationTitle, formatShortTime, newClientId } from './comm/utils';
+import { isAuto } from '../components/modelCatalog';
 import ChatPane from './comm/ChatPane';
 import MembersDialog from './comm/MembersDialog';
 import NewConversationDialog from './comm/NewConversationDialog';
@@ -173,11 +174,11 @@ export default function CommManager() {
         if (activeRef.current === convId) loadDetail(convId);
         break;
       case 'ai_start':
-        setAiStreams(s => ({ ...s, [convId]: { stream_id: frame.stream_id, text: '', model: frame.model, started_at: new Date().toISOString() } }));
+        setAiStreams(s => ({ ...s, [convId]: { stream_id: frame.stream_id, text: '', model: frame.model, auto: isAuto(frame.model), started_at: new Date().toISOString() } }));
         break;
       case 'ai_meta':   // Máy chủ AI, On-Premises / On-Clouds của lượt trả lời (gửi khi Trợ lý AI bắt đầu soạn câu trả lời)
         setAiStreams(s => (s[convId]?.stream_id === frame.stream_id
-          ? { ...s, [convId]: { ...s[convId], model: frame.model || s[convId].model, location: frame.location, started_at: frame.started_at || s[convId].started_at } } : s));
+          ? { ...s, [convId]: { ...s[convId], model: frame.model || s[convId].model, location: frame.location, route: frame.route || s[convId].route, started_at: frame.started_at || s[convId].started_at } } : s));
         break;
       case 'ai_status':
         setAiStreams(s => (s[convId]?.stream_id === frame.stream_id ? { ...s, [convId]: { ...s[convId], status: frame.text } } : s));
