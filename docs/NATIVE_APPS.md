@@ -9,7 +9,7 @@ Cùng một mã nguồn React/Vite (`src/`) được đóng gói thành:
 | iOS | Capacitor 8 | `ios/` | Không: chỉ đồng bộ mã nguồn, build phải dùng macOS + Xcode |
 
 Mã định danh ứng dụng (Windows, Android, iOS; thử nghiệm): `vn.aitech.aiworkspace`.
-Phiên bản lấy theo `package.json` (hiện `6.11.30`): Tauri đọc trực tiếp; Android versionCode / iOS build ghi `61130`
+Phiên bản lấy theo `package.json` (hiện `6.12.6`): Tauri đọc trực tiếp; Android versionCode / iOS build ghi `61206`
 (cập nhật tay trong `android/app/build.gradle` và `ios/App/App.xcodeproj/project.pbxproj` khi đổi phiên bản).
 
 ## Kết nối AI Gateway
