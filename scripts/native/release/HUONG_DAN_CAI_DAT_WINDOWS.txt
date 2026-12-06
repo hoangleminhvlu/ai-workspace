@@ -44,6 +44,10 @@ Trung tâm AI-TECH (AI-TECH Center), Trường Đại học Văn Lang - đóng g
    - AI Gateway trong mạng nội bộ (On-Premise): máy của bạn phải nối vào mạng của Tổ chức.
    - Nếu thấy "AI Gateway không phản hồi sau 8 giây": kiểm tra mạng, địa chỉ, rồi bấm "Thử lại".
    Cách dùng các chức năng: xem tài liệu {{TL1_FILE}} (TL1), mục 2 (bắt đầu sử dụng) đến mục 9.
+   Chế độ Tự động (AI Gateway tự chọn mô hình theo câu hỏi, ưu tiên mô hình On-Premise): TL1 mục 4.3.
+   Tài liệu khác, ai quan tâm tự tải về (PDF, DOCX) tại https://github.com/hoangleminhvlu/ai-os-reference
+   (thư mục aios-docs): TL2 "Cài đặt và Vận hành AI Platform" cho kỹ sư vận hành; TL3 "Hướng dẫn Bản
+   Giáo dục" cho trường, khoa dùng Bản Giáo dục (bản Web; ứng dụng chưa có mục Giáo dục).
 
 5. PHÓNG TO, THU NHỎ MÀN HÌNH
    Nút "Cỡ hiển thị" ở cuối thanh bên trái (80% đến 200%; bấm vào số phần trăm để về 100%), hoặc phím
