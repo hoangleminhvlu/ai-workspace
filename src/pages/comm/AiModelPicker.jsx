@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Bot, Loader2 } from 'lucide-react';
 import ModelOptions from '../../components/ModelOptions';
-import { modelKey, parseModelKey } from '../../components/modelCatalog';
+import { AUTO_KEY, AUTO_LABEL, AUTO_MODEL, AUTO_TITLE, isAuto, modelKey, parseModelKey } from '../../components/modelCatalog';
 
 export default function AiModelPicker({ conversation, models, onChange, onRefresh }) {
   const [busy, setBusy] = useState(false);
@@ -13,17 +13,18 @@ export default function AiModelPicker({ conversation, models, onChange, onRefres
   if (!ai) return null;   // AI Platform phiên bản cũ: chưa có mô hình theo hội thoại
 
   const usable = (models || []).filter(m => m.location !== 'onclouds' || ai.onclouds);
-  const current = ai.model ? usable.find(m => m.name === ai.model && (!ai.runtime || m.runtime === ai.runtime)) : null;
+  const auto = isAuto(ai.model);
+  const current = ai.model && !auto ? usable.find(m => m.name === ai.model && (!ai.runtime || m.runtime === ai.runtime)) : null;
   // Mô hình đã lưu chưa có trong danh sách: đang tải danh mục, đã gỡ khỏi Máy chủ AI, hoặc vai trò cao nhất không còn được dùng
-  const missing = ai.model && !current;
-  const value = !ai.model ? '' : current ? modelKey(current.runtime, current.name) : `missing::${ai.model}`;
+  const missing = ai.model && !auto && !current;
+  const value = !ai.model ? '' : auto ? AUTO_KEY : current ? modelKey(current.runtime, current.name) : `missing::${ai.model}`;
   const hidden = (models || []).length - usable.length;
   const policy = `Theo vai trò cao nhất trong hội thoại: ${ai.role_label || ai.role}. `
     + (ai.onclouds ? 'Được dùng cả mô hình On-Clouds.' : `Chỉ mô hình On-Premise${hidden ? ` (ẩn ${hidden} mô hình On-Clouds)` : ''}.`)
     + ' Lựa chọn dùng chung cho mọi thành viên, không ảnh hưởng AI Chat/Work cá nhân.';
 
   const change = async (key) => {
-    const { runtime, name } = key ? parseModelKey(key) : { runtime: '', name: '' };
+    const { runtime, name } = key === AUTO_KEY ? { runtime: '', name: AUTO_MODEL } : key ? parseModelKey(key) : { runtime: '', name: '' };
     setBusy(true);
     await onChange({ model: name, runtime });
     setBusy(false);
@@ -37,6 +38,7 @@ export default function AiModelPicker({ conversation, models, onChange, onRefres
         aria-label="Mô hình LLM của Trợ lý AI trong hội thoại này"
         className="min-w-0 max-w-[15rem] sm:max-w-[22rem] truncate bg-elevated border border-line rounded-md px-1.5 py-0.5 text-[11px] text-fg font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/40 disabled:opacity-60">
         <option value="">Mặc định ({ai.default_model})</option>
+        {(ai.auto || auto) && <option value={AUTO_KEY} title={AUTO_TITLE}>{AUTO_LABEL}</option>}
         {missing && <option value={value} disabled>{models === null ? ai.model : `⚠ ${ai.model} (không dùng được)`}</option>}
         <ModelOptions models={usable} />
       </select>

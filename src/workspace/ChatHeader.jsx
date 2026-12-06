@@ -5,9 +5,9 @@ import {
 } from 'lucide-react';
 import { storeScopeLabel, storeDescription, storeIconOf } from './constants';
 import ModelOptions from '../components/ModelOptions';
-import { modelKey } from '../components/modelCatalog';
+import { AUTO_KEY, AUTO_LABEL, AUTO_TITLE, isAuto, modelKey } from '../components/modelCatalog';
 
-export default function ChatHeader({ activeCollection, chatModels, focusStorePicker, isLeftSidebarOpen, orgInfo, refreshChatModels, selectedModel, selectedRuntime, selectModel, setIsLeftSidebarOpen, setTheme, theme, workspaceOrgName }) {
+export default function ChatHeader({ activeCollection, autoModel, chatModels, focusStorePicker, isLeftSidebarOpen, orgInfo, refreshChatModels, selectedModel, selectedRuntime, selectModel, setIsLeftSidebarOpen, setTheme, theme, workspaceOrgName }) {
   const ActiveStoreIcon = storeIconOf(activeCollection);
   return (
     <header className="h-14 border-b border-line bg-panel px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
@@ -54,13 +54,15 @@ export default function ChatHeader({ activeCollection, chatModels, focusStorePic
           onChange={e => selectModel(e.target.value)}
           onFocus={refreshChatModels}
           title={(() => {
+            if (isAuto(selectedModel)) return AUTO_TITLE;
             const model = chatModels.find(m => m.name === selectedModel && m.runtime === selectedRuntime);
             return model ? `${model.runtime_name} · ${model.capabilities.join(', ')}` : selectedModel;
           })()}
           aria-label="Chọn mô hình AI"
           className="bg-elevated border border-line text-xs rounded-lg px-2 sm:px-2.5 py-1.5 text-fg focus:outline-none font-medium cursor-pointer max-w-[9.5rem] sm:max-w-[320px]"
         >
-          {chatModels.length === 0 && <option value={modelKey(selectedRuntime, selectedModel)}>{selectedModel}</option>}
+          {(autoModel || isAuto(selectedModel)) && <option value={AUTO_KEY}>{AUTO_LABEL}</option>}
+          {chatModels.length === 0 && !isAuto(selectedModel) && <option value={modelKey(selectedRuntime, selectedModel)}>{selectedModel}</option>}
           <ModelOptions models={chatModels} />
         </select>
 
