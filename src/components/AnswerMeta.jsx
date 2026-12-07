@@ -1,7 +1,7 @@
 // Thông tin phiên trả lời của Trợ lý AI, dùng chung cho khung AI Chat/Work và Trao đổi trực tuyến:
 // nhãn On-Premises / On-Clouds, dòng giờ bắt đầu → kết thúc · thời lượng · số token (đang trả lời: đồng hồ chạy).
 import { useEffect, useState } from 'react';
-import { Clock, Coins, Loader2, CircleAlert } from 'lucide-react';
+import { Clock, Coins, Loader2, CircleAlert, Shuffle, Info } from 'lucide-react';
 import { LOCATION, formatClock, formatCount, formatDuration, toDate } from './answerFormat';
 
 export function LocationChip({ location }) {
@@ -11,6 +11,28 @@ export function LocationChip({ location }) {
     <span className={`inline-flex items-center gap-1 px-1.5 py-px rounded-full border text-[10px] font-semibold ${loc.cls}`} title={loc.title}>
       <loc.Icon size={10} /> {loc.label}
     </span>
+  );
+}
+
+// Chế độ Tự động: ý định câu hỏi AI Gateway nhận ra, lý do chọn mô hình (meta.route do AI Platform gửi)
+export function RouteChip({ route, pending }) {
+  if (!route && !pending) return null;
+  const label = route ? `Tự động · ${route.intent_label}` : 'Tự động';
+  return (
+    <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-full border text-[10px] font-semibold text-violet-700 dark:text-violet-300 bg-violet-500/10 border-violet-500/30"
+      title={route ? `AI Gateway: ${route.reason}` : 'AI Gateway đang chọn mô hình cho câu hỏi'}>
+      <Shuffle size={10} /> {label}
+    </span>
+  );
+}
+
+// Khuyến cáo của AI Gateway (mô hình On-Clouds phù hợp hơn nhưng không dùng, hoặc giữ On-Premise vì dữ liệu nội bộ)
+export function RouteNote({ route, className = '' }) {
+  if (!route?.note) return null;
+  return (
+    <div className={`flex items-start gap-1 px-1 mt-0.5 text-[10px] text-fg-subtle ${className}`}>
+      <Info size={10} className="mt-px shrink-0" /> <span>{route.note}</span>
+    </div>
   );
 }
 

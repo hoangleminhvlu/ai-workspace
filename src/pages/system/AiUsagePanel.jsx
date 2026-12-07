@@ -4,7 +4,7 @@
  * hiệu quả sử dụng nền tảng. admin: toàn Tổ chức; manager: số tổng của Tổ chức, chi tiết người dùng thuộc đơn vị mình quản lý.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Coins, Download, History, Loader2, RefreshCw, Users } from 'lucide-react';
+import { Coins, Download, History, Loader2, RefreshCw, Shuffle, Users } from 'lucide-react';
 import { systemAPI } from '../../services/api';
 import { Notice } from '../identity/shared';
 
@@ -20,6 +20,13 @@ const compact = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1).replace('.', ',')} t�
 const pct = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '—');
 const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const periodLabel = (p, granularity) => (granularity === 'month' ? `${p.slice(5, 7)}/${p.slice(0, 4)}` : `${p.slice(8, 10)}/${p.slice(5, 7)}`);
+
+// Ý định câu hỏi do AI Gateway nhận ra (model_router/intents.py của AI Platform)
+const INTENT_LABEL = {
+  tro_chuyen: 'Trò chuyện', hoi_dap: 'Hỏi đáp chung', hoi_dap_noi_bo: 'Hỏi đáp Tri thức nội bộ', lap_trinh: 'Lập trình',
+  phan_tich: 'Phân tích, suy luận', soan_thao: 'Soạn thảo văn bản', sang_tac: 'Sáng tác', tom_tat: 'Tóm tắt',
+  dich_thuat: 'Dịch thuật', toan_du_lieu: 'Tính toán, dữ liệu', thoi_su: 'Thời sự, tra cứu Internet',
+};
 
 function rangeFor(granularity, size) {
   const end = new Date();
@@ -311,6 +318,38 @@ export default function AiUsagePanel() {
               </div>
             </section>
           </div>
+
+          {/* Chế độ Tự động: AI Gateway nhận ra ý định của câu hỏi và chọn mô hình (AI Platform cũ không trả intents) */}
+          {data.intents?.length > 0 && (
+            <section className="bg-panel border border-line rounded-xl overflow-hidden">
+              <h3 className="text-xs font-bold text-fg-strong px-4 py-2.5 border-b border-line flex items-center gap-1.5">
+                <Shuffle size={13} className="text-fg-muted" /> Chế độ Tự động: theo loại câu hỏi
+              </h3>
+              <div className="max-h-72 overflow-auto">
+                <table className="w-full text-xs">
+                  <thead className="bg-elevated text-fg-muted sticky top-0"><tr>
+                    <th className={th}>Loại câu hỏi</th><th className={th}>Nơi chạy</th><th className={`${th} text-right`}>Lượt</th>
+                    <th className={`${th} text-right`}>Vào</th><th className={`${th} text-right`}>Ra</th><th className={`${th} text-right`}>Tổng</th>
+                  </tr></thead>
+                  <tbody>
+                    {data.intents.map(it => (
+                      <tr key={`${it.intent}|${it.location}`} className="border-t border-line">
+                        <td className="py-2 px-3 text-fg">{INTENT_LABEL[it.intent] || it.intent}</td>
+                        <td className="py-2 px-3 text-fg-muted whitespace-nowrap">
+                          <span className="inline-block w-2 h-2 rounded-sm mr-1.5" style={{ background: LOC[it.location]?.color }} aria-hidden="true" />
+                          {LOC[it.location]?.label}
+                        </td>
+                        <td className={`${td} text-right text-fg-muted`}>{fmt(it.requests)}</td>
+                        <td className={`${td} text-right text-fg`}>{fmt(it.input_tokens)}</td>
+                        <td className={`${td} text-right text-fg`}>{fmt(it.output_tokens)}</td>
+                        <td className={`${td} text-right font-semibold text-fg-strong`}>{fmt(it.total_tokens)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
 
           <section className="bg-panel border border-line rounded-xl overflow-hidden">
             <h3 className="text-xs font-bold text-fg-strong px-4 py-2.5 border-b border-line">Bảng số liệu theo {granularity === 'month' ? 'tháng' : 'ngày'}</h3>

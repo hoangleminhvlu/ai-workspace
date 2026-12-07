@@ -19,7 +19,7 @@ import StoreIntroCard from './workspace/StoreIntroCard';
 import ChatMessages from './workspace/ChatMessages';
 import Composer from './workspace/Composer';
 import RightSidebar from './workspace/RightSidebar';
-import { parseModelKey } from './components/modelCatalog';
+import { AUTO_MODEL, isAuto, parseModelKey } from './components/modelCatalog';
 import GetCodeScreen from './auth/GetCodeScreen';
 import RegisterScreen from './auth/RegisterScreen';
 import LoginScreen from './auth/LoginScreen';
@@ -84,6 +84,8 @@ export default function App() {
   const [selectedModel, setSelectedModel] = useState(() => localStorage.getItem('tara_model') || window.TARA_CONFIG?.DEFAULT_MODEL || 'gemma4:latest');
   const [selectedRuntime, setSelectedRuntime] = useState(() => localStorage.getItem('tara_runtime') || '');
   const [chatModels, setChatModels] = useState([]);
+  // Chế độ Tự động của AI Gateway (/api/models: auto = { enabled, default }); null: AI Platform phiên bản cũ
+  const [autoModel, setAutoModel] = useState(null);
   const [activeThreadId, setActiveThreadId] = useState(newThreadId);
 
   // Kho dữ liệu RAG & Chat
@@ -191,8 +193,15 @@ export default function App() {
     const res = await iThunderAPI.getModels();
     if (res?.status !== 'SUCCESS' || !Array.isArray(res.models) || res.models.length === 0) return;
     setChatModels(res.models);
+    setAutoModel(res.auto?.enabled ? res.auto : null);
     const model = localStorage.getItem('tara_model');
     const runtime = localStorage.getItem('tara_runtime');
+    // Tự động: giữ lựa chọn khi AI Platform còn bật; máy trạm chưa chọn mô hình thì theo mặc định của Tổ chức
+    if (res.auto?.enabled && (isAuto(model) || (!model && res.auto.default))) {
+      setSelectedModel(AUTO_MODEL);
+      setSelectedRuntime('');
+      return;
+    }
     const match = res.models.find(m => m.name === model && m.runtime === runtime) || res.models.find(m => m.name === model);
     setSelectedModel(match ? match.name : res.default_model);
     setSelectedRuntime(match ? match.runtime : (res.default_runtime || ''));
@@ -673,12 +682,13 @@ export default function App() {
     // Lệnh nhanh (/) do máy trạm xử lý nên câu trả lời là tin nhắn hệ thống, không có meta.
     const sentAt = new Date().toISOString();
     const isCommand = userQuery.startsWith('/');
-    const chosenModel = chatModels.find(m => m.name === selectedModel && (!selectedRuntime || m.runtime === selectedRuntime));
+    const auto = isAuto(selectedModel);   // Tự động: mô hình do AI Gateway chọn, biết khi có sự kiện meta "start"
+    const chosenModel = auto ? null : chatModels.find(m => m.name === selectedModel && (!selectedRuntime || m.runtime === selectedRuntime));
     setMessages(prev => [...prev,
       { role: "user", content: userQuery, at: sentAt },
       isCommand
         ? { role: "assistant", content: "", at: sentAt, system: true }
-        : { role: "assistant", content: "", at: sentAt, meta: { pending: true, model: selectedModel, runtime: chosenModel?.runtime || selectedRuntime,
+        : { role: "assistant", content: "", at: sentAt, meta: { pending: true, auto, model: auto ? null : selectedModel, runtime: chosenModel?.runtime || selectedRuntime,
             runtime_name: chosenModel?.runtime_name, location: chosenModel?.location, started_at: sentAt } }]);
 
     if (isCommand) {
@@ -1231,7 +1241,7 @@ export default function App() {
         <ChatHeader
           activeCollection={activeCollection} chatModels={chatModels}
           focusStorePicker={focusStorePicker} isLeftSidebarOpen={isLeftSidebarOpen}
-          orgInfo={orgInfo} refreshChatModels={refreshChatModels} selectedModel={selectedModel}
+          orgInfo={orgInfo} refreshChatModels={refreshChatModels} selectedModel={selectedModel} autoModel={autoModel}
           selectedRuntime={selectedRuntime} selectModel={selectModel} setIsLeftSidebarOpen={setIsLeftSidebarOpen}
           setTheme={setTheme} theme={theme} workspaceOrgName={workspaceOrgName} />
 
