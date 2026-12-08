@@ -16,8 +16,8 @@ Trung tâm AI-TECH (AI-TECH Center), Trường Đại học Văn Lang - đóng g
 2. BẠN CẦN CHUẨN BỊ
    - Điện thoại hoặc máy tính bảng Android 7.0 trở lên, có camera trước (để quét khuôn mặt FaceID).
    - Tài khoản và PassCode 6 chữ số do Tổ chức cấp (nhận qua Email).
-   - Nếu Tổ chức của bạn không có trong danh sách "Chọn Tổ chức": địa chỉ AI Gateway do Quản trị viên
-     của Tổ chức cung cấp.
+   - Địa chỉ AI Gateway của Tổ chức do Quản trị viên của Tổ chức cung cấp: qua Internet (https://...)
+     hoặc trong mạng nội bộ (http://IP-nội-bộ:cổng).
 
 3. CÀI ĐẶT
    Bước 1. Chép tệp {{APK_FILE}} vào điện thoại (Zalo, Email, cáp USB...) rồi mở tệp.
@@ -30,9 +30,9 @@ Trung tâm AI-TECH (AI-TECH Center), Trường Đại học Văn Lang - đóng g
            Đã cài bản trước: cài đè lên, không cần gỡ; Tổ chức đã ghi nhớ được giữ nguyên.
 
 4. LẦN ĐẦU SỬ DỤNG
-   Bước 1. Lần đầu mở, ứng dụng tự kết nối AI Workspace của AI-TECH Center. Nếu bạn thuộc Tổ chức khác, chọn
-           Tổ chức trong ô "Chọn Tổ chức" rồi bấm "Chuyển". Tổ chức của bạn không có trong danh sách: chọn
-           "Tổ chức khác: nhập địa chỉ..." và nhập địa chỉ do Quản trị viên của Tổ chức cung cấp.
+   Bước 1. Lần đầu mở, nhập địa chỉ AI Gateway do Quản trị viên của Tổ chức cung cấp (https://<tên miền> qua
+           Internet, hoặc http://<địa chỉ IP>:<cổng> trong mạng nội bộ) rồi bấm "Kết nối". Ứng dụng không có
+           danh sách Tổ chức sẵn. Trang web AI Workspace của Tổ chức cũng hiện địa chỉ này (nút "Sao chép").
    Bước 2. Kiểm tra khung "AI WORKSPACE CỦA TỔ CHỨC" hiện đúng tên Tổ chức của bạn.
    Bước 3. Nhập PassCode, bấm "Xác thực Định danh".
    Bước 4. Khi quét khuôn mặt (FaceID): nhìn thẳng vào camera, giữ khuôn mặt trong khung tròn ở nơi đủ sáng
@@ -40,7 +40,9 @@ Trung tâm AI-TECH (AI-TECH Center), Trường Đại học Văn Lang - đóng g
            cập nhật), hãy làm theo hướng dẫn; khi đó hệ thống không hỏi mã xác nhận.
            Lần quét đầu tiên trên thiết bị mới: nhập mã xác nhận 8 số gửi tới Email đăng ký của bạn (hiệu lực 10
            phút), sau đó quét lại. Xem, thu hồi thiết bị ở "Hồ sơ của tôi", mục Thiết bị FaceID.
-   - Tổ chức đã chọn được ghi nhớ sau lần đăng nhập thành công đầu tiên; ứng dụng không hiển thị địa chỉ máy chủ.
+   - Địa chỉ AI Gateway được ghi nhớ sau lần đăng nhập thành công đầu tiên (quét FaceID xong, hoặc nhập PassCode
+     khi còn trong thời hạn PassTime); ứng dụng không hiển thị lại địa chỉ. Muốn vào Tổ chức khác: bấm
+     "Nhập địa chỉ AI Gateway khác" rồi nhập địa chỉ mới.
    - AI Gateway trong mạng nội bộ (On-Premise): máy của bạn phải nối vào mạng của Tổ chức.
    - AI Gateway qua Internet phải dùng https://; ứng dụng từ chối địa chỉ http:// đi qua Internet.
    - Nếu thấy "AI Gateway không phản hồi sau 8 giây": kiểm tra mạng, địa chỉ, rồi bấm "Thử lại".
@@ -48,7 +50,7 @@ Trung tâm AI-TECH (AI-TECH Center), Trường Đại học Văn Lang - đóng g
    Chế độ Tự động (AI Gateway tự chọn mô hình theo câu hỏi, ưu tiên mô hình On-Premise): TL1 mục 4.3.
    Tài liệu khác, ai quan tâm tự tải về (PDF, DOCX) tại https://github.com/hoangleminhvlu/ai-os-reference
    (thư mục aios-docs): TL2 "Cài đặt và Vận hành AI Platform" cho kỹ sư vận hành; TL3 "Hướng dẫn Bản
-   Giáo dục" cho trường, khoa dùng Bản Giáo dục (bản Web; ứng dụng chưa có mục Giáo dục).
+   Giáo dục" cho trường, khoa dùng Bản Giáo dục (cùng ứng dụng này).
 
 5. KIỂM TRA TỆP CÀI ĐẶT (khuyến nghị khi nhận tệp qua mạng)
    Tệp Android được ký bằng chứng thư của iThunder AI Workspace, dấu vân tay SHA-256:
@@ -62,7 +64,7 @@ Trung tâm AI-TECH (AI-TECH Center), Trường Đại học Văn Lang - đóng g
    - Ứng dụng chưa phát hành trên Google Play (vì vậy có cảnh báo Play Protect ở mục 3).
    - Đã kiểm tra: cài đặt, mở ứng dụng, kết nối AI Gateway, hiển thị Tổ chức. Đăng nhập bằng PassCode,
      quét khuôn mặt, gọi thoại và video trên ứng dụng đang được kiểm thử thêm.
-   - Chưa có bản cho iPhone, iPad. Trên các máy này, hãy dùng AI Workspace qua trình duyệt web.
+   - Chưa có bản cho iPhone, iPad. Hãy dùng máy Windows 11 hoặc Android.
    - Dữ liệu làm việc nằm trên máy chủ của Tổ chức, không nằm trong ứng dụng.
 
 8. GÓP Ý, BÁO LỖI, ĐẶT HÀNG PHÁT TRIỂN VÀ TÍCH HỢP
