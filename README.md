@@ -67,12 +67,13 @@ AI Workspace chọn AI Gateway theo thứ tự sau (`src/services/api.js`):
 
 1. **Web App**: AI Gateway chính là tên miền đang mở AI Workspace. nginx của mỗi Tổ chức chuyển `/api` và `/ws` về AI
    Platform của Tổ chức đó, nên một bản build dùng chung cho mọi Tổ chức.
-2. **Ứng dụng máy trạm** (Windows, Android, iOS, hoặc mở tại `http://localhost`): người dùng chọn AI Gateway trên trang Đăng
-   nhập, On-Premise (`http://` trong mạng nội bộ) hoặc On-Clouds (`https://` qua Internet). Địa chỉ chỉ được ghi nhớ sau khi
-   đăng nhập thành công.
+2. **Ứng dụng máy trạm** (Windows, Android, iOS, hoặc mở tại `http://localhost`): người dùng tự nhập địa chỉ AI Gateway do
+   Quản trị viên của Tổ chức cung cấp trên trang Đăng nhập, On-Premise (`http://<địa chỉ IP>:<cổng>` trong mạng nội bộ) hoặc
+   On-Clouds (`https://<tên miền>` qua Internet); không có danh sách AI Gateway sẵn. Địa chỉ chỉ được ghi nhớ sau khi đăng
+   nhập thành công (PassCode trong thời hạn PassTime, hoặc FaceID sau khi Tổ chức chấp nhận thiết bị).
 3. **Cố định**: đặt `API_GATEWAY_URL` trong `window.TARA_CONFIG` của `index.html` thì không cho chọn.
 
-`window.TARA_CONFIG` trong `index.html` còn có `DEFAULT_GATEWAY_URL` và `KNOWN_GATEWAYS` (danh sách gợi ý trên trang Đăng nhập).
+`window.TARA_CONFIG` trong `index.html` còn có `WEB_APP_ACCESS` (mở lại Web App cho một Tổ chức, mặc định đóng).
 
 ## Triển khai Web App
 

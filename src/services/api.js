@@ -8,16 +8,14 @@
 // 1. Web (https://<tên miền của Tổ chức>): AI Gateway là CHÍNH TÊN MIỀN đang mở AI Workspace — nginx của mỗi Tổ chức
 //    chuyển /api và /ws về Backend của Tổ chức đó, nên một bản build dùng chung cho mọi Tổ chức.
 // 2. Ứng dụng máy trạm (AI Workspace mở tại http://localhost trên máy Desktop, ứng dụng Desktop Tauri/Electron, Mobile
-//    Capacitor): không có tên miền của Tổ chức, người dùng chọn AI Gateway ngay trên trang Đăng nhập — On-Premise (http,
-//    IP/tên máy nội bộ) hoặc On-Clouds (https qua Internet). Địa chỉ chỉ được GHI NHỚ khi xác thực PassCode thành công
-//    (gatewayAPI.commit); trước đó là "AI Gateway ứng viên" trong bộ nhớ.
+//    Capacitor): không có tên miền của Tổ chức, người dùng TỰ NHẬP địa chỉ AI Gateway do Quản trị viên cung cấp ngay trên
+//    trang Đăng nhập — On-Premise (http, IP/tên máy nội bộ) hoặc On-Clouds (https qua Internet); không có danh sách sẵn.
+//    Địa chỉ chỉ được GHI NHỚ khi đăng nhập thành công (gatewayAPI.commit); trước đó là "AI Gateway ứng viên" trong bộ nhớ.
 // 3. API_GATEWAY_URL trong window.TARA_CONFIG (index.html): cố định một AI Gateway, không cho chọn.
 const GATEWAY_KEY = "tara_gateway";
-const GATEWAY_HISTORY_KEY = "tara_gateways";
-const MAX_GATEWAY_HISTORY = 8;
+const GATEWAY_HISTORY_KEY = "tara_gateways";   // danh sách AI Gateway của bản 6.12.8 trở về trước: chỉ còn để xóa
 const PROBE_TIMEOUT_MS = 8000;
 let candidateGateway = "";
-const knownOrgs = new Map();   // AI Gateway -> { org_id, org_name } đọc từ /api/org/info, lưu kèm khi ghi nhớ
 
 const trimUrl = (url) => String(url || "").trim().replace(/\/+$/, "");
 const readStorage = (key) => { try { return localStorage.getItem(key) || ""; } catch { return ""; } };
@@ -94,73 +92,27 @@ export const getGatewayConfig = () => {
 
 const gatewayUrl = () => getGatewayConfig().httpUrl;
 
-const readHistory = () => {
-  try {
-    const list = JSON.parse(readStorage(GATEWAY_HISTORY_KEY) || "[]");
-    return Array.isArray(list) ? list.filter(g => g && typeof g.url === "string" && normalizeGatewayUrl(g.url).url === g.url) : [];
-  } catch { return []; }
-};
-
 // Chọn / ghi nhớ AI Gateway của ứng dụng máy trạm (trang Đăng nhập)
 export const gatewayAPI = {
   isClientApp,
   // Địa chỉ đang dùng; '' khi ứng dụng máy trạm chưa chọn AI Gateway
   current: () => gatewayUrl(),
   saved: () => readStorage(GATEWAY_KEY),
-  // Danh sách gợi ý: đã dùng gần đây + KNOWN_GATEWAYS khai báo trong index.html
-  suggestions: () => {
-    const items = readHistory();
-    for (const url of window.TARA_CONFIG?.KNOWN_GATEWAYS || []) {
-      const normalized = normalizeGatewayUrl(url).url;
-      if (normalized && !items.some(g => g.url === normalized)) items.push({ url: normalized, org_id: "", org_name: "" });
-    }
-    return items;
-  },
-  // Thứ tự tự dò khi chưa ghi nhớ: chính địa chỉ đang mở (dev proxy / AI Gateway phục vụ luôn giao diện) rồi DEFAULT_GATEWAY_URL
-  discoveryOrder: () => {
-    const list = [];
-    if (pageMayBeGateway()) list.push(window.location.origin);
-    const fallback = normalizeGatewayUrl(window.TARA_CONFIG?.DEFAULT_GATEWAY_URL || "").url;
-    if (fallback && !list.includes(fallback)) list.push(fallback);
-    return list;
-  },
-  // Tổ chức của một AI Gateway (gợi ý trên trang Đăng nhập hiện tên Tổ chức, không hiện địa chỉ): { org_id, org_name } | null
-  describe: async (url) => {
-    const target = normalizeGatewayUrl(url).url;
-    if (!target) return null;
-    if (knownOrgs.has(target)) return knownOrgs.get(target);
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 4000);
-    try {
-      const res = await fetch(`${target}/api/org/info`, { signal: ctrl.signal });
-      const data = res.ok ? await res.json() : null;
-      if (!data?.org_id) return null;
-      const org = { org_id: String(data.org_id), org_name: String(data.org_name || "") };
-      knownOrgs.set(target, org);
-      return org;
-    } catch { return null; } finally { clearTimeout(timer); }
-  },
+  // Thứ tự tự dò khi chưa ghi nhớ: chỉ chính địa chỉ đang mở khi đó có thể là AI Gateway (dev proxy của Vite). Ứng dụng
+  // Desktop / Mobile không có danh sách AI Gateway sẵn: người dùng tự nhập địa chỉ do Quản trị viên của Tổ chức cung cấp.
+  discoveryOrder: () => (pageMayBeGateway() ? [window.location.origin] : []),
   // AI Gateway ứng viên trên trang Đăng nhập (chưa ghi nhớ)
   setCandidate: (url) => { candidateGateway = trimUrl(url); },
-  // Xác thực PassCode thành công: ghi nhớ AI Gateway để lần sau mở ứng dụng vào thẳng
+  // Đăng nhập thành công trọn vẹn (PassCode trong thời hạn PassTime, hoặc FaceID sau khi Tổ chức chấp nhận thiết bị): ghi
+  // nhớ AI Gateway để lần sau mở ứng dụng vào thẳng. Chỉ nhớ MỘT địa chỉ; danh sách AI Gateway của bản 6.12.8 trở về trước bị xóa.
   commit: (url = gatewayUrl()) => {
     const value = trimUrl(url);
     if (!isClientApp() || !value) return;
-    const org = knownOrgs.get(value) || {};
-    const history = [{ url: value, org_id: org.org_id || "", org_name: org.org_name || "", last_used: new Date().toISOString() },
-      ...readHistory().filter(g => g.url !== value)].slice(0, MAX_GATEWAY_HISTORY);
     try {
       localStorage.setItem(GATEWAY_KEY, value);
-      localStorage.setItem(GATEWAY_HISTORY_KEY, JSON.stringify(history));
-    } catch { /* trình duyệt chặn lưu trữ: lần sau chọn lại AI Gateway */ }
+      localStorage.removeItem(GATEWAY_HISTORY_KEY);
+    } catch { /* trình duyệt chặn lưu trữ: lần sau nhập lại địa chỉ AI Gateway */ }
     candidateGateway = "";
-  },
-  forget: (url) => {
-    const value = trimUrl(url);
-    try {
-      localStorage.setItem(GATEWAY_HISTORY_KEY, JSON.stringify(readHistory().filter(g => g.url !== value)));
-      if (readStorage(GATEWAY_KEY) === value) localStorage.removeItem(GATEWAY_KEY);
-    } catch { /* bỏ qua */ }
   },
 };
 
@@ -302,7 +254,6 @@ export const iThunderAPI = {
       if (!response.ok) return { status: "FAIL", detail: `Địa chỉ này chưa phải AI Gateway của iThunder AI OS (HTTP ${response.status}).` };
       const data = await response.json().catch(() => null);
       if (data?.status !== "SUCCESS" || !data.org_id) return { status: "FAIL", detail: "Địa chỉ này chưa phải AI Gateway của iThunder AI OS." };
-      knownOrgs.set(base, { org_id: data.org_id, org_name: data.org_name || data.org_id });
       return data;
     } catch (error) {
       console.warn("[iThunder API] Không đọc được thông tin Tổ chức của AI Gateway:", error);

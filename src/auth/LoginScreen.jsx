@@ -39,11 +39,10 @@ export default function LoginScreen({ acceptJoinOffer, activeGateway, connectGat
             <h1 className="text-2xl font-extrabold tracking-tight text-white mt-2">iThunder AI Gateway</h1>
 
             {/* TỔ CHỨC SỞ HỮU AI GATEWAY: người dùng biết mình đang đăng nhập vào AI Workspace của Tổ chức nào */}
-            {/* Ứng dụng máy trạm: mặc định là AI Gateway của Tổ chức khai báo sẵn (DEFAULT_GATEWAY_URL) hoặc đã ghi nhớ; đổi Tổ
-                chức ngay trong khung Tổ chức. Ô nhập địa chỉ chỉ hiện khi chọn "Tổ chức khác" hoặc AI Gateway không phản hồi. */}
+            {/* Ứng dụng máy trạm: không có danh sách AI Gateway sẵn. Lần đầu mở chỉ có ô nhập địa chỉ AI Gateway; sau khi
+                đăng nhập thành công, ứng dụng nhớ địa chỉ đó. Đổi Tổ chức bằng nút "Nhập địa chỉ AI Gateway khác". */}
             <GatewayOrgCard org={orgInfo} onRetry={loadOrgInfo} client={CLIENT_APP} disabled={isLoading}
-              onSwitch={CLIENT_APP ? (url) => { setManualGateway(false); connectGateway(url); } : undefined}
-              onManual={() => setManualGateway(true)} />
+              onManual={manualGateway ? undefined : () => setManualGateway(true)} />
             {CLIENT_APP && (manualGateway || orgInfo.status === 'error' || orgInfo.status === 'none') && (
               <GatewayAddressForm key={activeGateway} status={orgInfo.status} disabled={isLoading}
                 onConnect={(url) => { setManualGateway(false); connectGateway(url); }}

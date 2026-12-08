@@ -36,8 +36,8 @@ export default function useOrgGateway({ onGatewayChange }) {
     return loadOrgInfo({ fresh: true });
   };
 
-  // Mở trang: Web đọc Tổ chức của chính tên miền. Ứng dụng máy trạm chưa ghi nhớ AI Gateway thì tự dò chính địa chỉ
-  // đang mở (dev proxy / AI Gateway phục vụ luôn giao diện) rồi DEFAULT_GATEWAY_URL; không được thì chờ người dùng nhập.
+  // Mở trang: Web đọc Tổ chức của chính tên miền. Ứng dụng máy trạm chưa ghi nhớ AI Gateway thì chỉ dò chính địa chỉ
+  // đang mở khi đó có thể là AI Gateway (dev proxy của Vite); ứng dụng Desktop / Mobile chờ người dùng nhập địa chỉ.
   // Chỉ DÒ (không đổi AI Gateway ứng viên) cho tới khi tìm được địa chỉ phản hồi: hai lượt dò chạy cùng lúc (React
   // StrictMode chạy effect hai lần khi phát triển) không làm lượt này hủy kết quả của lượt kia.
   const loadOrgInfoOnMount = useLatestCallback(async () => {
