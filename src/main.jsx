@@ -10,10 +10,13 @@ import { BrowserRouter } from 'react-router-dom';
 import AppRoutes from './routes';
 import './index.css';
 import { initZoom } from './services/appZoom';
+import { initExternalLinks } from './services/externalLinks';
 import { isClientApp } from './services/api';
 
 // Ứng dụng Windows: áp dụng mức phóng to đã lưu, phím tắt Ctrl + / Ctrl - / Ctrl 0
 initZoom();
+// Ứng dụng Windows: liên kết ngoài (target="_blank", tên miền khác) mở bằng trình duyệt mặc định
+initExternalLinks();
 
 // Ứng dụng máy trạm (Windows, Android, iOS): bỏ menu chuột phải mặc định của WebView (sao chép liên kết, tải lại...) ngoài các
 // ô nhập liệu; công cụ gỡ lỗi đã tắt ở bản phát hành (Tauri release, Capacitor webContentsDebuggingEnabled=false)
