@@ -24,7 +24,10 @@ export default defineConfig(({ mode }) => {
   return {
   plugins: [react(), devGatewayPlugin(gateway)],
   clearScreen: false,
-  base: './', // Bắt buộc: đảm bảo build ra file tĩnh chạy được ở mọi nơi độc lập (Tauri/Electron)
+  // Đường dẫn tuyệt đối /assets/...: Web (aiwork.<tên miền>), Tauri (tauri.localhost) và Capacitor (localhost) đều phục vụ
+  // ứng dụng ở gốc (BrowserRouter không có basename). Với './', tải lại trang ở đường dẫn hai cấp như /edu/class/<mã> hoặc
+  // /comm/archive sẽ tìm /edu/class/assets/... và ra trang trắng.
+  base: '/',
   
   build: {
     // Tăng giới hạn cảnh báo lên 1000 kB để giảm bớt thông báo không cần thiết
