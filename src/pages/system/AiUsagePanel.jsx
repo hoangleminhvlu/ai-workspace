@@ -368,10 +368,25 @@ export default function AiUsagePanel() {
           {/* Chế độ Tự động: AI Gateway nhận ra ý định của câu hỏi và chọn mô hình (AI Platform cũ không trả intents) */}
           {data.intents?.length > 0 && (
             <section className="bg-panel border border-line rounded-xl overflow-hidden">
-              <h3 className="text-xs font-bold text-fg-strong px-4 py-2.5 border-b border-line flex items-center gap-1.5">
+              <h3 className="text-[14px] sm:text-xs font-bold text-fg-strong px-4 py-2.5 border-b border-line flex items-center gap-1.5">
                 <Shuffle size={13} className="text-fg-muted" /> Chế độ Tự động: theo loại câu hỏi
               </h3>
-              <div className="max-h-72 overflow-auto">
+              {/* Điện thoại: thẻ khóa / giá trị thay cho bảng (không cuộn ngang) */}
+              <ul className="sm:hidden max-h-96 overflow-y-auto divide-y divide-line">
+                {data.intents.map(it => (
+                  <li key={`${it.intent}|${it.location}`} className="px-4 py-3 flex flex-col gap-1.5">
+                    <span className="min-w-0">
+                      <span className="block text-[14px] font-medium text-fg">{INTENT_LABEL[it.intent] || it.intent}</span>
+                      <span className="block text-[12px] text-fg-muted">
+                        <span className="inline-block w-2 h-2 rounded-sm mr-1.5" style={{ background: LOC[it.location]?.color }} aria-hidden="true" />
+                        {LOC[it.location]?.label}
+                      </span>
+                    </span>
+                    <KeyValues items={[['Lượt', fmt(it.requests)], ['Vào', fmt(it.input_tokens)], ['Ra', fmt(it.output_tokens)], ['Tổng', fmt(it.total_tokens), true]]} />
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden sm:block max-h-72 overflow-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-elevated text-fg-muted sticky top-0"><tr>
                     <th className={th}>Loại câu hỏi</th><th className={th}>Nơi chạy</th><th className={`${th} text-right`}>Lượt</th>

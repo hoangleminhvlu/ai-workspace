@@ -8,7 +8,7 @@ export function LocationChip({ location }) {
   const loc = LOCATION[location];
   if (!loc) return null;
   return (
-    <span className={`inline-flex items-center gap-1 px-1.5 py-px rounded-full border text-[10px] font-semibold ${loc.cls}`} title={loc.title}>
+    <span className={`inline-flex items-center gap-1 px-1.5 py-px rounded-full border text-[11px] sm:text-[10px] font-semibold ${loc.cls}`} title={loc.title}>
       <loc.Icon size={10} /> {loc.label}
     </span>
   );
@@ -19,7 +19,7 @@ export function RouteChip({ route, pending }) {
   if (!route && !pending) return null;
   const label = route ? `Tự động · ${route.intent_label}` : 'Tự động';
   return (
-    <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-full border text-[10px] font-semibold text-violet-700 dark:text-violet-300 bg-violet-500/10 border-violet-500/30"
+    <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-full border text-[11px] sm:text-[10px] font-semibold text-violet-700 dark:text-violet-300 bg-violet-500/10 border-violet-500/30"
       title={route ? `AI Gateway: ${route.reason}` : 'AI Gateway đang chọn mô hình cho câu hỏi'}>
       <Shuffle size={10} /> {label}
     </span>
@@ -30,8 +30,8 @@ export function RouteChip({ route, pending }) {
 export function RouteNote({ route, className = '' }) {
   if (!route?.note) return null;
   return (
-    <div className={`flex items-start gap-1 px-1 mt-0.5 text-[10px] text-fg-subtle ${className}`}>
-      <Info size={10} className="mt-px shrink-0" /> <span>{route.note}</span>
+    <div className={`flex items-start gap-1 px-1 mt-0.5 text-[12px] sm:text-[10px] text-fg-subtle ${className}`}>
+      <Info size={12} className="mt-px shrink-0 sm:w-2.5 sm:h-2.5" /> <span className="min-w-0 break-words">{route.note}</span>
     </div>
   );
 }

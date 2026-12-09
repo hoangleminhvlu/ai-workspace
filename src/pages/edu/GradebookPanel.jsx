@@ -16,7 +16,7 @@ function ComponentCell({ value, editable, onSave }) {
   if (!editable || !editing) {
     return (
       <button disabled={!editable} onClick={() => setEditing(true)} title={value?.source === 'manual' ? `Nhập tay${value.note ? `: ${value.note}` : ''}` : editable ? 'Bấm để nhập đè' : ''}
-        className={`w-full text-center ${value?.source === 'manual' ? 'font-semibold text-blue-700 dark:text-blue-300' : ''} ${editable ? 'hover:underline' : ''}`}>
+        className={`w-full min-h-10 sm:min-h-0 text-center ${value?.source === 'manual' ? 'font-semibold text-blue-700 dark:text-blue-300' : ''} ${editable ? 'hover:underline' : ''}`}>
         {fmtScore(value?.score)}{value?.source === 'manual' ? '*' : ''}
       </button>
     );
@@ -30,15 +30,15 @@ function ComponentCell({ value, editable, onSave }) {
   return (
     <span className="flex items-center gap-1">
       <input autoFocus value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEditing(false); }}
-        placeholder="tự tính" className="w-14 bg-elevated border border-line rounded px-1 py-0.5 text-xs" aria-label="Điểm thành phần" />
-      <Button variant="primary" icon={Save} busy={busy} onClick={save} className="!px-1.5 !py-1" aria-label="Lưu" />
+        placeholder="tự tính" className="w-16 sm:w-14 bg-elevated border border-line rounded px-1.5 py-1.5 sm:px-1 sm:py-0.5 text-base sm:text-xs" aria-label="Điểm thành phần" />
+      <Button variant="primary" icon={Save} busy={busy} onClick={save} className="!px-2.5 !py-2.5 sm:!px-1.5 sm:!py-1" aria-label="Lưu" />
     </span>
   );
 }
 
 export default function GradebookPanel({ data, onChanged }) {
   const [notice, setNotice] = useState(null);
-  if (!data) return <p className="text-xs text-fg-muted">Đang tải…</p>;
+  if (!data) return <p className="text-[14px] sm:text-xs text-fg-muted">Đang tải…</p>;
   const comps = data.components.filter(c => c.weight > 0);
   const name = (o) => data.names?.[o] || '';
   const saveComponent = (owner, comp) => async (score) => {
@@ -52,32 +52,33 @@ export default function GradebookPanel({ data, onChanged }) {
     <div className="flex flex-col gap-3">
       <Notice notice={notice} onClose={() => setNotice(null)} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-fg-muted">
+        <p className="text-[13px] sm:text-[11px] text-fg-muted">
           Trọng số: {data.components.map(c => `${c.label} ${fmtScore(c.weight)}%`).join(' · ')}.
           {data.manage ? ' Bấm vào điểm thành phần để nhập đè (dấu *), bỏ trống để dùng lại điểm tính từ bài tập.' : ' Điểm tạm tính từ các bài đã công bố.'}
         </p>
-        {data.manage && <Button icon={Download} onClick={() => eduAPI.download(`/classes/${encodeURIComponent(data.class_code)}/gradebook.csv`, `BangDiem_${data.class_code}.csv`)}>Tải CSV</Button>}
+        {data.manage && <Button icon={Download} className="max-sm:w-full" onClick={() => eduAPI.download(`/classes/${encodeURIComponent(data.class_code)}/gradebook.csv`, `BangDiem_${data.class_code}.csv`)}>Tải CSV</Button>}
       </div>
-      <div className="border border-line rounded-lg overflow-x-auto">
-        <table className="w-full text-xs">
+      {/* Bảng rộng (mỗi bài tập / ca thi một cột): điện thoại vẫn giữ dạng bảng, cuộn ngang trong khung, cột Sinh viên dính bên trái */}
+      <div className="border border-line rounded-lg overflow-x-auto overscroll-x-contain">
+        <table className="w-full text-[13px] sm:text-xs">
           <thead className="bg-elevated text-fg-muted">
             <tr>
               <th className="p-2 text-left sticky left-0 bg-elevated">Sinh viên</th>
               {data.assignments.map(a => (
                 <th key={a.id} className={`p-2 font-normal max-w-[8rem] ${a.kind === 'exam' ? 'bg-amber-500/5' : ''}`} title={`${a.kind === 'exam' ? 'Ca thi: ' : ''}${a.title} (${a.class_code || (a.classes || []).join(', ')})`}>
-                  <span className="block truncate max-w-[8rem]">{a.title}</span><span className="text-[10px] text-fg-subtle">{a.kind === 'exam' ? 'THI ' : ''}{a.component.toUpperCase()} /{fmtScore(a.max_score)}</span>
+                  <span className="block truncate max-w-[8rem]">{a.title}</span><span className="text-[11px] sm:text-[10px] text-fg-subtle">{a.kind === 'exam' ? 'THI ' : ''}{a.component.toUpperCase()} /{fmtScore(a.max_score)}</span>
                 </th>
               ))}
-              {comps.map(c => <th key={c.id} className="p-2 bg-blue-600/5">{c.label}<span className="block text-[10px] font-normal">{fmtScore(c.weight)}%</span></th>)}
+              {comps.map(c => <th key={c.id} className="p-2 bg-blue-600/5">{c.label}<span className="block text-[11px] sm:text-[10px] font-normal">{fmtScore(c.weight)}%</span></th>)}
               <th className="p-2">Quá trình</th><th className="p-2">Tổng kết</th>
             </tr>
           </thead>
           <tbody>
             {data.rows.map(r => (
               <tr key={r.owner_id} className="border-t border-line">
-                <td className="p-2 sticky left-0 bg-card whitespace-nowrap"><span className="font-mono">{r.owner_id}</span>
+                <td className="p-2 sticky left-0 bg-card whitespace-nowrap max-sm:whitespace-normal max-sm:min-w-[7rem] max-sm:max-w-[9rem]"><span className="font-mono">{r.owner_id}</span>
                   {name(r.owner_id) && <span className="block text-fg-muted">{name(r.owner_id)}</span>}
-                  {r.lab && <span className="block text-[10px] text-fg-subtle">{r.lab.split('_').pop()}</span>}
+                  {r.lab && <span className="block text-[11px] sm:text-[10px] text-fg-subtle">{r.lab.split('_').pop()}</span>}
                 </td>
                 {data.assignments.map(a => {
                   const c = r.cells[a.id];

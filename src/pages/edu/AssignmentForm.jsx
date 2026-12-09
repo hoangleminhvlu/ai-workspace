@@ -76,7 +76,8 @@ export default function AssignmentForm({ assignment, classCode, siblings = [], o
       <Field label="Tiêu đề">
         <input value={form.title} onChange={set('title')} maxLength={200} className={inputCls} placeholder="Bài 1 – Xử lý dữ liệu với Pandas" />
       </Field>
-      <div className="grid gap-3 sm:grid-cols-4">
+      {/* Điện thoại: bốn ô chia hai cột */}
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
         <Field label="Thành phần điểm">
           <select value={form.component} onChange={set('component')} className={controlCls}>
             {Object.entries(COMPONENT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -93,8 +94,8 @@ export default function AssignmentForm({ assignment, classCode, siblings = [], o
       <div className="grid gap-3 sm:grid-cols-3 items-end">
         <Field label="Mở nhận bài (trống: ngay khi giao)"><input type="datetime-local" value={form.open_at} onChange={set('open_at')} className={inputCls} /></Field>
         <Field label="Hạn nộp (trống: không hạn)"><input type="datetime-local" value={form.due_at} onChange={set('due_at')} className={inputCls} /></Field>
-        <label className="flex items-center gap-1.5 text-xs text-fg-muted pb-2">
-          <input type="checkbox" checked={form.allow_late} onChange={set('allow_late')} />Nhận bài trễ hạn (đánh dấu trễ)
+        <label className="flex items-center gap-2 sm:gap-1.5 min-h-11 sm:min-h-0 text-[14px] sm:text-xs text-fg-muted sm:pb-2">
+          <input type="checkbox" className="w-5 h-5 sm:w-auto sm:h-auto shrink-0" checked={form.allow_late} onChange={set('allow_late')} />Nhận bài trễ hạn (đánh dấu trễ)
         </label>
       </div>
       <Field label="Yêu cầu bài tập (Markdown, SV thấy)">
@@ -104,17 +105,17 @@ export default function AssignmentForm({ assignment, classCode, siblings = [], o
         <textarea value={form.rubric} onChange={set('rubric')} rows={5} className={inputCls} />
       </Field>
       {templates.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-fg-muted -mt-2">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-1.5 text-[13px] sm:text-[11px] text-fg-muted -mt-2">
           <span>Thêm mẫu từ AI-LMS:</span>
           {templates.map(t => (
             <button key={t.key} type="button" onClick={() => setForm(f => ({ ...f, rubric: f.rubric ? `${f.rubric}\n\n${t.text}` : t.text }))}
-              className="px-2 py-0.5 rounded-md border border-line hover:bg-hover">{TEMPLATE_LABEL[t.key]}</button>
+              className="px-3 py-2 sm:px-2 sm:py-0.5 rounded-md border border-line hover:bg-hover">{TEMPLATE_LABEL[t.key]}</button>
           ))}
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2 items-end">
-        <label className="flex items-center gap-1.5 text-xs text-fg-muted pb-2">
-          <input type="checkbox" checked={form.ai_enabled} onChange={set('ai_enabled')} />Cho phép chấm AI (gợi ý điểm, GV duyệt)
+        <label className="flex items-center gap-2 sm:gap-1.5 min-h-11 sm:min-h-0 text-[14px] sm:text-xs text-fg-muted sm:pb-2">
+          <input type="checkbox" className="w-5 h-5 sm:w-auto sm:h-auto shrink-0" checked={form.ai_enabled} onChange={set('ai_enabled')} />Cho phép chấm AI (gợi ý điểm, GV duyệt)
         </label>
         <Field label="Mô hình chấm AI (trống: mặc định của AI Platform)">
           <select value={form.ai_model} onChange={set('ai_model')} disabled={!form.ai_enabled} className={controlCls}>
@@ -127,8 +128,8 @@ export default function AssignmentForm({ assignment, classCode, siblings = [], o
         <FieldGroup label="Giao cho các Lớp HP" hint="Mỗi lớp nhận một bản bài tập riêng (bài nộp, điểm tách theo lớp).">
           <div className="flex flex-wrap gap-2">
             {siblings.map(code => (
-              <label key={code} className="flex items-center gap-1.5 text-xs font-mono text-fg">
-                <input type="checkbox" checked={targets.includes(code)} disabled={code === classCode}
+              <label key={code} className="flex items-center gap-2 sm:gap-1.5 min-h-10 sm:min-h-0 text-[14px] sm:text-xs font-mono text-fg max-sm:break-all">
+                <input type="checkbox" className="w-5 h-5 sm:w-auto sm:h-auto shrink-0" checked={targets.includes(code)} disabled={code === classCode}
                   onChange={e => setTargets(t => (e.target.checked ? [...t, code] : t.filter(x => x !== code)))} />{code}
               </label>
             ))}
@@ -138,15 +139,15 @@ export default function AssignmentForm({ assignment, classCode, siblings = [], o
       <FieldGroup label="Tệp đề bài" hint="Lưu riêng ngoài Kho Lớp; SV tải được khi bài đã giao và tới thời điểm mở.">
         <div className="flex flex-col gap-1.5">
           {attachments.map(f => (
-            <span key={f.name} className="flex items-center gap-2 text-xs">
-              <Paperclip size={12} className="text-fg-muted" />{f.name}<span className="text-fg-subtle">{fileSize(f.size)}</span>
-              <button type="button" onClick={() => removeAttachment(f.name)} aria-label={`Xóa ${f.name}`} className="text-red-600 dark:text-red-400"><Trash2 size={12} /></button>
+            <span key={f.name} className="flex items-center gap-2 text-[14px] sm:text-xs min-w-0">
+              <Paperclip size={12} className="text-fg-muted shrink-0" /><span className="max-sm:break-all">{f.name}</span><span className="text-fg-subtle shrink-0">{fileSize(f.size)}</span>
+              <button type="button" onClick={() => removeAttachment(f.name)} aria-label={`Xóa ${f.name}`} className="p-2.5 -my-1 sm:p-0 sm:my-0 shrink-0 text-red-600 dark:text-red-400"><Trash2 size={18} className="sm:w-3 sm:h-3" /></button>
             </span>
           ))}
-          <input type="file" multiple onChange={e => setFiles([...e.target.files])} className="text-xs text-fg-muted" />
+          <input type="file" multiple onChange={e => setFiles([...e.target.files])} className="text-[14px] sm:text-xs text-fg-muted max-w-full" />
         </div>
       </FieldGroup>
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
         <Button onClick={onClose}>Hủy</Button>
         <Button variant="primary" icon={Save} busy={busy} onClick={save}>{editing ? 'Lưu' : `Giao bài (${targets.length} lớp)`}</Button>
       </div>

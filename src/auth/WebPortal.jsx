@@ -63,11 +63,11 @@ function GatewayAddress({ url, org }) {
         <Globe size={16} className="shrink-0 text-cyan-400" />
         <code className="min-w-0 flex-1 break-all font-mono text-white">{url}</code>
         <button type="button" onClick={copy} aria-label="Sao chép địa chỉ AI Gateway"
-          className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/60 px-2.5 py-1.5 text-xs font-bold text-slate-100">
+          className="shrink-0 max-sm:min-h-11 inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/60 px-3 py-2.5 sm:px-2.5 sm:py-1.5 text-sm sm:text-xs font-bold text-slate-100">
           {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Đã chép' : 'Sao chép'}
         </button>
       </div>
-      <p className="mt-2 text-xs text-slate-400">Ứng dụng ghi nhớ địa chỉ sau lần đăng nhập đầu tiên. Không chia sẻ địa chỉ này ra ngoài Tổ chức.</p>
+      <p className="mt-2 text-[13px] sm:text-xs text-slate-400">Ứng dụng ghi nhớ địa chỉ sau lần đăng nhập đầu tiên. Không chia sẻ địa chỉ này ra ngoài Tổ chức.</p>
     </div>
   );
 }
@@ -87,15 +87,15 @@ export default function WebPortal() {
 
   return (
     <div
-      className="w-screen h-app overflow-y-auto bg-[#090d16] flex justify-center p-4 text-slate-200 antialiased bg-cover bg-center bg-no-repeat"
+      className="w-screen h-app overflow-y-auto bg-[#090d16] flex justify-center pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] text-slate-200 antialiased bg-cover bg-center bg-no-repeat"
       style={{ backgroundImage: "linear-gradient(rgba(4,8,16,.78), rgba(4,8,16,.78)), url('/background.jpg')" }}
     >
-      <main aria-labelledby="portal-title" className="w-full min-w-0 max-w-2xl my-auto bg-slate-900/85 border border-slate-700/40 backdrop-blur-md rounded-2xl p-5 sm:p-7 shadow-2xl animate-fade-in">
+      <main aria-labelledby="portal-title" className="w-full min-w-0 max-w-2xl my-auto bg-slate-900/85 border border-slate-700/40 backdrop-blur-md rounded-2xl p-4 sm:p-7 shadow-2xl animate-fade-in">
         <header className="text-center">
           <img src="/logo.png" alt="iThunder Logo" className="w-36 h-16 object-contain mx-auto" />
           <h1 id="portal-title" className="mt-2 text-xl sm:text-2xl font-extrabold tracking-tight text-white">iThunder AI OS – AI Workspace</h1>
           {org?.status === 'SUCCESS' && (
-            <p className="text-xs text-cyan-300 mt-1.5 flex items-center justify-center gap-1">
+            <p className="text-[13px] sm:text-xs text-cyan-300 mt-1.5 flex items-center justify-center gap-1">
               <Building2 size={12} className="shrink-0" />
               <span>Tổ chức: <b className="text-white">{org.org_name || org.org_id}</b> ({org.org_id})</span>
             </p>
@@ -118,10 +118,10 @@ export default function WebPortal() {
                   <span className="flex items-center gap-2 text-sm font-extrabold">
                     <Icon size={18} className="shrink-0" /> <span className="min-w-0 flex-1">{name}</span> <Download size={16} className="shrink-0" />
                   </span>
-                  <span className="text-xs font-bold">{badge}{id === platform ? ' · phù hợp với thiết bị này' : ''}</span>
-                  <span className={`text-xs ${primary ? 'text-blue-50' : 'text-slate-300'}`}>{device}</span>
-                  <span className={`text-xs ${primary ? 'text-blue-50' : 'text-slate-300'}`}>{text}</span>
-                  <span className={`text-xs ${primary ? 'text-blue-50' : 'text-slate-300'}`}>Trên trang GitHub, chọn tệp <b className="whitespace-nowrap">{file}</b></span>
+                  <span className="text-[13px] sm:text-xs font-bold">{badge}{id === platform ? ' · phù hợp với thiết bị này' : ''}</span>
+                  <span className={`text-[13px] sm:text-xs ${primary ? 'text-blue-50' : 'text-slate-300'}`}>{device}</span>
+                  <span className={`text-[13px] sm:text-xs ${primary ? 'text-blue-50' : 'text-slate-300'}`}>{text}</span>
+                  <span className={`text-[13px] sm:text-xs ${primary ? 'text-blue-50' : 'text-slate-300'}`}>Trên trang GitHub, chọn tệp <b className="whitespace-nowrap">{file}</b></span>
                 </a>
               );
             })}
@@ -131,7 +131,7 @@ export default function WebPortal() {
               {platform === 'ios' ? 'Chưa có ứng dụng cho iPhone, iPad' : 'Chưa có ứng dụng cho hệ điều hành của thiết bị này'}: hãy cài ứng dụng trên máy Windows 11 hoặc thiết bị Android của bạn.
             </p>
           )}
-          <p className="mt-3 text-xs text-slate-400 leading-relaxed">
+          <p className="mt-3 text-[13px] sm:text-xs text-slate-400 leading-relaxed">
             Bản dùng thử: Windows hoặc Android có thể hiện cảnh báo khi cài đặt. Chỉ tải từ trang GitHub chính thức trên và làm theo tệp
             HUONG_DAN_CAI_DAT.txt trong gói. Desktop App và Mobile App quét FaceID chỉ cần nhìn thẳng vào camera; thiết bị mới xác nhận
             một lần bằng mã gửi tới Email của bạn.
@@ -148,7 +148,7 @@ export default function WebPortal() {
               <a href={TL1_PDF_URL} target="_blank" rel="noopener noreferrer"
                 className="flex items-center gap-2.5 rounded-xl border border-slate-600/60 bg-slate-800/70 hover:bg-slate-700/80 p-3 text-slate-100">
                 <FileText size={18} className="shrink-0 text-cyan-400" />
-                <span className="min-w-0 flex-1"><b>Hướng dẫn sử dụng AI Workspace (TL1)</b><span className="block text-xs text-slate-300">Tệp PDF, bản mới nhất trên GitHub</span></span>
+                <span className="min-w-0 flex-1"><b>Hướng dẫn sử dụng AI Workspace (TL1)</b><span className="block text-[13px] sm:text-xs text-slate-300">Tệp PDF, bản mới nhất trên GitHub</span></span>
                 <Download size={16} className="shrink-0" />
               </a>
             </li>
@@ -179,7 +179,7 @@ export default function WebPortal() {
           </ul>
         </Section>
 
-        <footer className="mt-6 pt-4 border-t border-slate-700/50 text-xs text-slate-400 leading-relaxed">
+        <footer className="mt-6 pt-4 border-t border-slate-700/50 text-[13px] sm:text-xs text-slate-400 leading-relaxed">
           Góp ý, báo lỗi, đặt hàng phát triển:{' '}
           <a href={`mailto:${CONTACT_EMAIL}`} className={linkCls}><Mail size={12} /> {CONTACT_EMAIL}</a>.
           Không gửi PassCode hay địa chỉ AI Gateway nội bộ qua kênh công khai.
