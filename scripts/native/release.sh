@@ -56,7 +56,7 @@ if [ "$LINUX_ONLY" = 1 ]; then
   DEB_SRC="$(ls "$LINUX_DIR"/*"$VERSION"*.deb | head -1)"
   [ -f "$APPIMAGE_SRC" ] && [ -f "$DEB_SRC" ] || { echo "Không thấy AppImage, .deb bản $VERSION trong $LINUX_DIR"; exit 1; }
   # Gói build trên máy CI cũ (Ubuntu 22.04, glibc 2.35): bản build trong WSL mới hơn sẽ không chạy trên máy người dùng
-  NEED=$(dpkg-deb --fsys-tarfile "$DEB_SRC" | tar -xO --wildcards './usr/bin/*' | strings | grep -oP '^GLIBC_\K[0-9.]+' | sort -V | tail -1)
+  NEED=$(dpkg-deb --fsys-tarfile "$DEB_SRC" | tar -xO --wildcards '*usr/bin/*' | strings | grep -oP '^GLIBC_\K[0-9.]+' | sort -V | tail -1)
   echo "== Linux $VERSION + TL1 bản $TL1_VERSION (cần glibc ${NEED:-?})"
   [ -n "$NEED" ] && [ "$(printf '%s\n' "$NEED" 2.35 | sort -V | tail -1)" != 2.35 ] && { echo "Gói cần glibc $NEED > 2.35: hãy dùng bản build từ CI"; exit 1; }
   rm -rf "${OUT:?}"

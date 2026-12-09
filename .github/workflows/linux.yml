@@ -67,8 +67,10 @@ jobs:
           dpkg-deb -I out/*.deb | tee out/deb-info.txt
           dpkg-deb -c out/*.deb >> out/deb-info.txt
           # glibc cao nhất mà chương trình cần (phải <= 2.35 để chạy trên Ubuntu 22.04)
-          dpkg-deb --fsys-tarfile out/*.deb | tar -xO --wildcards './usr/bin/*' | strings | grep -oP '^GLIBC_\K[0-9.]+' \
+          dpkg-deb --fsys-tarfile out/*.deb | tar -xO --wildcards '*usr/bin/*' | strings | grep -oP '^GLIBC_\K[0-9.]+' \
             | sort -V | tail -1 | tee out/glibc.txt
+          G=$(cat out/glibc.txt); [ -n "$G" ] || { echo "Không đọc được glibc của chương trình"; exit 1; }
+          [ "$(printf '%s\n' "$G" 2.35 | sort -V | tail -1)" = 2.35 ] || { echo "Chương trình cần glibc $G > 2.35"; exit 1; }
           (cd out && sha256sum *.AppImage *.deb | tee SHA256SUMS.txt)
       - name: Máy chủ chẩn đoán
         run: |
@@ -85,8 +87,8 @@ jobs:
         continue-on-error: true
         run: |
           sudo apt-get install -y -qq ./src-tauri/target/release/bundle/deb/*.deb
-          BIN=$(dpkg-deb -c src-tauri/target/release/bundle/deb/*.deb | grep -oP '\./usr/bin/\K\S+' | head -1)
-          echo "Chương trình: $BIN"
+          BIN=$(dpkg-deb -c src-tauri/target/release/bundle/deb/*.deb | grep -oP ' \.?/?usr/bin/\K\S+' | head -1)
+          echo "Chương trình: $BIN"; [ -n "$BIN" ] || exit 1
           mkdir -p out/screenshots
           # Màn hình ảo + phiên dbus + GNOME Keyring (WebKitGTK cần dịch vụ khóa để lưu khóa thiết bị trong IndexedDB)
           xvfb-run -a -s "-screen 0 1366x860x24" dbus-run-session -- bash -c "
