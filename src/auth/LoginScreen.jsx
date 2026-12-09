@@ -81,18 +81,16 @@ export default function LoginScreen({ acceptJoinOffer, activeGateway, connectGat
               <label className="text-xs font-bold text-cyan-400 uppercase tracking-wider">NHẬP MÃ ĐĂNG NHẬP (PASSCODE)</label>
               <input 
                 type="password"
-                inputMode="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 autoComplete="one-time-code"
-                autoCapitalize="off"
-                autoCorrect="off"
-                spellCheck={false}
-                aria-label="Mã đăng nhập PassCode (6 ký tự, chữ hoặc số)"
+                aria-label="Mã đăng nhập PassCode (6 chữ số)"
                 size={6}
                 maxLength={6}
                 required
                 placeholder="••••••"
                 value={passcode}
-                onChange={e => setPasscode(e.target.value.replace(/[^0-9a-zA-Z]/g, ''))}
+                onChange={e => setPasscode(e.target.value.replace(/\D/g, ''))}
                 /* TĂNG SIZE TEXT, ĐỔI CHỮ SANG MÀU XANH BLUE ĐẬM SẮC NÉT TRÊN NỀN TRẮNG */
                 className="w-full bg-[#f0f5ff] text-blue-900 font-black rounded-xl px-4 py-3.5 text-center tracking-[1.5em] text-xl focus:outline-none shadow-inner border-2 border-blue-400/50 focus:border-cyan-400 transition-all"
               />
