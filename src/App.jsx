@@ -61,6 +61,13 @@ export default function App() {
   // Điện thoại (< 768px): hai thanh bên mặc định đóng và mở dạng lớp phủ, nhường toàn bộ chiều ngang cho khung Chat
   const [isLeftSidebarOpen, setIsLeftSidebarOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches);
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+  // Cửa sổ thu về khổ điện thoại (iPad chia đôi màn hình / Stage Manager, xoay máy): đóng hai thanh bên để không phủ lên khung Chat
+  useEffect(() => {
+    const phone = window.matchMedia('(max-width: 767px)');
+    const onChange = (e) => { if (e.matches) { setIsLeftSidebarOpen(false); setIsRightSidebarOpen(false); } };
+    phone.addEventListener('change', onChange);
+    return () => phone.removeEventListener('change', onChange);
+  }, []);
 
   // --- BỔ SUNG KHỐI STATE THEME VÀO ĐÂY ---
   const [theme, setTheme] = useState(localStorage.getItem('tara_theme') || 'dark');
