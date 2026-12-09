@@ -48,35 +48,35 @@ function VariantEditor({ exam, onExam, setNotice }) {
 
   return (
     <div className="flex flex-col gap-2 border border-line rounded-lg p-3">
-      <h4 className="text-xs font-bold text-fg-strong flex items-center gap-1.5"><FileKey size={13} />Mã đề ({(exam.variants || []).length})</h4>
-      {(exam.variants || []).length === 0 && <p className="text-[11px] text-fg-muted">Chưa có mã đề. Cần ít nhất một mã đề để Xếp lịch thi.</p>}
+      <h4 className="text-[14px] sm:text-xs font-bold text-fg-strong flex items-center gap-1.5"><FileKey size={13} />Mã đề ({(exam.variants || []).length})</h4>
+      {(exam.variants || []).length === 0 && <p className="text-[13px] sm:text-[11px] text-fg-muted">Chưa có mã đề. Cần ít nhất một mã đề để Xếp lịch thi.</p>}
       {(exam.variants || []).map(v => (
-        <div key={v.code} className="flex flex-wrap items-center gap-2 text-xs border-t border-line pt-1.5">
+        <div key={v.code} className="flex flex-wrap items-center gap-2 text-[14px] sm:text-xs border-t border-line pt-1.5">
           <b className="font-mono">{v.code}</b>
           {(v.paper || []).map(f => (
-            <span key={f.name} className="flex items-center gap-1 text-fg-muted"><Paperclip size={11} />{f.name} <span className="text-fg-subtle">{fileSize(f.size)}</span></span>
+            <span key={f.name} className="flex items-center gap-1 max-sm:min-w-0 max-sm:break-all text-fg-muted"><Paperclip size={11} className="shrink-0" />{f.name} <span className="text-fg-subtle">{fileSize(f.size)}</span></span>
           ))}
           {quiz && <span className="text-fg-muted">{v.questions} câu · tổng {fmtScore(v.total)} điểm</span>}
           <span className="flex-1" />
-          <button type="button" onClick={() => edit(v)} className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline">Thay</button>
-          <button type="button" onClick={() => remove(v.code)} aria-label={`Xóa mã đề ${v.code}`} className="text-red-600 dark:text-red-400"><Trash2 size={12} /></button>
+          <button type="button" onClick={() => edit(v)} className="px-2 py-2 -my-1 sm:p-0 sm:my-0 text-[13px] sm:text-[11px] text-blue-600 dark:text-blue-400 hover:underline">Thay</button>
+          <button type="button" onClick={() => remove(v.code)} aria-label={`Xóa mã đề ${v.code}`} className="p-2 -m-1 sm:p-0 sm:m-0 text-red-600 dark:text-red-400"><Trash2 size={18} className="sm:w-3 sm:h-3" /></button>
         </div>
       ))}
       <div className="grid gap-2 sm:grid-cols-[8rem_1fr] items-start border-t border-line pt-2">
         <Field label="Mã đề"><input value={code} onChange={e => setCode(e.target.value)} maxLength={20} placeholder="101" className={inputCls} /></Field>
         <Field label={`Tệp đề${(exam.variants || []).some(v => v.code === code.trim()) ? ' (chọn tệp mới để thay toàn bộ)' : ''}`}>
-          <input key={`f${inputKey}`} type="file" multiple onChange={e => setFiles([...e.target.files])} className="text-xs text-fg-muted" aria-label="Tệp đề" />
+          <input key={`f${inputKey}`} type="file" multiple onChange={e => setFiles([...e.target.files])} className="text-[14px] sm:text-xs text-fg-muted" aria-label="Tệp đề" />
         </Field>
       </div>
       {quiz && (
         <FieldGroup label="Đáp án (chỉ GV thấy)" hint="Mỗi dòng một câu, dạng AI-LMS: 'Q.1: A 0.5' hoặc nhiều phương án 'Q.2: A 0.25, C 0.25' (thiếu điểm = 1). Hoặc chọn tệp .asw / .txt.">
           <div className="flex flex-col gap-1.5">
             <textarea value={keyText} onChange={e => setKeyText(e.target.value)} rows={4} className={`${inputCls} font-mono`} placeholder={'Q.1: A 0.5\nQ.2: B 0.5'} />
-            <input key={`k${inputKey}`} type="file" accept=".asw,.txt" onChange={e => setKeyFile(e.target.files[0] || null)} className="text-xs text-fg-muted" aria-label="Tệp đáp án" />
+            <input key={`k${inputKey}`} type="file" accept=".asw,.txt" onChange={e => setKeyFile(e.target.files[0] || null)} className="text-[14px] sm:text-xs text-fg-muted" aria-label="Tệp đáp án" />
           </div>
         </FieldGroup>
       )}
-      <div className="flex justify-end"><Button icon={Plus} busy={busy} onClick={save}>Lưu mã đề</Button></div>
+      <div className="flex justify-end"><Button icon={Plus} busy={busy} onClick={save} className="max-sm:flex-1">Lưu mã đề</Button></div>
     </div>
   );
 }
@@ -121,7 +121,7 @@ export default function ExamForm({ exam: initial, classCode, siblings = [], onCl
       <Field label="Tên ca thi">
         <input value={form.title} onChange={set('title')} maxLength={200} className={inputCls} placeholder="Thi cuối kỳ – Python cho KHDL" />
       </Field>
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Field label="Hình thức">
           <select value={form.kind} onChange={set('kind')} disabled={started || (exam?.variants || []).length > 0} className={controlCls}>
             {Object.entries(EXAM_KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -150,8 +150,8 @@ export default function ExamForm({ exam: initial, classCode, siblings = [], onCl
         </Field>
       </div>
       <div className="flex flex-wrap items-end gap-4">
-        <label className="flex items-center gap-1.5 text-xs text-fg-muted pb-2">
-          <input type="checkbox" checked={form.require_checkin} onChange={set('require_checkin')} />Bắt buộc giám thị điểm danh trước khi làm bài
+        <label className="flex items-center gap-2 sm:gap-1.5 min-h-11 sm:min-h-0 text-[14px] sm:text-xs text-fg-muted sm:pb-2">
+          <input type="checkbox" className="w-5 h-5 shrink-0 sm:w-auto sm:h-auto" checked={form.require_checkin} onChange={set('require_checkin')} />Bắt buộc giám thị điểm danh trước khi làm bài
         </label>
         {form.kind === 'quiz' && (
           <Field label="Phương án trắc nghiệm"><input value={form.quiz_options} onChange={set('quiz_options')} maxLength={10} className={`${inputCls} w-28 font-mono`} /></Field>
@@ -166,8 +166,8 @@ export default function ExamForm({ exam: initial, classCode, siblings = [], onCl
             <textarea value={form.rubric} onChange={set('rubric')} rows={4} className={inputCls} />
           </Field>
           <div className="grid gap-3 sm:grid-cols-2 items-end">
-            <label className="flex items-center gap-1.5 text-xs text-fg-muted pb-2">
-              <input type="checkbox" checked={form.ai_enabled} onChange={set('ai_enabled')} />Cho phép chấm AI (gợi ý điểm, GV duyệt)
+            <label className="flex items-center gap-2 sm:gap-1.5 min-h-11 sm:min-h-0 text-[14px] sm:text-xs text-fg-muted sm:pb-2">
+              <input type="checkbox" className="w-5 h-5 shrink-0 sm:w-auto sm:h-auto" checked={form.ai_enabled} onChange={set('ai_enabled')} />Cho phép chấm AI (gợi ý điểm, GV duyệt)
             </label>
             <Field label="Mô hình chấm AI (trống: mặc định)">
               <select value={form.ai_model} onChange={set('ai_model')} disabled={!form.ai_enabled} className={controlCls}>
@@ -182,15 +182,15 @@ export default function ExamForm({ exam: initial, classCode, siblings = [], onCl
         <FieldGroup label="Lớp dự thi" hint="Một ca thi chung cho các Lớp HP đã chọn của cùng môn.">
           <div className="flex flex-wrap gap-2">
             {siblings.map(code => (
-              <label key={code} className="flex items-center gap-1.5 text-xs font-mono text-fg">
-                <input type="checkbox" checked={targets.includes(code)} disabled={code === classCode && targets.length === 1}
+              <label key={code} className="flex items-center gap-2 sm:gap-1.5 min-h-11 sm:min-h-0 text-[14px] sm:text-xs font-mono text-fg">
+                <input type="checkbox" className="w-5 h-5 sm:w-auto sm:h-auto" checked={targets.includes(code)} disabled={code === classCode && targets.length === 1}
                   onChange={e => setTargets(t => (e.target.checked ? [...t, code] : t.filter(x => x !== code)))} />{code}
               </label>
             ))}
           </div>
         </FieldGroup>
       )}
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
         <Button onClick={onClose}>Đóng</Button>
         <Button variant="primary" icon={Save} busy={busy} onClick={save}>{exam ? 'Lưu' : 'Tạo ca thi nháp'}</Button>
       </div>

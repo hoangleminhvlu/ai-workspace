@@ -7,7 +7,10 @@ import { Button, Field, FieldGroup, Modal, Notice, controlCls, inputCls } from '
 import { COUNCIL_ROLE_LABEL, fromLocalInput, splitOwnerIds, toLocalInput } from './utils';
 
 const rowCls = 'flex flex-wrap items-center gap-2';
-const small = `${inputCls} py-1`;
+// Điện thoại: dòng nhiều ô xuống nhiều hàng, có đường kẻ ngăn giữa các dòng
+const wideRowCls = `${rowCls} max-sm:border-b max-sm:border-line max-sm:pb-2.5`;
+const delCls = 'p-2 -m-1 sm:p-0 sm:m-0 text-red-600 dark:text-red-400';
+const small = `${inputCls} py-1 max-sm:py-2.5`;
 
 function useSave(onDone) {
   const [busy, setBusy] = useState(false);
@@ -64,7 +67,7 @@ export function SettingsModal({ term, settings, onClose, onSaved }) {
             <div key={i} className={rowCls}>
               <input value={s.code} onChange={e => setRow('specs', i, 'code', e.target.value)} placeholder="CNPM" className={`${small} w-24 font-mono`} aria-label="Mã chuyên ngành" />
               <input value={s.name} onChange={e => setRow('specs', i, 'name', e.target.value)} placeholder="Công nghệ Phần mềm" className={`${small} flex-1`} aria-label="Tên chuyên ngành" />
-              <button type="button" onClick={() => delRow('specs', i)} aria-label="Xóa chuyên ngành" className="text-red-600 dark:text-red-400"><Trash2 size={12} /></button>
+              <button type="button" onClick={() => delRow('specs', i)} aria-label="Xóa chuyên ngành" className={delCls}><Trash2 size={18} className="sm:w-3 sm:h-3" /></button>
             </div>
           ))}
           <Button icon={Plus} onClick={() => addRow('specs', { code: '', name: '' })} className="self-start">Thêm chuyên ngành</Button>
@@ -77,7 +80,7 @@ export function SettingsModal({ term, settings, onClose, onSaved }) {
               <input value={c.key} onChange={e => setRow('criteria', i, 'key', e.target.value)} className={`${small} w-24 font-mono`} aria-label="Mã tiêu chí" />
               <input value={c.label} onChange={e => setRow('criteria', i, 'label', e.target.value)} className={`${small} flex-1`} aria-label="Tên tiêu chí" />
               <input type="number" min="1" value={c.weight} onChange={e => setRow('criteria', i, 'weight', e.target.value)} className={`${small} w-20`} aria-label="Trọng số" />
-              <button type="button" onClick={() => delRow('criteria', i)} aria-label="Xóa tiêu chí" className="text-red-600 dark:text-red-400"><Trash2 size={12} /></button>
+              <button type="button" onClick={() => delRow('criteria', i)} aria-label="Xóa tiêu chí" className={delCls}><Trash2 size={18} className="sm:w-3 sm:h-3" /></button>
             </div>
           ))}
           <Button icon={Plus} onClick={() => addRow('criteria', { key: '', label: '', weight: 10 })} className="self-start">Thêm tiêu chí</Button>
@@ -92,19 +95,19 @@ export function SettingsModal({ term, settings, onClose, onSaved }) {
       <FieldGroup label="Khung giờ Bảo vệ giữa kỳ (SV tự đăng ký)">
         <div className="flex flex-col gap-1.5">
           {f.slots.map((s, i) => (
-            <div key={i} className={rowCls}>
+            <div key={i} className={wideRowCls}>
               <input value={s.id} onChange={e => setRow('slots', i, 'id', e.target.value)} placeholder="001" className={`${small} w-16 font-mono`} aria-label="Mã khung giờ" />
-              <input type="datetime-local" value={s.start_at} onChange={e => setRow('slots', i, 'start_at', e.target.value)} className={`${small} w-48`} aria-label="Bắt đầu" />
-              <input type="datetime-local" value={s.end_at} onChange={e => setRow('slots', i, 'end_at', e.target.value)} className={`${small} w-48`} aria-label="Kết thúc" />
-              <input value={s.room} onChange={e => setRow('slots', i, 'room', e.target.value)} placeholder="Phòng" className={`${small} w-28`} aria-label="Phòng" />
+              <input type="datetime-local" value={s.start_at} onChange={e => setRow('slots', i, 'start_at', e.target.value)} className={`${small} w-48 max-sm:w-full`} aria-label="Bắt đầu" />
+              <input type="datetime-local" value={s.end_at} onChange={e => setRow('slots', i, 'end_at', e.target.value)} className={`${small} w-48 max-sm:w-full`} aria-label="Kết thúc" />
+              <input value={s.room} onChange={e => setRow('slots', i, 'room', e.target.value)} placeholder="Phòng" className={`${small} w-28 max-sm:w-auto max-sm:flex-1 max-sm:min-w-0`} aria-label="Phòng" />
               <input type="number" min="0" value={s.capacity} onChange={e => setRow('slots', i, 'capacity', e.target.value)} placeholder="Số chỗ" className={`${small} w-20`} aria-label="Số chỗ" />
-              <button type="button" onClick={() => delRow('slots', i)} aria-label="Xóa khung giờ" className="text-red-600 dark:text-red-400"><Trash2 size={12} /></button>
+              <button type="button" onClick={() => delRow('slots', i)} aria-label="Xóa khung giờ" className={delCls}><Trash2 size={18} className="sm:w-3 sm:h-3" /></button>
             </div>
           ))}
           <Button icon={Plus} onClick={() => addRow('slots', { id: String(f.slots.length + 1).padStart(3, '0'), start_at: '', end_at: '', room: '', capacity: '' })} className="self-start">Thêm khung giờ</Button>
         </div>
       </FieldGroup>
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
         <Button onClick={onClose}>Đóng</Button>
         <Button variant="primary" icon={Save} busy={busy} onClick={save}>Lưu cấu hình</Button>
       </div>
@@ -147,20 +150,20 @@ export function CouncilModal({ term, council, specs, names, onClose, onSaved }) 
       <FieldGroup label="Thành viên (mã cán bộ)" hint="Một Chủ tịch; thành viên chấm điểm hồ sơ được xếp vào Hội đồng.">
         <div className="flex flex-col gap-1.5">
           {f.members.map((m, i) => (
-            <div key={i} className={rowCls}>
-              <select value={m.role} onChange={e => setM(i, 'role', e.target.value)} className={`${controlCls} py-1 w-32`} aria-label="Vai trò">
+            <div key={i} className={wideRowCls}>
+              <select value={m.role} onChange={e => setM(i, 'role', e.target.value)} className={`${controlCls} py-1 max-sm:py-2.5 w-32 max-sm:w-auto max-sm:flex-1 max-sm:min-w-0`} aria-label="Vai trò">
                 {Object.entries(COUNCIL_ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
               <input value={m.title} onChange={e => setM(i, 'title', e.target.value)} placeholder="TS" className={`${small} w-20`} aria-label="Học vị" />
-              <input value={m.owner_id} onChange={e => setM(i, 'owner_id', e.target.value)} placeholder="Mã cán bộ" className={`${small} w-36 font-mono`} aria-label="Mã cán bộ" />
-              <span className="text-[11px] text-fg-muted flex-1 truncate">{names?.[m.owner_id] || ''}</span>
-              <button type="button" onClick={() => setF(x => ({ ...x, members: x.members.filter((_, j) => j !== i) }))} aria-label="Xóa thành viên" className="text-red-600 dark:text-red-400"><Trash2 size={12} /></button>
+              <input value={m.owner_id} onChange={e => setM(i, 'owner_id', e.target.value)} placeholder="Mã cán bộ" className={`${small} w-36 max-sm:w-auto max-sm:flex-1 max-sm:min-w-0 font-mono`} aria-label="Mã cán bộ" />
+              <span className="text-[13px] sm:text-[11px] text-fg-muted flex-1 truncate max-sm:order-last max-sm:basis-full max-sm:empty:hidden">{names?.[m.owner_id] || ''}</span>
+              <button type="button" onClick={() => setF(x => ({ ...x, members: x.members.filter((_, j) => j !== i) }))} aria-label="Xóa thành viên" className={delCls}><Trash2 size={18} className="sm:w-3 sm:h-3" /></button>
             </div>
           ))}
           <Button icon={Plus} onClick={() => setF(x => ({ ...x, members: [...x.members, { owner_id: '', role: 'member', title: '' }] }))} className="self-start">Thêm thành viên</Button>
         </div>
       </FieldGroup>
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
         <Button onClick={onClose}>Đóng</Button>
         <Button variant="primary" icon={Save} busy={busy} onClick={save}>{council ? 'Lưu' : 'Tạo Hội đồng'}</Button>
       </div>
@@ -222,7 +225,7 @@ export function ThesisModal({ term, thesis, candidates, settings, councils, name
           </select>
         </Field>
       </div>
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
         <Button onClick={onClose}>Hủy</Button>
         <Button variant="primary" icon={Save} busy={busy} onClick={save} disabled={creating && !f.owner_id}>{creating ? 'Tạo hồ sơ' : 'Lưu'}</Button>
       </div>

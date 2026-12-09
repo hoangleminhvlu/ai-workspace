@@ -9,8 +9,8 @@ export const LOCATION = {
                title: 'Mô hình chạy trên dịch vụ AI qua Internet' },
 };
 
-// Nội dung Markdown cỡ 13px, khoảng cách gọn (prose-sm mặc định để lề lớn giữa đoạn, danh sách, đường kẻ)
-export const PROSE = 'prose prose-sm max-w-none break-words text-[13px] leading-relaxed prose-p:my-1.5 prose-ul:my-1.5 prose-ol:my-1.5 '
+// Nội dung Markdown cỡ 15px trên điện thoại, 13px trên màn hình rộng; khoảng cách gọn (prose-sm mặc định để lề lớn giữa đoạn, danh sách, đường kẻ)
+export const PROSE = 'prose prose-sm max-w-none break-words text-[15px] sm:text-[13px] leading-relaxed prose-p:my-1.5 prose-ul:my-1.5 prose-ol:my-1.5 '
   + 'prose-li:my-0.5 prose-hr:my-3 prose-headings:mt-3 prose-headings:mb-1.5 prose-pre:my-2 prose-blockquote:my-2 prose-table:my-2 '
   + 'prose-code:before:content-none prose-code:after:content-none '
   + '[&>*:first-child]:mt-0 [&>*:last-child]:mb-0';

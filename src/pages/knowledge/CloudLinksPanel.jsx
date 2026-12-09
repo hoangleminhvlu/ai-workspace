@@ -30,7 +30,7 @@ function StatusChip({ link }) {
           ? ['Đã đồng bộ', 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/40', CheckCircle2]
           : ['Chưa đồng bộ', 'text-fg-muted bg-elevated border-line', Cloud];
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold shrink-0 ${cls}`}>
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] sm:text-[10px] font-semibold shrink-0 ${cls}`}>
       <Icon size={11} className={spin ? 'animate-spin' : ''} /> {label}
     </span>
   );
@@ -51,7 +51,7 @@ function ProviderField({ field, value, onChange, savedSecret }) {
   } else if (field.kind === 'secret_text') {
     control = (
       <textarea rows={3} value={value || ''} onChange={e => onChange(e.target.value)} placeholder={placeholder}
-        autoComplete="off" spellCheck={false} className={`${inputCls} font-mono text-[11px] resize-y ${show ? '' : '[-webkit-text-security:disc]'}`} />
+        autoComplete="off" spellCheck={false} className={`${inputCls} font-mono resize-y ${show ? '' : '[-webkit-text-security:disc]'}`} />
     );
   } else {
     control = (
@@ -62,7 +62,7 @@ function ProviderField({ field, value, onChange, savedSecret }) {
   }
   return (
     <Field label={<span className="flex items-center gap-1">{field.label}{field.required && !(secret && savedSecret) && <span className="text-red-500">*</span>}
-      {secret && <button type="button" onClick={() => setShow(s => !s)} className="ml-auto text-fg-subtle hover:text-fg" aria-label={show ? 'Ẩn' : 'Hiện'}>{show ? <EyeOff size={12} /> : <Eye size={12} />}</button>}</span>}
+      {secret && <button type="button" onClick={() => setShow(s => !s)} className="ml-auto p-2 -m-2 sm:p-0 sm:m-0 text-fg-subtle hover:text-fg" aria-label={show ? 'Ẩn' : 'Hiện'}>{show ? <EyeOff size={16} className="sm:w-3 sm:h-3" /> : <Eye size={16} className="sm:w-3 sm:h-3" />}</button>}</span>}
       hint={field.help}>
       {control}
     </Field>
@@ -74,12 +74,12 @@ function AuthorizeHint({ provider }) {
   const command = `rclone authorize "${kind}"`;
   const [copied, setCopied] = useState(false);
   return (
-    <div className="rounded-xl border border-line bg-elevated px-3 py-2 text-[11px] text-fg-muted flex flex-col gap-1.5">
+    <div className="rounded-xl border border-line bg-elevated px-3 py-2 text-[13px] sm:text-[11px] text-fg-muted flex flex-col gap-1.5">
       <span>Lấy mã ủy quyền: trên máy tính cá nhân có trình duyệt, cài <a className="text-blue-600 dark:text-blue-400 underline" href="https://rclone.org/downloads/" target="_blank" rel="noreferrer">rclone</a>, chạy lệnh sau, đăng nhập tài khoản {provider.label.split(' ')[0]} và cấp quyền, rồi dán chuỗi JSON lệnh in ra vào ô Mã ủy quyền.</span>
-      <span className="flex items-center gap-2">
-        <code className="font-mono text-fg bg-panel border border-line rounded px-2 py-1">{command}</code>
+      <span className="flex flex-wrap items-center gap-2">
+        <code className="font-mono text-fg bg-panel border border-line rounded px-2 py-1 max-w-full overflow-x-auto whitespace-nowrap">{command}</code>
         <button type="button" onClick={() => { navigator.clipboard?.writeText(command); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-          className="text-fg-subtle hover:text-fg flex items-center gap-1"><Copy size={12} /> {copied ? 'Đã chép' : 'Chép'}</button>
+          className="p-2 -m-1 sm:p-0 sm:m-0 text-fg-subtle hover:text-fg flex items-center gap-1"><Copy size={14} className="sm:w-3 sm:h-3" /> {copied ? 'Đã chép' : 'Chép'}</button>
       </span>
     </div>
   );
@@ -101,17 +101,17 @@ function RemoteBrowser({ request, value, onPick }) {
       </Button>
       {state.error && <Notice notice={{ type: 'error', text: state.error }} />}
       {state.path !== null && !state.error && (
-        <div className="border border-line rounded-xl bg-elevated max-h-56 overflow-y-auto text-xs">
-          <div className="sticky top-0 bg-elevated border-b border-line px-3 py-1.5 flex items-center gap-2">
-            <span className="font-mono text-fg truncate flex-1">/{state.path}</span>
-            {state.path && <button type="button" onClick={() => open(parent)} className="text-fg-subtle hover:text-fg flex items-center gap-1"><ArrowUp size={12} /> Lên</button>}
-            <button type="button" onClick={() => onPick(state.path)} className="text-blue-600 dark:text-blue-400 font-semibold">Chọn thư mục này</button>
+        <div className="border border-line rounded-xl bg-elevated max-h-72 sm:max-h-56 overflow-y-auto text-[14px] sm:text-xs">
+          <div className="sticky top-0 bg-elevated border-b border-line px-3 py-1 sm:py-1.5 flex items-center gap-2 sm:gap-2">
+            <span className="font-mono text-fg truncate flex-1 min-w-0">/{state.path}</span>
+            {state.path && <button type="button" onClick={() => open(parent)} className="shrink-0 py-2 sm:py-0 text-fg-subtle hover:text-fg flex items-center gap-1"><ArrowUp size={14} className="sm:w-3 sm:h-3" /> Lên</button>}
+            <button type="button" onClick={() => onPick(state.path)} className="shrink-0 py-2 sm:py-0 text-blue-600 dark:text-blue-400 font-semibold">Chọn thư mục này</button>
           </div>
           {state.entries.length === 0 && <div className="px-3 py-2 text-fg-subtle italic">Thư mục trống.</div>}
           {state.entries.map(e => (
             <button type="button" key={e.name} disabled={!e.is_dir} onClick={() => open(state.path ? `${state.path}/${e.name}` : e.name)}
-              className="w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-hover disabled:hover:bg-transparent disabled:cursor-default">
-              {e.is_dir ? <Folder size={12} className="text-amber-500 shrink-0" /> : <FileText size={12} className="text-fg-subtle shrink-0" />}
+              className="w-full text-left px-3 py-2.5 sm:py-1.5 flex items-center gap-2 hover:bg-hover disabled:hover:bg-transparent disabled:cursor-default">
+              {e.is_dir ? <Folder size={14} className="text-amber-500 shrink-0 sm:w-3 sm:h-3" /> : <FileText size={14} className="text-fg-subtle shrink-0 sm:w-3 sm:h-3" />}
               <span className={`truncate ${e.is_dir ? 'text-fg' : 'text-fg-muted'}`}>{e.name}</span>
             </button>
           ))}
@@ -168,7 +168,7 @@ function LinkDialog({ storage, meta, link, onClose, onSaved }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {meta.providers.map(p => (
               <button type="button" key={p.id} onClick={() => pickProvider(p.id)}
-                className={`text-left px-3 py-2 rounded-xl border text-xs transition-all ${providerId === p.id ? 'border-blue-500 bg-blue-600/10 text-fg-strong' : 'border-line bg-elevated text-fg hover:bg-hover'}`}>
+                className={`text-left px-3 py-3 sm:py-2 rounded-xl border text-[14px] sm:text-xs transition-all ${providerId === p.id ? 'border-blue-500 bg-blue-600/10 text-fg-strong' : 'border-line bg-elevated text-fg hover:bg-hover'}`}>
                 {p.label}
               </button>
             ))}
@@ -207,11 +207,11 @@ function LinkDialog({ storage, meta, link, onClose, onSaved }) {
               </select>
             </Field>
           </div>
-          <label className="flex items-center gap-2 text-xs text-fg">
-            <input type="checkbox" checked={autoIndex} onChange={e => setAutoIndex(e.target.checked)} />
+          <label className="flex items-center gap-2 py-1 sm:py-0 text-[14px] sm:text-xs text-fg">
+            <input type="checkbox" className="w-5 h-5 sm:w-auto sm:h-auto shrink-0" checked={autoIndex} onChange={e => setAutoIndex(e.target.checked)} />
             Nạp tệp mới / đã sửa vào Kho Tri thức sau mỗi lần đồng bộ
           </label>
-          <ul className="list-disc pl-5 text-[11px] text-fg-muted leading-relaxed">
+          <ul className="list-disc pl-5 text-[13px] sm:text-[11px] text-fg-muted leading-relaxed">
             <li>Đồng bộ một chiều từ đám mây về Kho; AI Platform không bao giờ sửa, xóa dữ liệu trên đám mây.</li>
             <li>Chỉ kéo tệp PDF, DOCX, TXT, MD, tối đa {meta.max_file_mb} MB mỗi tệp, {meta.max_total_mb} MB mỗi lần đồng bộ.</li>
             <li>Thông tin đăng nhập được mã hóa, không hiển thị lại. Nên dùng tài khoản / khóa chỉ có quyền đọc.</li>
@@ -219,7 +219,7 @@ function LinkDialog({ storage, meta, link, onClose, onSaved }) {
         </>
       )}
       <Notice notice={notice} />
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={onClose}>Hủy</Button>
         <Button variant="primary" icon={busy ? Loader2 : CloudDownload} busy={busy} disabled={!provider || !name.trim()} onClick={save}>
           {editing ? 'Lưu thay đổi' : 'Kiểm tra và lưu kết nối'}
@@ -253,30 +253,30 @@ function LinkRow({ link, meta, onEdit, onChanged, onDeleted, onNotice }) {
     <div className="border border-line rounded-xl bg-elevated/40 px-3 py-2.5 flex flex-col gap-1.5">
       <div className="flex items-center gap-2 flex-wrap">
         <Cloud size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
-        <span className="text-xs font-bold text-fg-strong truncate">{link.name}</span>
+        <span className="text-[14px] sm:text-xs font-bold text-fg-strong truncate min-w-0">{link.name}</span>
         <StatusChip link={link} />
-        <span className="ml-auto flex items-center gap-1.5">
+        <span className="w-full sm:w-auto sm:ml-auto flex items-center gap-1.5">
           <Button icon={running || busy === 'sync' ? Loader2 : RefreshCw} busy={busy === 'sync'} disabled={running || !link.enabled} onClick={sync}
-            title="Kéo tệp mới / đã sửa từ đám mây về Kho ngay">Đồng bộ ngay</Button>
+            title="Kéo tệp mới / đã sửa từ đám mây về Kho ngay" className="max-sm:flex-1">Đồng bộ ngay</Button>
           <Button icon={Pencil} onClick={() => onEdit(link)} disabled={running} aria-label="Sửa kết nối" />
           <Button icon={link.enabled ? Pause : Play} busy={busy === 'toggle'} onClick={toggle} disabled={running}
             title={link.enabled ? 'Tạm dừng đồng bộ theo lịch' : 'Bật lại'} aria-label={link.enabled ? 'Tạm dừng' : 'Bật lại'} />
           <Button variant="ghostDanger" icon={Trash2} busy={busy === 'delete'} onClick={remove} disabled={running} aria-label="Xóa kết nối" />
         </span>
       </div>
-      <div className="text-[11px] text-fg-muted flex flex-wrap gap-x-3 gap-y-0.5">
-        <span>{providerLabel}: <code className="font-mono">/{link.remote_path}</code> → <code className="font-mono">{link.folder}</code></span>
+      <div className="text-[13px] sm:text-[11px] text-fg-muted flex flex-wrap gap-x-3 gap-y-0.5 min-w-0">
+        <span className="break-all">{providerLabel}: <code className="font-mono">/{link.remote_path}</code> → <code className="font-mono">{link.folder}</code></span>
         <span>{link.mode === 'mirror' ? 'Gương' : 'Chỉ thêm, cập nhật'} · {SCHEDULE_LABELS[link.schedule_minutes] || `${link.schedule_minutes} phút`}{link.auto_index ? ' · tự nạp Kho Tri thức' : ''}</span>
       </div>
-      {running && <div className="text-[11px] text-blue-600 dark:text-blue-400">Đang kéo dữ liệu từ đám mây về Kho{link.auto_index ? ', sau đó nạp vào Kho Tri thức' : ''}...</div>}
+      {running && <div className="text-[13px] sm:text-[11px] text-blue-600 dark:text-blue-400">Đang kéo dữ liệu từ đám mây về Kho{link.auto_index ? ', sau đó nạp vào Kho Tri thức' : ''}...</div>}
       {!running && (link.last_run_at || link.last_message) && (
-        <div className={`text-[11px] ${link.last_status === 'error' ? 'text-red-600 dark:text-red-400' : 'text-fg-subtle'}`}>
+        <div className={`text-[13px] sm:text-[11px] break-words ${link.last_status === 'error' ? 'text-red-600 dark:text-red-400' : 'text-fg-subtle'}`}>
           {link.last_run_at && <span className="font-mono mr-1.5">{formatTime(link.last_run_at)}</span>}
           {link.last_message}
           {stats.changed_files?.length > 0 && <span className="text-fg-subtle"> ({stats.changed_files.slice(0, 5).join(', ')}{stats.changed_files.length > 5 ? '...' : ''})</span>}
         </div>
       )}
-      {!link.secrets_ok && <div className="text-[11px] text-amber-600 dark:text-amber-400">Không giải mã được thông tin đăng nhập đã lưu: hãy Sửa và nhập lại.</div>}
+      {!link.secrets_ok && <div className="text-[13px] sm:text-[11px] text-amber-600 dark:text-amber-400">Không giải mã được thông tin đăng nhập đã lưu: hãy Sửa và nhập lại.</div>}
     </div>
   );
 }
@@ -326,15 +326,15 @@ export default function CloudLinksPanel({ storage, storeName, onSynced }) {
         <Button variant="primary" icon={Plus} disabled={atLimit} onClick={() => setDialog({})}
           title={atLimit ? `Mỗi Kho có tối đa ${meta.max_per_store} kết nối` : ''}>Thêm kết nối</Button>
       )}>
-      <p className="text-[11px] text-fg-muted leading-relaxed">
+      <p className="text-[13px] sm:text-[11px] text-fg-muted leading-relaxed">
         Kéo tài liệu từ OneDrive, Google Drive, Dropbox, S3 (Amazon, IDrive e2, MinIO...), máy chủ SFTP của đám mây riêng (iThunder Clouds)
         hoặc WebDAV (Nextcloud...) về Kho Dữ liệu <b>{storeName}</b> và nạp vào Kho Tri thức. Chỉ người có quyền quản trị Kho thấy và sửa được các kết nối này.
       </p>
       {meta && !meta.available && <Notice notice={{ type: 'info', text: meta.detail || 'Dịch vụ kết nối đám mây chưa sẵn sàng.' }} />}
       {error && <Notice notice={{ type: 'error', text: error }} />}
       <Notice notice={notice} onClose={() => setNotice(null)} />
-      {!meta && <div className="text-xs text-fg-subtle flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Đang tải...</div>}
-      {meta?.available && links.length === 0 && !error && <div className="text-xs text-fg-subtle italic">Kho chưa có kết nối đám mây nào.</div>}
+      {!meta && <div className="text-[14px] sm:text-xs text-fg-subtle flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Đang tải...</div>}
+      {meta?.available && links.length === 0 && !error && <div className="text-[14px] sm:text-xs text-fg-subtle italic">Kho chưa có kết nối đám mây nào.</div>}
       {links.map(link => (
         <LinkRow key={link.id} link={link} meta={meta || { providers: [] }} onEdit={l => setDialog({ link: l })} onChanged={replace}
           onDeleted={id => setLinks(ls => ls.filter(l => l.id !== id))} onNotice={setNotice} />

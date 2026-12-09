@@ -49,9 +49,9 @@ export default function RosterModal({ classCode, title, canManage = false, onClo
   return (
     <Modal title={title || classCode} onClose={onClose} width="max-w-3xl">
       <Notice notice={notice} onClose={() => setNotice(null)} />
-      {!data ? <p className="text-xs text-fg-muted">Đang tải…</p> : (
+      {!data ? <p className="text-[14px] sm:text-xs text-fg-muted">Đang tải…</p> : (
         <>
-          <div className="grid gap-2 sm:grid-cols-2 text-xs">
+          <div className="grid gap-3 sm:gap-2 sm:grid-cols-2 text-[14px] sm:text-xs">
             <div>
               <h4 className="font-semibold text-fg-strong mb-1">Giảng viên</h4>
               {data.staff.length === 0 && <p className="text-fg-muted">Chưa phân công.</p>}
@@ -71,14 +71,47 @@ export default function RosterModal({ classCode, title, canManage = false, onClo
               </div>
             </Field>
           )}
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold text-fg-strong">Sinh viên ({data.students.length})</h4>
+          {/* Điện thoại: ô tìm kiếm và nút Gỡ xuống dòng dưới tiêu đề, chiếm cả bề ngang */}
+          <div className="flex flex-col items-stretch sm:flex-row sm:items-center justify-between gap-2">
+            <h4 className="text-[15px] sm:text-xs font-semibold text-fg-strong">Sinh viên ({data.students.length})</h4>
             <div className="flex items-center gap-2">
-              <div className="w-44"><input value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm mã, họ tên" className={inputCls} /></div>
+              <div className="flex-1 sm:flex-none sm:w-44"><input value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm mã, họ tên" className={inputCls} /></div>
               {canManage && <Button variant="ghostDanger" icon={UserMinus} busy={busy} disabled={!picked.length} onClick={remove}>Gỡ ({picked.length})</Button>}
             </div>
           </div>
-          <div className="border border-line rounded-lg overflow-hidden">
+          {/* Điện thoại: danh sách thẻ thay cho bảng */}
+          <div className="sm:hidden border border-line rounded-lg overflow-hidden">
+            {canManage && (
+              <label className="flex items-center gap-3 px-3 min-h-11 bg-elevated text-[13px] text-fg-muted">
+                <input type="checkbox" className="w-5 h-5" aria-label="Chọn tất cả" checked={allPicked}
+                  onChange={e => setPicked(e.target.checked ? students.map(s => s.owner_id) : [])} />
+                Chọn tất cả
+              </label>
+            )}
+            <ul className={`divide-y divide-line ${canManage ? 'border-t border-line' : ''}`}>
+              {students.map(s => {
+                const body = (
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] text-fg-strong break-words">{name(s.owner_id) || s.owner_id}</span>
+                    <span className="block text-[12px] text-fg-muted"><span className="font-mono break-all">{s.owner_id}</span> · {{ self: 'Tự đăng ký', placed: 'Được xếp', import: 'Nhập từ AI-LMS' }[s.source] || s.source}</span>
+                  </span>
+                );
+                return (
+                  <li key={s.owner_id}>
+                    {canManage ? (
+                      <label className="flex items-center gap-3 px-3 py-2.5 active:bg-hover">
+                        <input type="checkbox" className="w-5 h-5 shrink-0" aria-label={`Chọn ${s.owner_id}`} checked={picked.includes(s.owner_id)}
+                          onChange={e => setPicked(p => (e.target.checked ? [...p, s.owner_id] : p.filter(x => x !== s.owner_id)))} />
+                        {body}
+                      </label>
+                    ) : <div className="flex px-3 py-2.5">{body}</div>}
+                  </li>
+                );
+              })}
+              {students.length === 0 && <li className="p-3 text-center text-[14px] text-fg-muted">Không có sinh viên.</li>}
+            </ul>
+          </div>
+          <div className="hidden sm:block border border-line rounded-lg overflow-hidden">
             <table className="w-full text-xs">
               <thead className="bg-elevated text-fg-muted">
                 <tr>

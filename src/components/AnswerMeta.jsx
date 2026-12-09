@@ -8,7 +8,7 @@ export function LocationChip({ location }) {
   const loc = LOCATION[location];
   if (!loc) return null;
   return (
-    <span className={`inline-flex items-center gap-1 px-1.5 py-px rounded-full border text-[10px] font-semibold ${loc.cls}`} title={loc.title}>
+    <span className={`inline-flex items-center gap-1 px-1.5 py-px rounded-full border text-[11px] sm:text-[10px] font-semibold ${loc.cls}`} title={loc.title}>
       <loc.Icon size={10} /> {loc.label}
     </span>
   );
@@ -19,7 +19,7 @@ export function RouteChip({ route, pending }) {
   if (!route && !pending) return null;
   const label = route ? `Tự động · ${route.intent_label}` : 'Tự động';
   return (
-    <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-full border text-[10px] font-semibold text-violet-700 dark:text-violet-300 bg-violet-500/10 border-violet-500/30"
+    <span className="inline-flex items-center gap-1 px-1.5 py-px rounded-full border text-[11px] sm:text-[10px] font-semibold text-violet-700 dark:text-violet-300 bg-violet-500/10 border-violet-500/30"
       title={route ? `AI Gateway: ${route.reason}` : 'AI Gateway đang chọn mô hình cho câu hỏi'}>
       <Shuffle size={10} /> {label}
     </span>
@@ -30,8 +30,8 @@ export function RouteChip({ route, pending }) {
 export function RouteNote({ route, className = '' }) {
   if (!route?.note) return null;
   return (
-    <div className={`flex items-start gap-1 px-1 mt-0.5 text-[10px] text-fg-subtle ${className}`}>
-      <Info size={10} className="mt-px shrink-0" /> <span>{route.note}</span>
+    <div className={`flex items-start gap-1 px-1 mt-0.5 text-[12px] sm:text-[10px] text-fg-subtle ${className}`}>
+      <Info size={12} className="mt-px shrink-0 sm:w-2.5 sm:h-2.5" /> <span className="min-w-0 break-words">{route.note}</span>
     </div>
   );
 }
@@ -60,7 +60,7 @@ export function AnswerFooter({ meta, at, className = '' }) {
     usage && `Token: ${formatCount(usage.input_tokens)} vào (Prompt + ngữ cảnh) · ${formatCount(usage.output_tokens)} ra (câu trả lời)`,
   ].filter(Boolean).join('\n');
   return (
-    <div className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 px-1 mt-0.5 text-[10px] text-fg-subtle ${className}`} title={detail || undefined}>
+    <div className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 px-1 mt-0.5 text-[11px] sm:text-[10px] text-fg-subtle ${className}`} title={detail || undefined}>
       <span className="inline-flex items-center gap-1">
         <Clock size={10} />
         {formatClock(meta.started_at || at)}
@@ -72,7 +72,7 @@ export function AnswerFooter({ meta, at, className = '' }) {
         <>
           {meta.duration_ms != null && <span>· {formatDuration(meta.duration_ms)}</span>}
           {usage && (
-            <span className="inline-flex items-center gap-1">· <Coins size={10} /> {formatCount(usage.total_tokens)} token
+            <span className="hidden sm:inline-flex items-center gap-1">· <Coins size={10} /> {formatCount(usage.total_tokens)} token
               <span className="hidden sm:inline">({formatCount(usage.input_tokens)} vào · {formatCount(usage.output_tokens)} ra)</span>
             </span>
           )}

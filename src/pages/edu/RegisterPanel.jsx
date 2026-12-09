@@ -11,14 +11,14 @@ function ClassOption({ c, checked, onChange, name, disabled, clash }) {
   const full = c.capacity != null && c.seats_left === 0;
   const closed = c.status !== 'open' || c.capacity == null;
   return (
-    <label className={`flex items-start gap-2 p-2 rounded-lg border text-xs ${checked ? 'border-blue-500 bg-blue-600/5' : 'border-line'} ${disabled || full || closed ? 'opacity-60' : 'cursor-pointer hover:bg-hover'}`}>
-      <input type="radio" name={name} checked={checked} disabled={disabled || full || closed} onChange={onChange} className="mt-0.5" />
+    <label className={`flex items-start gap-2.5 sm:gap-2 p-3 sm:p-2 rounded-lg border text-[14px] sm:text-xs ${checked ? 'border-blue-500 bg-blue-600/5' : 'border-line'} ${disabled || full || closed ? 'opacity-60' : 'cursor-pointer hover:bg-hover'}`}>
+      <input type="radio" name={name} checked={checked} disabled={disabled || full || closed} onChange={onChange} className="mt-0.5 w-5 h-5 sm:w-auto sm:h-auto shrink-0" />
       <span className="flex-1 min-w-0">
-        <span className="font-mono font-semibold text-fg-strong">{c.class_code}</span>
-        <span className="block text-fg-muted">{scheduleText(c.schedule)}</span>
-        {clash && <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400"><AlertTriangle size={11} />Trùng lịch với {clash}</span>}
+        <span className="font-mono font-semibold text-fg-strong max-sm:break-all">{c.class_code}</span>
+        <span className="block text-fg-muted max-sm:break-words">{scheduleText(c.schedule)}</span>
+        {clash && <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400"><AlertTriangle size={13} className="shrink-0 sm:w-[11px] sm:h-[11px]" />Trùng lịch với {clash}</span>}
       </span>
-      <span className={`shrink-0 text-[11px] ${full ? 'text-red-600 dark:text-red-400' : 'text-fg-muted'}`}>
+      <span className={`shrink-0 text-[12px] sm:text-[11px] ${full ? 'text-red-600 dark:text-red-400' : 'text-fg-muted'}`}>
         {c.capacity == null ? 'Chưa mở' : full ? 'Đủ sĩ số' : seatsText(c)}
       </span>
     </label>
@@ -53,33 +53,34 @@ function CourseRow({ course, term, open, mine, others, pending, canRegister, onT
 
   return (
     <div className="border border-line rounded-xl bg-card">
-      <button onClick={toggle} className="w-full flex items-center gap-2 px-4 py-2.5 text-left">
-        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+      {/* Điện thoại: tên môn, mã môn, khóa xếp thành từng dòng; trạng thái đăng ký xuống dòng dưới */}
+      <button onClick={toggle} className="w-full flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1 px-3 sm:px-4 py-3 sm:py-2.5 text-left">
+        {open ? <ChevronDown size={16} className="shrink-0 sm:w-3.5 sm:h-3.5" /> : <ChevronRight size={16} className="shrink-0 sm:w-3.5 sm:h-3.5" />}
         <span className="flex-1 min-w-0">
-          <span className="text-xs font-semibold text-fg-strong">{course.name || course.course_id}</span>
-          <span className="ml-2 text-[11px] font-mono text-fg-muted">{course.course_id} · {course.credits ?? '–'} TC · {course.class_count} lớp</span>
-          {course.cohorts?.length > 0 && <span className="ml-2 text-[11px] text-fg-subtle">Khóa {course.cohorts.join(', ')}</span>}
+          <span className="max-sm:block text-[15px] sm:text-xs font-semibold text-fg-strong">{course.name || course.course_id}</span>
+          <span className="max-sm:block sm:ml-2 text-[12px] sm:text-[11px] font-mono text-fg-muted">{course.course_id} · {course.credits ?? '–'} TC · {course.class_count} lớp</span>
+          {course.cohorts?.length > 0 && <span className="max-sm:block sm:ml-2 text-[12px] sm:text-[11px] text-fg-subtle">Khóa {course.cohorts.join(', ')}</span>}
         </span>
-        {mine.length > 0 && <span className="flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400"><CheckCircle2 size={12} />{mine.join(' + ')}</span>}
-        {!mine.length && pending && <span className="text-[11px] text-amber-600 dark:text-amber-400">Chờ xếp lớp</span>}
+        {mine.length > 0 && <span className="flex items-center gap-1 text-[12px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 max-sm:basis-full max-sm:pl-6 max-sm:break-all"><CheckCircle2 size={12} className="shrink-0" />{mine.join(' + ')}</span>}
+        {!mine.length && pending && <span className="text-[12px] sm:text-[11px] text-amber-600 dark:text-amber-400 max-sm:basis-full max-sm:pl-6">Chờ xếp lớp</span>}
       </button>
       {open && (
-        <div className="px-4 pb-4 flex flex-col gap-3">
+        <div className="px-3 sm:px-4 pb-4 flex flex-col gap-3">
           <Notice notice={notice} onClose={() => setNotice(null)} />
-          {!classes ? <p className="text-xs text-fg-muted">Đang tải…</p> : (
+          {!classes ? <p className="text-[14px] sm:text-xs text-fg-muted">Đang tải…</p> : (
             <>
               <div className="grid gap-2 md:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[11px] font-semibold text-fg-muted">Lớp lý thuyết</span>
+                  <span className="text-[13px] sm:text-[11px] font-semibold text-fg-muted">Lớp lý thuyết</span>
                   {groups.map(g => (
                     <ClassOption key={g.lecture.class_code} c={g.lecture} name={`lec-${course.course_id}`} checked={lecture === g.lecture.class_code}
                       disabled={!canRegister} clash={clashOf(g.lecture)} onChange={() => { setLecture(g.lecture.class_code); setLab(''); }} />
                   ))}
-                  {!groups.length && <span className="text-xs text-fg-muted">Môn chưa có lớp.</span>}
+                  {!groups.length && <span className="text-[14px] sm:text-xs text-fg-muted">Môn chưa có lớp.</span>}
                 </div>
                 {chosen?.labs.length > 0 && (
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-[11px] font-semibold text-fg-muted">Nhóm thực hành của lớp {chosen.lecture.class_code}</span>
+                    <span className="text-[13px] sm:text-[11px] font-semibold text-fg-muted">Nhóm thực hành của lớp {chosen.lecture.class_code}</span>
                     {chosen.labs.map(l => (
                       <ClassOption key={l.class_code} c={l} name={`lab-${course.course_id}`} checked={lab === l.class_code}
                         disabled={!canRegister} clash={clashOf(l)} onChange={() => setLab(l.class_code)} />
@@ -87,7 +88,7 @@ function CourseRow({ course, term, open, mine, others, pending, canRegister, onT
                   </div>
                 )}
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 max-sm:[&>*]:flex-1">
                 <Button variant="primary" icon={ClipboardCheck} busy={busy}
                   disabled={!canRegister || !lecture || (chosen?.labs.length > 0 && !lab)}
                   onClick={() => run(() => eduAPI.enroll(lecture, lab), mine.length ? 'Đã đổi lớp.' : 'Đã đăng ký lớp.')}>
@@ -150,17 +151,18 @@ export default function RegisterPanel({ term, termInfo, me, onChanged }) {
           ? `Ngoài thời hạn đăng ký học phần (${formatDateTime(termInfo.reg_start)} – ${formatDateTime(termInfo.reg_end)}). Bạn chỉ xem được danh sách lớp.`
           : 'Học kỳ này chưa mở đăng ký học phần (Quản trị đào tạo chưa nhập thời hạn). Bạn chỉ xem được danh sách lớp.' }} />
       ))}
+      {/* Điện thoại: ô tìm kiếm chiếm cả dòng */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative">
-          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm mã, tên môn" className={`${inputCls} pl-8 w-64`} />
+        <div className="relative max-sm:basis-full">
+          <Search size={16} className="absolute left-3 sm:left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle sm:w-[13px] sm:h-[13px]" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm mã, tên môn" className={`${inputCls} pl-9 sm:pl-8 w-64`} />
         </div>
-        <label className="flex items-center gap-1.5 text-xs text-fg-muted">
-          <input type="checkbox" checked={onlyMine} onChange={e => setOnlyMine(e.target.checked)} />Chỉ môn của tôi
+        <label className="flex items-center gap-1.5 min-h-11 sm:min-h-0 text-[14px] sm:text-xs text-fg-muted">
+          <input type="checkbox" className="w-5 h-5 sm:w-auto sm:h-auto" checked={onlyMine} onChange={e => setOnlyMine(e.target.checked)} />Chỉ môn của tôi
         </label>
-        <span className="text-[11px] text-fg-subtle">{list.length} môn</span>
+        <span className="text-[13px] sm:text-[11px] text-fg-subtle">{list.length} môn</span>
       </div>
-      {!courses && <p className="text-xs text-fg-muted">Đang tải…</p>}
+      {!courses && <p className="text-[14px] sm:text-xs text-fg-muted">Đang tải…</p>}
       {list.map(c => (
         <CourseRow key={c.course_id} course={c} term={term} open={open === c.course_id} canRegister={canRegister}
           mine={mineOf(c.course_id)} pending={pendingOf(c.course_id)}

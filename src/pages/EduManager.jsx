@@ -77,18 +77,19 @@ export default function EduManager() {
   const finishStepUp = (confirmed) => { stepUpRequest?.resolve(confirmed); setStepUpRequest(null); };
 
   return (
-    <div className="w-screen h-app flex flex-col bg-app text-fg font-sans antialiased overflow-hidden">
-      <header className="h-14 border-b border-line bg-panel px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <button onClick={() => navigate('/')} aria-label="Về AI Workspace" className="p-1.5 rounded-lg hover:bg-hover text-fg-muted hover:text-fg-strong transition-all">
-            <ArrowLeft size={16} />
+    <div className="w-screen h-app flex flex-col bg-app text-fg font-sans antialiased overflow-hidden pb-safe px-safe">
+      <header className="h-header border-b border-line bg-panel px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button onClick={() => navigate('/')} aria-label="Về AI Workspace" className="p-2.5 -ml-1 sm:p-1.5 sm:ml-0 rounded-lg hover:bg-hover text-fg-muted hover:text-fg-strong transition-all">
+            <ArrowLeft size={18} className="sm:w-4 sm:h-4" />
           </button>
-          <span className="text-sm font-bold uppercase tracking-wider text-fg truncate">Lớp Học phần</span>
+          <span className="text-base font-semibold text-fg-strong sm:text-sm sm:font-bold sm:uppercase sm:tracking-wider sm:text-fg truncate">Lớp Học phần</span>
         </div>
+        {/* Điện thoại: ô chọn học kỳ co lại (tối đa ~nửa thanh tiêu đề), tên học kỳ dài bị cắt */}
         {terms.length > 0 && (
-          <label className="flex items-center gap-2 text-[11px] text-fg-muted shrink-0">
+          <label className="flex items-center gap-2 text-[11px] text-fg-muted shrink-0 max-sm:shrink max-sm:min-w-0 max-sm:max-w-[55%]">
             <span className="hidden sm:inline">Học kỳ</span>
-            <select value={term} onChange={e => setParam('term', e.target.value)} className={`${controlCls} py-1.5 max-w-[14rem]`} aria-label="Chọn học kỳ">
+            <select value={term} onChange={e => setParam('term', e.target.value)} className={`${controlCls} py-1.5 max-w-[14rem] max-sm:max-w-full max-sm:min-w-0`} aria-label="Chọn học kỳ">
               {terms.map(t => (
                 <option key={t.term_id} value={t.term_id}>
                   {termName(t)}{t.status === 'teaching' ? ' (đang dạy)' : t.registration_open ? ' (đang đăng ký)' : ''}
@@ -100,24 +101,24 @@ export default function EduManager() {
       </header>
 
       {info?.enabled && (
-        <nav className="border-b border-line bg-panel px-4 sm:px-6 flex gap-1 shrink-0 overflow-x-auto" role="tablist">
+        <nav className="border-b border-line bg-panel px-3 sm:px-6 flex gap-1 shrink-0 overflow-x-auto overscroll-x-contain" role="tablist">
           {tabs.map(t => (
             <button key={t.key} role="tab" aria-selected={active === t.key} onClick={() => setParam('tab', t.key)}
-              className={`flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors ${active === t.key ? 'border-blue-600 text-fg-strong' : 'border-transparent text-fg-muted hover:text-fg'}`}>
-              <t.icon size={13} />{t.label}
+              className={`shrink-0 flex items-center gap-1.5 px-3 min-h-11 sm:min-h-0 py-2.5 text-[14px] sm:text-xs font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors ${active === t.key ? 'border-blue-600 text-fg-strong' : 'border-transparent text-fg-muted hover:text-fg'}`}>
+              <t.icon size={16} className="sm:w-[13px] sm:h-[13px]" />{t.label}
             </button>
           ))}
         </nav>
       )}
 
-      <main className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 flex flex-col gap-3 sm:gap-4">
         <Notice notice={notice} onClose={() => setNotice(null)} />
-        {info === undefined && <p className="text-xs text-fg-muted">Đang tải…</p>}
+        {info === undefined && <p className="text-[14px] sm:text-xs text-fg-muted">Đang tải…</p>}
         {info === null && <Notice notice={{ type: 'error', text: 'Không kết nối được AI Platform, hoặc AI Platform chưa có Bản Giáo dục.' }} />}
         {info && !info.enabled && <Notice notice={{ type: 'info', text: 'AI Platform của Tổ chức không bật Bản Giáo dục (EDITION=edu).' }} />}
         {info?.enabled && !info.can_read && <Notice notice={{ type: 'info', text: 'Vai trò của bạn không được xem danh mục đào tạo.' }} />}
         {termInfo && active !== 'admin' && (
-          <p className="text-[11px] text-fg-muted">
+          <p className="text-[13px] sm:text-[11px] text-fg-muted">
             {termName(termInfo)} · {TERM_STATUS_LABEL[termInfo.status] || termInfo.status} · {termInfo.course_count} môn, {termInfo.class_count} lớp
           </p>
         )}

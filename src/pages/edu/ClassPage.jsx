@@ -70,26 +70,30 @@ export default function ClassPage() {
   ];
 
   return (
-    <div className="w-screen h-app flex flex-col bg-app text-fg font-sans antialiased overflow-hidden">
-      <header className="min-h-14 border-b border-line bg-panel px-4 sm:px-6 py-2 flex flex-wrap items-center gap-3 shrink-0">
-        <button onClick={() => navigate(cls ? `/edu?term=${cls.term_id}` : '/edu')} aria-label="Quay lại Lớp Học phần" className="p-1.5 rounded-md text-fg-muted hover:bg-hover"><ArrowLeft size={16} /></button>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-sm font-bold text-fg-strong truncate">{cls?.course_name || cls?.course_id || code}</h1>
-          <p className="text-[11px] text-fg-muted font-mono truncate">{code}{cls ? ` · ${KIND_LABEL[cls.kind] || cls.kind} · ${scheduleText(cls.schedule)}` : ''}</p>
+    <div className="w-screen h-app flex flex-col bg-app text-fg font-sans antialiased overflow-hidden pb-safe px-safe">
+      {/* Tiêu đề nhiều dòng (tên môn, lịch, các nút) nên chỉ chừa tai thỏ bằng pt-safe, không dùng chiều cao cố định h-header.
+          Điện thoại: nút Nhóm trao đổi / Kho Dữ liệu xuống dòng riêng, chia đôi bề ngang. */}
+      <header className="border-b border-line bg-panel pt-safe shrink-0">
+        <div className="min-h-14 px-3 sm:px-6 py-2 flex flex-wrap items-center gap-2 sm:gap-3">
+          <button onClick={() => navigate(cls ? `/edu?term=${cls.term_id}` : '/edu')} aria-label="Quay lại Lớp Học phần" className="p-2.5 -ml-1 sm:p-1.5 sm:ml-0 rounded-md text-fg-muted hover:bg-hover"><ArrowLeft size={18} className="sm:w-4 sm:h-4" /></button>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-base sm:text-sm font-semibold sm:font-bold text-fg-strong truncate">{cls?.course_name || cls?.course_id || code}</h1>
+            <p className="text-[12px] sm:text-[11px] text-fg-muted font-mono truncate">{code}{cls ? ` · ${KIND_LABEL[cls.kind] || cls.kind} · ${scheduleText(cls.schedule)}` : ''}</p>
+          </div>
+          {mine && <RoleBadge role={mine.role} />}
+          {mine?.conv_id && <Button icon={MessagesSquare} className="max-sm:flex-1" onClick={() => navigate(`/comm?c=${mine.conv_id}`)}>Nhóm trao đổi</Button>}
+          {cls?.cloud_gid && mine && <Button icon={FolderOpen} className="max-sm:flex-1" onClick={() => { requestOpenDomain(`Classes/${cls.cloud_gid}`); navigate('/'); }}>Kho Dữ liệu</Button>}
         </div>
-        {mine && <RoleBadge role={mine.role} />}
-        {mine?.conv_id && <Button icon={MessagesSquare} onClick={() => navigate(`/comm?c=${mine.conv_id}`)}>Nhóm trao đổi</Button>}
-        {cls?.cloud_gid && mine && <Button icon={FolderOpen} onClick={() => { requestOpenDomain(`Classes/${cls.cloud_gid}`); navigate('/'); }}>Kho Dữ liệu</Button>}
       </header>
-      <nav className="border-b border-line bg-panel px-4 sm:px-6 flex gap-1 shrink-0 overflow-x-auto" role="tablist">
+      <nav className="border-b border-line bg-panel px-3 sm:px-6 flex gap-1 shrink-0 overflow-x-auto overscroll-x-contain" role="tablist">
         {tabs.map(t => (
           <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setSearchParams({ tab: t.key })}
-            className={`flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold border-b-2 -mb-px whitespace-nowrap ${tab === t.key ? 'border-blue-600 text-fg-strong' : 'border-transparent text-fg-muted hover:text-fg'}`}>
-            <t.icon size={13} />{t.label}
+            className={`shrink-0 flex items-center gap-1.5 px-3 min-h-11 sm:min-h-0 py-2.5 text-[14px] sm:text-xs font-semibold border-b-2 -mb-px whitespace-nowrap ${tab === t.key ? 'border-blue-600 text-fg-strong' : 'border-transparent text-fg-muted hover:text-fg'}`}>
+            <t.icon size={16} className="sm:w-[13px] sm:h-[13px]" />{t.label}
           </button>
         ))}
       </nav>
-      <main className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-4">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 flex flex-col gap-3 sm:gap-4">
         <Notice notice={notice} onClose={() => setNotice(null)} />
         {tab === 'assignments' && <AssignmentsPanel classCode={code} data={assignments} siblings={siblings} me={me?.owner_id} onChanged={reload} />}
         {tab === 'exams' && <ExamsPanel classCode={code} data={exams} siblings={siblings} me={me?.owner_id} onChanged={loadExams} />}

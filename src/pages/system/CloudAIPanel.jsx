@@ -23,7 +23,7 @@ function StatusChip({ provider }) {
         ? ['Đã có khóa · đang tắt', 'text-fg-muted bg-elevated border-line', CircleSlash]
         : ['Đang dùng', 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/40', CheckCircle2];
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold ${cls}`}>
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[12px] sm:text-[10px] font-semibold ${cls}`}>
       <Icon size={11} /> {label}
     </span>
   );
@@ -70,14 +70,14 @@ function ProviderCard({ provider, onChanged }) {
 
   return (
     <Section title={provider.name} icon={Cloud} actions={<StatusChip provider={provider} />}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-fg-muted">
-        <span>Địa chỉ: <span className="font-mono text-fg">{provider.base_url}</span></span>
-        <a href={provider.console} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] sm:text-[11px] text-fg-muted">
+        <span className="min-w-0 break-all">Địa chỉ: <span className="font-mono text-fg">{provider.base_url}</span></span>
+        <a href={provider.console} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 py-1.5 sm:py-0 text-blue-600 dark:text-blue-400 hover:underline">
           Tạo khóa API của Tổ chức <ExternalLink size={11} />
         </a>
       </div>
       {provider.key_set_at && (
-        <p className="text-[11px] text-fg-subtle">Khóa cập nhật lúc {formatTime(provider.key_set_at)}{provider.key_set_by_name ? ` bởi ${provider.key_set_by_name}` : ''}.</p>
+        <p className="text-[12px] sm:text-[11px] text-fg-subtle">Khóa cập nhật lúc {formatTime(provider.key_set_at)}{provider.key_set_by_name ? ` bởi ${provider.key_set_by_name}` : ''}.</p>
       )}
       <Notice notice={notice} onClose={() => setNotice(null)} />
 
@@ -87,7 +87,7 @@ function ProviderCard({ provider, onChanged }) {
           <input type={showKey ? 'text' : 'password'} value={apiKey} onChange={e => setApiKey(e.target.value)} autoComplete="off" spellCheck={false}
             name={`cloud-ai-key-${provider.id}`} placeholder={provider.configured ? '•••••••• (đã lưu, không hiển thị)' : 'Dán khóa API'} className={`${inputCls} font-mono`} />
           <button type="button" onClick={() => setShowKey(v => !v)} aria-label={showKey ? 'Ẩn khóa vừa nhập' : 'Hiện khóa vừa nhập'}
-            className="px-2 rounded-lg border border-line text-fg-muted hover:bg-hover">{showKey ? <EyeOff size={13} /> : <Eye size={13} />}</button>
+            className="shrink-0 px-3 sm:px-2 rounded-lg border border-line text-fg-muted hover:bg-hover">{showKey ? <EyeOff size={18} className="sm:w-[13px] sm:h-[13px]" /> : <Eye size={18} className="sm:w-[13px] sm:h-[13px]" />}</button>
         </div>
       </Field>
       <div className="flex flex-wrap gap-2">
@@ -138,13 +138,13 @@ export default function CloudAIPanel() {
   return (
     <div className="flex flex-col gap-4 max-w-4xl w-full">
       <Section title="Kết nối mô hình AI bên ngoài bằng khóa API của Tổ chức" icon={ShieldCheck}>
-        <ol className="list-decimal pl-5 text-xs text-fg leading-relaxed flex flex-col gap-1">
+        <ol className="list-decimal pl-5 text-[14px] sm:text-xs text-fg leading-relaxed flex flex-col gap-1">
           <li>Tạo khóa API trên trang của nhà cung cấp bằng tài khoản thanh toán của Tổ chức (nên đặt hạn mức chi tiêu ở đó).</li>
           <li>Dán khóa vào ô của nhà cung cấp, bấm <b>Kiểm tra khóa vừa nhập</b> (không tốn phí, chưa lưu), rồi <b>Lưu khóa</b>. Thao tác lưu cần nhập lại PassCode.</li>
           <li>Các mô hình trong danh sách xuất hiện ở khung chọn mô hình của AI Chat/Work với nhãn <b>☁ On-Clouds</b>.</li>
           <li>Thay khóa: nhập khóa mới đè lên. Nghi lộ khóa: <b>Xóa khóa</b> tại đây và thu hồi khóa trên trang của nhà cung cấp.</li>
         </ol>
-        <ul className="list-disc pl-5 text-[11px] text-fg-muted leading-relaxed flex flex-col gap-0.5">
+        <ul className="list-disc pl-5 text-[13px] sm:text-[11px] text-fg-muted leading-relaxed flex flex-col gap-0.5">
           <li>Khóa không khai báo trong tập tin cấu hình hay .env; AI Platform mã hóa khóa trước khi lưu, không trả lại khóa cho bất kỳ ai, không ghi khóa vào nhật ký.</li>
           <li>Câu hỏi gửi mô hình On-Clouds đi ra Internet, nên Trợ lý AI chỉ trả lời dựa trên Kho Tri thức của Tổ chức
             {data ? (data.outside_knowledge_onclouds ? ' (kiến thức chung được trả lời kèm ghi chú "không lấy từ Kho")' : ' (Kho không có thông tin thì từ chối)') : ''}.
@@ -152,7 +152,7 @@ export default function CloudAIPanel() {
         </ul>
       </Section>
       {error && <Notice notice={{ type: 'error', text: error }} />}
-      {!data && !error && <div className="text-xs text-fg-subtle flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Đang tải...</div>}
+      {!data && !error && <div className="text-[14px] sm:text-xs text-fg-subtle flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Đang tải...</div>}
       {data?.providers.map(p => (
         <ProviderCard key={p.id} provider={p} onChanged={(providers) => setData(d => ({ ...d, providers }))} />
       ))}
