@@ -18,6 +18,10 @@ const APPS = [
     file: '…-Windows.zip', text: 'Đầy đủ chức năng của AI Workspace: Kho tri thức, AI Chat / Work, Trao đổi trực tuyến, quản trị.',
   },
   {
+    id: 'linux', icon: Monitor, name: 'Desktop App cho Linux', badge: 'Bản thử nghiệm', device: 'Máy tính Linux 64-bit: Ubuntu 22.04, Debian 12 trở lên',
+    file: '…-Linux.zip', text: 'Cùng chức năng với Desktop App cho Windows; gói AppImage chạy ngay, gói .deb cài trên Ubuntu, Debian.',
+  },
+  {
     id: 'android', icon: Smartphone, name: 'Mobile App', badge: 'Để trải nghiệm', device: 'Điện thoại, máy tính bảng Android 7.0 trở lên',
     file: '…-Android.zip', text: 'Dùng để trải nghiệm khi không có máy tính. Sau này một số chức năng của AI Workspace sẽ chỉ có trên Desktop App.',
   },
@@ -128,11 +132,11 @@ export default function WebPortal() {
           </div>
           {(platform === 'ios' || platform === 'other') && (
             <p className="mt-3 text-sm text-amber-200 leading-relaxed">
-              {platform === 'ios' ? 'Chưa có ứng dụng cho iPhone, iPad' : 'Chưa có ứng dụng cho hệ điều hành của thiết bị này'}: hãy cài ứng dụng trên máy Windows 11 hoặc thiết bị Android của bạn.
+              {platform === 'ios' ? 'Chưa có ứng dụng cho iPhone, iPad' : 'Chưa có ứng dụng cho hệ điều hành của thiết bị này'}: hãy cài ứng dụng trên máy Windows 11, máy Linux hoặc thiết bị Android của bạn.
             </p>
           )}
           <p className="mt-3 text-xs text-slate-400 leading-relaxed">
-            Bản dùng thử: Windows hoặc Android có thể hiện cảnh báo khi cài đặt. Chỉ tải từ trang GitHub chính thức trên và làm theo tệp
+            Bản dùng thử: Windows, Linux hoặc Android có thể hiện cảnh báo khi cài đặt. Chỉ tải từ trang GitHub chính thức trên và làm theo tệp
             HUONG_DAN_CAI_DAT.txt trong gói. Desktop App và Mobile App quét FaceID chỉ cần nhìn thẳng vào camera; thiết bị mới xác nhận
             một lần bằng mã gửi tới Email của bạn.
           </p>

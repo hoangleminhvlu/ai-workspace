@@ -12,6 +12,8 @@
     "native:doctor": "bash scripts/native/doctor.sh",
     "win:dev": "bash scripts/native/win-dev.sh",
     "win:build": "bash scripts/native/win-build.sh",
+    "linux:dev": "tauri dev",
+    "linux:build": "bash scripts/native/linux-build.sh",
     "android:build": "bash scripts/native/android-build.sh",
     "android:release": "bash scripts/native/android-build.sh release",
     "android:install": "bash scripts/native/android-install.sh",

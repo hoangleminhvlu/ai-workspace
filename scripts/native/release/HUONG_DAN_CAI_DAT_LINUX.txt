@@ -1,0 +1,77 @@
+iThunder AI Workspace {{VERSION}} cho Linux - BẢN THỬ NGHIỆM
+Ứng dụng máy trạm của nền tảng iThunder AI OS
+Trung tâm AI-TECH (AI-TECH Center), Trường Đại học Văn Lang - đóng gói ngày {{DATE}}
+=====================================================================================
+
+1. TRONG GÓI NÀY
+   {{APPIMAGE_FILE}}
+       Ứng dụng dạng AppImage: chạy ngay trên hầu hết bản Linux 64-bit, không cần cài
+   {{DEB_FILE}}
+       Gói cài cho Ubuntu, Debian và các bản dựa trên chúng (Linux Mint, Pop!_OS, Zorin...)
+   {{TL1_FILE}}
+       Tài liệu "Hướng dẫn sử dụng AI Workspace" (TL1), bản {{TL1_VERSION}}
+   SHA256SUMS.txt
+       Mã kiểm tra tính toàn vẹn của tệp cài đặt và tài liệu
+   HUONG_DAN_CAI_DAT.txt
+       Tài liệu này
+
+2. BẠN CẦN CHUẨN BỊ
+   - Máy tính Linux 64-bit (x86_64) có giao diện đồ họa: Ubuntu 22.04, Debian 12 trở lên hoặc tương đương,
+     có camera (để quét khuôn mặt FaceID khi hệ thống yêu cầu).
+   - Địa chỉ AI Gateway của Tổ chức do Quản trị viên của Tổ chức cung cấp: qua Internet (https://...)
+     hoặc trong mạng nội bộ (http://IP-nội-bộ:cổng).
+   - Tài khoản và PassCode 6 chữ số do Tổ chức cấp (nhận qua Email).
+
+3. CÀI ĐẶT (chọn một trong hai cách)
+   Cách A - Ubuntu, Debian (khuyến nghị): mở Terminal trong thư mục đã giải nén và chạy
+       sudo apt install ./{{DEB_FILE}}
+     apt tự cài các thư viện cần thiết (WebKitGTK). Mở "iThunder AI Workspace" từ danh sách ứng dụng.
+     Đã cài bản trước: chạy lại lệnh trên để cập nhật; AI Gateway đã ghi nhớ được giữ nguyên.
+   Cách B - AppImage (mọi bản Linux, không cần quyền quản trị):
+       chmod +x {{APPIMAGE_FILE}}
+       ./{{APPIMAGE_FILE}}
+     Nếu báo thiếu FUSE (Ubuntu 22.04 trở lên): sudo apt install libfuse2 (Ubuntu 24.04: libfuse2t64).
+   Chỉ dùng tệp nhận từ trang GitHub chính thức của Trung tâm AI-TECH hoặc từ Quản trị viên của Tổ chức.
+
+4. LẦN ĐẦU SỬ DỤNG
+   Bước 1. Lần đầu mở, nhập địa chỉ AI Gateway do Quản trị viên của Tổ chức cung cấp (https://<tên miền> qua
+           Internet, hoặc http://<địa chỉ IP>:<cổng> trong mạng nội bộ) rồi bấm "Kết nối". Ứng dụng không có
+           danh sách Tổ chức sẵn. Trang web AI Workspace của Tổ chức cũng hiện địa chỉ này (nút "Sao chép").
+   Bước 2. Kiểm tra khung "AI WORKSPACE CỦA TỔ CHỨC" hiện đúng tên Tổ chức của bạn.
+   Bước 3. Nhập PassCode, bấm "Xác thực Định danh".
+   Bước 4. Khi quét khuôn mặt (FaceID): nhìn thẳng vào camera, giữ khuôn mặt trong khung tròn ở nơi đủ sáng
+           cho đến khi khớp. Lần quét đầu tiên trên thiết bị mới: nhập mã xác nhận 8 số gửi tới Email đăng ký
+           của bạn (hiệu lực 10 phút), sau đó quét lại. Xem, thu hồi thiết bị ở "Hồ sơ của tôi", mục Thiết bị
+           FaceID. Nếu màn hình yêu cầu quay mặt, nhắm mắt, hãy làm theo hướng dẫn.
+   - Địa chỉ AI Gateway được ghi nhớ sau lần đăng nhập thành công đầu tiên; muốn vào Tổ chức khác: bấm
+     "Nhập địa chỉ AI Gateway khác".
+   - AI Gateway trong mạng nội bộ (On-Premise): máy của bạn phải nối vào mạng của Tổ chức.
+   Cách dùng các chức năng: xem tài liệu {{TL1_FILE}} (TL1), mục 2 (bắt đầu sử dụng) đến mục 9.
+
+5. PHÓNG TO, THU NHỎ MÀN HÌNH
+   Nút "Cỡ hiển thị" ở cuối thanh bên trái (80% đến 200%), hoặc phím Ctrl + / Ctrl - / Ctrl 0.
+
+6. KIỂM TRA TỆP CÀI ĐẶT (khuyến nghị khi nhận tệp qua mạng)
+   Trong thư mục đã giải nén:
+       sha256sum -c SHA256SUMS.txt
+   Mỗi tệp phải báo OK.
+
+7. GỠ CÀI ĐẶT
+   Gói .deb:  sudo apt remove i-thunder-ai-workspace
+   AppImage:  xóa tệp .AppImage.
+   Dữ liệu đăng nhập trên máy nằm ở ~/.local/share/vn.aitech.aiworkspace (xóa nếu muốn bỏ hẳn).
+
+8. GIỚI HẠN CỦA BẢN THỬ NGHIỆM
+   - Gói chưa được ký số. Build trên Ubuntu 22.04; bản Linux cũ hơn (glibc dưới 2.35) không chạy được.
+   - Camera cho FaceID, gọi thoại và video, khóa thiết bị (cần dịch vụ khóa của máy như GNOME Keyring)
+     đang được kiểm thử thêm trên máy thật. Nếu khóa thiết bị không dùng được, ứng dụng quét FaceID theo kiểu
+     kiểm tra người thật như bản Web.
+   - Dữ liệu làm việc nằm trên máy chủ của Tổ chức, không nằm trong ứng dụng.
+
+9. GÓP Ý, BÁO LỖI, ĐẶT HÀNG PHÁT TRIỂN VÀ TÍCH HỢP
+   - Wiki: https://github.com/hoangleminhvlu/ai-workspace/wiki
+   - Email: ai-tech.center@vlu.edu.vn (Trung tâm AI-TECH, Trường Đại học Văn Lang)
+   - GitHub Issues (công khai): https://github.com/hoangleminhvlu/ai-workspace/issues
+   Khi báo lỗi, xin ghi rõ: phiên bản ({{VERSION}}), bản Linux (vd. Ubuntu 24.04), cách cài (.deb hay
+   AppImage), việc đang làm, thông báo lỗi, kèm ảnh chụp màn hình. KHÔNG gửi PassCode, mã truy cập hay địa
+   chỉ AI Gateway nội bộ của Tổ chức.
