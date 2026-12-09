@@ -27,12 +27,14 @@ export const dismissWebNotice = () => {
   try { sessionStorage.setItem(NOTICE_KEY, '1'); } catch { /* trình duyệt chặn lưu trữ: nhắc lại khi tải lại trang */ }
 };
 
-// 'windows' | 'android' | 'ios' | 'other': chọn ứng dụng phù hợp với thiết bị đang mở (gợi ý hiển thị, không dùng để phân quyền)
+// 'windows' | 'linux' | 'android' | 'ios' | 'other': chọn ứng dụng phù hợp với thiết bị đang mở (gợi ý hiển thị, không dùng để phân quyền)
 export const devicePlatform = () => {
   const ua = navigator.userAgent || '';
   if (/Android/i.test(ua)) return 'android';
   // iPadOS tự nhận là Macintosh nhưng có màn hình cảm ứng
   if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
   if (/Windows NT/i.test(ua)) return 'windows';
+  // Sau Android (UA Android cũng chứa "Linux"); ChromeOS (CrOS) không chạy được gói .deb / AppImage
+  if (/Linux/i.test(ua) && !/CrOS/i.test(ua)) return 'linux';
   return 'other';
 };

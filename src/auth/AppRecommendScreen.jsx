@@ -6,6 +6,7 @@ import { GUIDE_URL, RELEASE_URL, devicePlatform } from './appDownload';
 
 const APPS = [
   { id: 'windows', icon: Monitor, name: 'Windows Desktop', device: 'Máy tính Windows 11 (64-bit)', file: '…-Windows.zip' },
+  { id: 'linux', icon: Monitor, name: 'Linux Desktop', device: 'Máy tính Linux 64-bit: Ubuntu 22.04, Debian 12 trở lên', file: '…-Linux.zip' },
   { id: 'android', icon: Smartphone, name: 'Android Mobile', device: 'Điện thoại, máy tính bảng Android 7.0 trở lên', file: '…-Android.zip' },
 ];
 
@@ -49,7 +50,7 @@ export default function AppRecommendScreen({ onContinue, orgInfo }) {
 
         {!supported && (
           <p className="mt-4 text-sm text-slate-300 leading-relaxed">
-            {platform === 'ios' ? 'Chưa có ứng dụng cho iPhone, iPad' : 'Chưa có ứng dụng cho hệ điều hành của thiết bị này'}: hãy tiếp tục bằng Web App, hoặc cài ứng dụng trên máy Windows 11 hay thiết bị Android khác của bạn.
+            {platform === 'ios' ? 'Chưa có ứng dụng cho iPhone, iPad' : 'Chưa có ứng dụng cho hệ điều hành của thiết bị này'}: hãy tiếp tục bằng Web App, hoặc cài ứng dụng trên máy Windows 11, máy Linux hay thiết bị Android khác của bạn.
           </p>
         )}
 
@@ -72,7 +73,7 @@ export default function AppRecommendScreen({ onContinue, orgInfo }) {
         </div>
 
         <p className="mt-3 text-xs text-slate-400 leading-relaxed">
-          Bản dùng thử: Windows hoặc Android có thể hiện cảnh báo khi cài đặt. Chỉ tải từ trang GitHub chính thức trên và làm theo tệp HUONG_DAN_CAI_DAT.txt trong gói.{' '}
+          Bản dùng thử: Windows, Linux hoặc Android có thể hiện cảnh báo khi cài đặt. Chỉ tải từ trang GitHub chính thức trên và làm theo tệp HUONG_DAN_CAI_DAT.txt trong gói.{' '}
           <a href={GUIDE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-cyan-400 hover:text-cyan-300 underline">
             Xem hướng dẫn <ExternalLink size={12} />
           </a>

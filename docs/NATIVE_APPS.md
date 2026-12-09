@@ -1,15 +1,16 @@
-# AI Workspace: ứng dụng Windows 11, Android, iOS, macOS
+# AI Workspace: ứng dụng Windows 11, Linux, Android, iOS, macOS
 
 Cùng một mã nguồn React/Vite (`src/`) được đóng gói thành:
 
 | Nền tảng | Công nghệ | Thư mục | Build trong WSL |
 |---|---|---|---|
 | Windows 11 | Tauri 2 (WebView2) | `src-tauri/` | Có, biên dịch chéo bằng `cargo-xwin` |
+| Linux x86_64 (Ubuntu 22.04, Debian 12 trở lên) | Tauri 2 (WebKitGTK 4.1): AppImage, .deb | `src-tauri/` | Có, để thử; bản phát hành build trên GitHub Actions (`.github/workflows/linux.yml`, Ubuntu 22.04) |
 | Android | Capacitor 8 | `android/` | Có (JDK 21 + Android SDK 36) |
 | iOS, iPadOS | Capacitor 8 | `ios/` | Không: build trên GitHub Actions (`.github/workflows/apple.yml`) |
 | macOS 11+ (Apple Silicon, Intel) | Tauri 2 (WKWebView) | `src-tauri/` | Không: build trên GitHub Actions |
 
-Mã định danh ứng dụng (Windows, Android, iOS; thử nghiệm): `vn.aitech.aiworkspace`.
+Mã định danh ứng dụng (Windows, Linux, Android, iOS, macOS; thử nghiệm): `vn.aitech.aiworkspace`.
 Phiên bản lấy theo `package.json` (hiện `6.12.9`): Tauri đọc trực tiếp; Android versionCode / iOS build ghi `61209`
 (cập nhật tay trong `android/app/build.gradle` và `ios/App/App.xcodeproj/project.pbxproj` khi đổi phiên bản).
 
@@ -53,6 +54,8 @@ Hai mức được ghi nhớ trên máy. Bản Web dùng phóng to của trình 
 npm run native:doctor     # kiểm tra môi trường
 npm run win:dev           # Vite dev (hot reload) + bản debug .exe mở trên Windows
 npm run win:build         # bộ cài NSIS: src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/
+npm run linux:dev         # Vite dev (hot reload) + bản debug Linux, cửa sổ hiện qua WSLg
+npm run linux:build       # AppImage + .deb để thử trên máy này: src-tauri/target/release/bundle/{appimage,deb}/
 npm run android:build     # APK debug: android/app/build/outputs/apk/debug/app-debug.apk
 npm run android:emulator  # bật trình giả lập Android (KVM, hiện qua WSLg), cài và mở APK debug
 npm run android:install   # cài APK lên thiết bị đang kết nối: trình giả lập, hoặc điện thoại qua Gỡ lỗi không dây
@@ -119,6 +122,26 @@ camera, kết quả gọi `https://aigate.is-tech.vn/api/org/info`, http IP nộ
 
 Giai đoạn 2 (cần Apple Developer Program): ký iOS, đẩy TestFlight bằng khóa API App Store Connect; ký macOS bằng
 Developer ID (`src-tauri/Entitlements.plist`: camera, micro, mạng) và notarize. Chứng thư, khóa để trong GitHub Secrets.
+
+## Linux (Tauri, WebKitGTK)
+
+Ứng dụng Linux chạy độc lập như bản Windows: giao diện đóng gói bên trong (nguồn `tauri://localhost`, `clientKind()` =
+`desktop`), gọi thẳng AI Gateway do người dùng nhập; không cần NGINX hay bản Web trên `http://localhost`. AI Platform
+đã nhận nguồn `tauri://localhost` trong `CLIENT_APP_ORIGINS`.
+
+- WebKitGTK mặc định tắt camera, micro và từ chối yêu cầu quyền: `src-tauri/src/lib.rs` (mô-đun `linux_media`) bật
+  `enable-media-stream`, `enable-webrtc` và cho phép yêu cầu camera / micro (FaceID, gọi thoại / video). Các quyền khác giữ
+  mặc định.
+- Khóa thiết bị (CryptoKey trong IndexedDB) cần dịch vụ khóa của máy (GNOME Keyring / libsecret); không có thì ứng dụng
+  quét FaceID theo kiểu kiểm tra người thật như bản Web.
+- **Bản phát hành build trên CI** (`.github/workflows/linux.yml`, máy `ubuntu-22.04`, glibc 2.35), chạy khi đẩy nhánh
+  `linux-*`, khi PR sửa `src-tauri/`…, hoặc Run workflow. Gói build trong WSL Ubuntu 26.04 cần glibc mới hơn, không chạy trên
+  Ubuntu 22.04, 24.04 của người dùng. Artifact `linux-x86_64` (giữ 14 ngày): AppImage, .deb, `SHA256SUMS.txt`, `glibc.txt`,
+  thông tin gói, ảnh chụp ứng dụng (Xvfb) và kết quả chẩn đoán (`diag.js` như bản Apple, chỉ trong bản chạy thử).
+- Đóng gói phát hành: tải artifact rồi `LINUX_DIR=<thư mục> bash scripts/native/release.sh --linux` (kiểm tra glibc
+  <= 2.35, tạo `…-Linux.zip` gồm AppImage, .deb, TL1, `HUONG_DAN_CAI_DAT.txt`, `SHA256SUMS.txt` xuống dòng LF).
+- Thư viện build (sudo): `libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf file`.
+  Người dùng cuối: gói .deb tự kéo `libwebkit2gtk-4.1-0`; AppImage cần `libfuse2` (Ubuntu 24.04: `libfuse2t64`).
 
 ## Toolchain trong WSL (thư mục nhà, không cần sudo)
 

@@ -7,6 +7,10 @@
 #                   TL1 lấy từ TL1_PDF (mặc định ~/ai-reference/aios-docs/iThunder_AI_OS_TL1_...pdf)
 #   --android       chỉ APK Android đã ký, kèm TL1 (PDF):
 #                   release/<phiên bản>-Android/  và  release/iThunder-AI-Workspace-<phiên bản>-Android.zip
+#   --linux         chỉ gói Linux (AppImage + .deb), kèm TL1 (PDF):
+#                   release/<phiên bản>-Linux/  và  release/iThunder-AI-Workspace-<phiên bản>-Linux.zip
+#                   Lấy AppImage, .deb từ LINUX_DIR = thư mục tải về từ CI (workflow linux.yml, artifact linux-x86_64,
+#                   build trên Ubuntu 22.04): bản build trong WSL Ubuntu 26.04 cần glibc mới, không chạy trên máy cũ hơn.
 #   --copy-windows  chép thêm bộ phát hành vào thư mục Downloads của người dùng Windows
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
@@ -14,29 +18,68 @@ cd "$ROOT"
 
 WINDOWS_ONLY=0
 ANDROID_ONLY=0
+LINUX_ONLY=0
 COPY_WINDOWS=0
 for arg in "$@"; do
   case "$arg" in
     --windows) WINDOWS_ONLY=1 ;;
     --android) ANDROID_ONLY=1 ;;
+    --linux) LINUX_ONLY=1 ;;
     --copy-windows) COPY_WINDOWS=1 ;;
     *) echo "Tham số không hợp lệ: $arg"; exit 2 ;;
   esac
 done
-[ "$WINDOWS_ONLY$ANDROID_ONLY" = 11 ] && { echo "Chọn --windows hoặc --android, không cả hai"; exit 2; }
+[ $((WINDOWS_ONLY + ANDROID_ONLY + LINUX_ONLY)) -gt 1 ] && { echo "Chỉ chọn một trong --windows, --android, --linux"; exit 2; }
 
 VERSION=$(node -p "require('./package.json').version")
 NAME="iThunder-AI-Workspace-$VERSION"
 OUT="$ROOT/release/$VERSION"
 WIN_FILE="$NAME-Windows-x64-setup.exe"
 
-if [ "$WINDOWS_ONLY$ANDROID_ONLY" != 00 ]; then
+if [ "$WINDOWS_ONLY$ANDROID_ONLY$LINUX_ONLY" != 000 ]; then
   TL1_PDF="${TL1_PDF:-$HOME/ai-reference/aios-docs/iThunder_AI_OS_TL1_Huong_dan_su_dung_AI_Workspace.pdf}"
   [ -f "$TL1_PDF" ] || { echo "Thiếu tài liệu TL1 (PDF): $TL1_PDF"; exit 1; }
   # Số phiên bản TL1 đọc từ trang bìa ("Phiên bản tài liệu 0.17, ...")
   TL1_VERSION=$(pdftotext -l 1 "$TL1_PDF" - 2>/dev/null | tr '\n' ' ' | grep -oP 'Phiên bản tài liệu\s+\K[0-9]+\.[0-9]+' | head -1)
   TL1_VERSION="${TL1_VERSION:-?}"
   TL1_FILE="iThunder_AI_OS_TL1_Huong_dan_su_dung_AI_Workspace_v$TL1_VERSION.pdf"
+fi
+
+if [ "$LINUX_ONLY" = 1 ]; then
+  OUT="$ROOT/release/$VERSION-Linux"
+  ZIP="$NAME-Linux.zip"
+  APPIMAGE_FILE="$NAME-Linux-x86_64.AppImage"
+  DEB_FILE="$NAME-Linux-amd64.deb"
+  [ -n "${LINUX_DIR:-}" ] || { echo "Đặt LINUX_DIR = thư mục AppImage, .deb tải từ CI, vd:"
+    echo "  gh run download <số lần chạy> -n linux-x86_64 -D /tmp/linux && LINUX_DIR=/tmp/linux $0 --linux"; exit 2; }
+  APPIMAGE_SRC="$(ls "$LINUX_DIR"/*"$VERSION"*.AppImage | head -1)"
+  DEB_SRC="$(ls "$LINUX_DIR"/*"$VERSION"*.deb | head -1)"
+  [ -f "$APPIMAGE_SRC" ] && [ -f "$DEB_SRC" ] || { echo "Không thấy AppImage, .deb bản $VERSION trong $LINUX_DIR"; exit 1; }
+  # Gói build trên máy CI cũ (Ubuntu 22.04, glibc 2.35): bản build trong WSL mới hơn sẽ không chạy trên máy người dùng
+  NEED=$(dpkg-deb --fsys-tarfile "$DEB_SRC" | tar -xO --wildcards '*usr/bin/*' | strings | grep -oP '^GLIBC_\K[0-9.]+' | sort -V | tail -1)
+  echo "== Linux $VERSION + TL1 bản $TL1_VERSION (cần glibc ${NEED:-?})"
+  [ -n "$NEED" ] && [ "$(printf '%s\n' "$NEED" 2.35 | sort -V | tail -1)" != 2.35 ] && { echo "Gói cần glibc $NEED > 2.35: hãy dùng bản build từ CI"; exit 1; }
+  rm -rf "${OUT:?}"
+  mkdir -p "$OUT"
+  cp "$APPIMAGE_SRC" "$OUT/$APPIMAGE_FILE"
+  chmod 755 "$OUT/$APPIMAGE_FILE"
+  cp "$DEB_SRC" "$OUT/$DEB_FILE"
+  cp "$TL1_PDF" "$OUT/$TL1_FILE"
+  # Tệp cho người dùng Linux: giữ xuống dòng LF để sha256sum -c đọc được
+  sed -e "s|{{VERSION}}|$VERSION|g" -e "s|{{DATE}}|$(date +%d/%m/%Y)|g" -e "s|{{APPIMAGE_FILE}}|$APPIMAGE_FILE|g" \
+      -e "s|{{DEB_FILE}}|$DEB_FILE|g" -e "s|{{TL1_FILE}}|$TL1_FILE|g" -e "s|{{TL1_VERSION}}|$TL1_VERSION|g" \
+      scripts/native/release/HUONG_DAN_CAI_DAT_LINUX.txt > "$OUT/HUONG_DAN_CAI_DAT.txt"
+  (cd "$OUT" && sha256sum "$APPIMAGE_FILE" "$DEB_FILE" "$TL1_FILE" > SHA256SUMS.txt)
+  rm -f "$ROOT/release/$ZIP"
+  # zip giữ quyền chạy của AppImage (unzip trên Linux khôi phục)
+  (cd "$OUT" && zip -q -j "$ROOT/release/$ZIP" "$APPIMAGE_FILE" "$DEB_FILE" "$TL1_FILE" HUONG_DAN_CAI_DAT.txt SHA256SUMS.txt)
+  ls -la "$OUT" "$ROOT/release/$ZIP"
+  if [ "$COPY_WINDOWS" = 1 ]; then
+    DL="$(wslpath "$(cmd.exe /c "echo %USERPROFILE%" 2>/dev/null | tr -d '\r')")/Downloads"
+    cp "$ROOT/release/$ZIP" "$DL/"
+    echo "Đã chép vào $(wslpath -w "$DL/$ZIP")"
+  fi
+  exit 0
 fi
 
 if [ "$WINDOWS_ONLY" = 1 ]; then

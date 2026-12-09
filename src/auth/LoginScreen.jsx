@@ -118,7 +118,7 @@ export default function LoginScreen({ acceptJoinOffer, activeGateway, connectGat
             <button onClick={() => setViewState('GET_CODE')} className="hover:text-cyan-400 transition-colors">Tôi quên PassCode (GetCode)</button>
             <button onClick={() => setViewState('REGISTER')} className="hover:text-emerald-400 transition-colors">Tôi muốn đăng ký (Register)</button>
             {/* Chỉ Web App: mở lại khuyến nghị cài ứng dụng Desktop / Mobile */}
-            {onShowApps && <button onClick={onShowApps} className="hover:text-cyan-400 transition-colors">Tải ứng dụng Windows / Android</button>}
+            {onShowApps && <button onClick={onShowApps} className="hover:text-cyan-400 transition-colors">Tải ứng dụng Windows / Linux / Android</button>}
           </div>
         </div>
       </div>

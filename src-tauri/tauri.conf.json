@@ -65,6 +65,15 @@
           "height": 380
         }
       }
+    },
+    "linux": {
+      "deb": {
+        "section": "utils",
+        "priority": "optional"
+      },
+      "appimage": {
+        "bundleMediaFramework": true
+      }
     }
   }
 }

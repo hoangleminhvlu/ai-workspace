@@ -1,0 +1,110 @@
+# Build AI Workspace cho Linux (Tauri: AppImage + .deb) trên Ubuntu 22.04 của GitHub.
+# Build trên hệ cũ nhất còn hỗ trợ (glibc 2.35) để gói chạy được trên Ubuntu 22.04, 24.04, Debian 12 trở lên; bản build
+# trong WSL Ubuntu 26.04 cần glibc mới hơn. Chưa ký số. Xem docs/NATIVE_APPS.md, mục Linux.
+name: Linux (AppImage, deb)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [linux-*]
+  pull_request:
+    paths:
+      - src-tauri/**
+      - scripts/native/linux-build.sh
+      - scripts/native/apple/**
+      - .github/workflows/linux.yml
+      - package.json
+      - package-lock.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DIAG_PORT: "8765"
+
+jobs:
+  linux:
+    name: Linux x86_64 (Ubuntu 22.04, chưa ký)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Thư viện build (WebKitGTK 4.1) và công cụ chạy thử
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf file xvfb imagemagick dbus-x11 gnome-keyring
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustc -V
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: linux-cargo-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: linux-cargo-
+      - run: npm ci
+      - name: Build AppImage và .deb
+        run: npx tauri build --bundles appimage,deb
+      - name: Thu thập bản build
+        run: |
+          V=$(node -p 'require("./package.json").version')
+          B=src-tauri/target/release/bundle
+          mkdir -p out
+          cp "$B"/appimage/*.AppImage "out/iThunder-AI-Workspace-$V-Linux-x86_64.AppImage"
+          cp "$B"/deb/*.deb "out/iThunder-AI-Workspace-$V-Linux-amd64.deb"
+          dpkg-deb -I out/*.deb | tee out/deb-info.txt
+          dpkg-deb -c out/*.deb >> out/deb-info.txt
+          # glibc cao nhất mà chương trình cần (phải <= 2.35 để chạy trên Ubuntu 22.04)
+          dpkg-deb --fsys-tarfile out/*.deb | tar -xO --wildcards '*usr/bin/*' | strings | grep -oP '^GLIBC_\K[0-9.]+' \
+            | sort -V | tail -1 | tee out/glibc.txt
+          G=$(cat out/glibc.txt); [ -n "$G" ] || { echo "Không đọc được glibc của chương trình"; exit 1; }
+          [ "$(printf '%s\n' "$G" 2.35 | sort -V | tail -1)" = 2.35 ] || { echo "Chương trình cần glibc $G > 2.35"; exit 1; }
+          (cd out && sha256sum *.AppImage *.deb | tee SHA256SUMS.txt)
+      - name: Máy chủ chẩn đoán
+        run: |
+          LAN_IP=$(hostname -I | awk '{print $1}')
+          echo "LAN_IP=$LAN_IP" >> "$GITHUB_ENV"
+          nohup python3 scripts/native/apple/diag_server.py "$DIAG_PORT" "$PWD/out/diag-linux.jsonl" > out/diag-server.log 2>&1 &
+          sleep 1; curl -s "http://127.0.0.1:$DIAG_PORT/ping"; echo; echo "LAN $LAN_IP"
+      - name: Build bản chạy thử có chẩn đoán
+        run: |
+          npm run build
+          scripts/native/apple/inject_diag.sh dist "http://$LAN_IP:$DIAG_PORT" "http://127.0.0.1:$DIAG_PORT"
+          npx tauri build --bundles deb --config '{"build":{"beforeBuildCommand":""}}'
+      - name: Cài .deb chạy thử, mở ứng dụng, chụp màn hình
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -qq ./src-tauri/target/release/bundle/deb/*.deb
+          BIN=$(dpkg-deb -c src-tauri/target/release/bundle/deb/*.deb | grep -oP ' \.?/?usr/bin/\K\S+' | head -1)
+          echo "Chương trình: $BIN"; [ -n "$BIN" ] || exit 1
+          mkdir -p out/screenshots
+          # Màn hình ảo + phiên dbus + GNOME Keyring (WebKitGTK cần dịch vụ khóa để lưu khóa thiết bị trong IndexedDB)
+          xvfb-run -a -s "-screen 0 1366x860x24" dbus-run-session -- bash -c "
+            echo '' | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1 || true
+            '$BIN' > out/app.log 2>&1 &
+            sleep 30
+            import -window root out/screenshots/linux.png
+            kill %1 || true"
+      - name: Kết quả chẩn đoán
+        if: always()
+        run: |
+          cat out/diag-linux.jsonl 2>/dev/null | python3 -m json.tool --json-lines || echo "Không nhận được báo cáo qua http (xem ảnh chụp)"
+          tail -n 30 out/app.log 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-x86_64
+          path: out/
+          retention-days: 14

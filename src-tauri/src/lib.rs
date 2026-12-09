@@ -11,8 +11,43 @@ pub fn run() {
             .build(),
         )?;
       }
+      #[cfg(target_os = "linux")]
+      linux_media::enable(app)?;
       Ok(())
     })
     .run(tauri::generate_context!())
     .expect("error while building tauri application");
+}
+
+/// Linux: WebKitGTK mặc định tắt camera / micro (getUserMedia không có) và từ chối mọi yêu cầu quyền khi không có ai xử lý.
+/// Windows (WebView2) và macOS (WKWebView) đã cho phép sẵn. Ứng dụng chỉ nạp giao diện đóng gói bên trong (liên kết ngoài mở
+/// bằng trình duyệt), nên cho phép camera, micro cho FaceID và gọi thoại / video; các quyền khác (vị trí, thông báo...) giữ
+/// mặc định của WebKitGTK.
+#[cfg(target_os = "linux")]
+mod linux_media {
+  use tauri::Manager;
+  use webkit2gtk::glib::prelude::*;
+  use webkit2gtk::{PermissionRequestExt, SettingsExt, UserMediaPermissionRequest, WebViewExt};
+
+  pub fn enable(app: &mut tauri::App) -> tauri::Result<()> {
+    let Some(window) = app.get_webview_window("main") else {
+      return Ok(());
+    };
+    window.with_webview(|webview| {
+      let view = webview.inner();
+      if let Some(settings) = WebViewExt::settings(&view) {
+        settings.set_enable_media_stream(true);
+        settings.set_enable_webrtc(true);
+        settings.set_media_playback_requires_user_gesture(false);
+      }
+      view.connect_permission_request(|_, request| {
+        if request.is::<UserMediaPermissionRequest>() {
+          request.allow();
+          true
+        } else {
+          false
+        }
+      });
+    })
+  }
 }

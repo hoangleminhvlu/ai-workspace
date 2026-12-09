@@ -1,7 +1,7 @@
 [package]
 name = "ai-workspace"
 version = "6.12.9"
-description = "iThunder AI Workspace - ứng dụng Windows"
+description = "iThunder AI Workspace - ứng dụng Windows, macOS, Linux"
 authors = ["AI-TECH Center - Van Lang University"]
 license = "GPL-3.0-only"
 repository = "https://github.com/hoangleminhvlu/ai-workspace"
@@ -24,3 +24,7 @@ log = "0.4"
 tauri = { version = "2.12.5", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-opener = "2"
+
+# Linux (WebKitGTK): bật camera, micro, WebRTC cho FaceID và gọi thoại / video (src/lib.rs). Cùng phiên bản với Tauri dùng.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "2.0"
