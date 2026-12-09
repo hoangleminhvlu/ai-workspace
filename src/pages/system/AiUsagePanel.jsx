@@ -4,7 +4,7 @@
  * hiệu quả sử dụng nền tảng. admin: toàn Tổ chức; manager: số tổng của Tổ chức, chi tiết người dùng thuộc đơn vị mình quản lý.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Coins, Download, History, Loader2, RefreshCw, Users } from 'lucide-react';
+import { Coins, Download, History, Loader2, RefreshCw, Shuffle, Users } from 'lucide-react';
 import { systemAPI } from '../../services/api';
 import { Notice } from '../identity/shared';
 
@@ -20,6 +20,13 @@ const compact = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1).replace('.', ',')} t�
 const pct = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '—');
 const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const periodLabel = (p, granularity) => (granularity === 'month' ? `${p.slice(5, 7)}/${p.slice(0, 4)}` : `${p.slice(8, 10)}/${p.slice(5, 7)}`);
+
+// Ý định câu hỏi do AI Gateway nhận ra (model_router/intents.py của AI Platform)
+const INTENT_LABEL = {
+  tro_chuyen: 'Trò chuyện', hoi_dap: 'Hỏi đáp chung', hoi_dap_noi_bo: 'Hỏi đáp Tri thức nội bộ', lap_trinh: 'Lập trình',
+  phan_tich: 'Phân tích, suy luận', soan_thao: 'Soạn thảo văn bản', sang_tac: 'Sáng tác', tom_tat: 'Tóm tắt',
+  dich_thuat: 'Dịch thuật', toan_du_lieu: 'Tính toán, dữ liệu', thoi_su: 'Thời sự, tra cứu Internet',
+};
 
 function rangeFor(granularity, size) {
   const end = new Date();
@@ -193,6 +200,7 @@ export default function AiUsagePanel() {
         </select>
         <select aria-label="Kênh" value={channel} onChange={e => setChannel(e.target.value)} className={controlCls}>
           <option value="">Mọi kênh</option><option value="chat">AI Chat/Work</option><option value="comm">Trao đổi trực tuyến</option>
+          {data?.channels?.edu && <option value="edu">Chấm AI bài tập</option>}
         </select>
         <select aria-label="Người dùng" value={userId} onChange={e => setUserId(e.target.value)} className={`${controlCls} max-w-[14rem]`}>
           <option value="">Mọi người dùng</option>
@@ -229,7 +237,7 @@ export default function AiUsagePanel() {
               sub={`${pct(data.locations.onpremise.total_tokens, t.total_tokens)} · ${fmt(data.locations.onpremise.requests)} lượt`} />
             <Tile label="On-Clouds" swatch={LOC.onclouds.color} value={compact(data.locations.onclouds.total_tokens)}
               sub={`${pct(data.locations.onclouds.total_tokens, t.total_tokens)} · ${fmt(data.locations.onclouds.requests)} lượt`} />
-            <Tile label="Lượt trả lời" value={fmt(t.requests)} sub={`AI Chat/Work ${fmt(data.channels.chat.requests)} · Trao đổi ${fmt(data.channels.comm.requests)}`} />
+            <Tile label="Lượt trả lời" value={fmt(t.requests)} sub={`AI Chat/Work ${fmt(data.channels.chat.requests)} · Trao đổi ${fmt(data.channels.comm.requests)}${data.channels.edu?.requests ? ` · Chấm bài ${fmt(data.channels.edu.requests)}` : ''}`} />
             <Tile label="Người dùng" value={fmt(t.users)} sub={t.unmeasured ? `${fmt(t.unmeasured)} lượt mô hình không báo số token` : 'Mọi lượt đều có số token'} />
           </div>
 
@@ -310,6 +318,38 @@ export default function AiUsagePanel() {
               </div>
             </section>
           </div>
+
+          {/* Chế độ Tự động: AI Gateway nhận ra ý định của câu hỏi và chọn mô hình (AI Platform cũ không trả intents) */}
+          {data.intents?.length > 0 && (
+            <section className="bg-panel border border-line rounded-xl overflow-hidden">
+              <h3 className="text-xs font-bold text-fg-strong px-4 py-2.5 border-b border-line flex items-center gap-1.5">
+                <Shuffle size={13} className="text-fg-muted" /> Chế độ Tự động: theo loại câu hỏi
+              </h3>
+              <div className="max-h-72 overflow-auto">
+                <table className="w-full text-xs">
+                  <thead className="bg-elevated text-fg-muted sticky top-0"><tr>
+                    <th className={th}>Loại câu hỏi</th><th className={th}>Nơi chạy</th><th className={`${th} text-right`}>Lượt</th>
+                    <th className={`${th} text-right`}>Vào</th><th className={`${th} text-right`}>Ra</th><th className={`${th} text-right`}>Tổng</th>
+                  </tr></thead>
+                  <tbody>
+                    {data.intents.map(it => (
+                      <tr key={`${it.intent}|${it.location}`} className="border-t border-line">
+                        <td className="py-2 px-3 text-fg">{INTENT_LABEL[it.intent] || it.intent}</td>
+                        <td className="py-2 px-3 text-fg-muted whitespace-nowrap">
+                          <span className="inline-block w-2 h-2 rounded-sm mr-1.5" style={{ background: LOC[it.location]?.color }} aria-hidden="true" />
+                          {LOC[it.location]?.label}
+                        </td>
+                        <td className={`${td} text-right text-fg-muted`}>{fmt(it.requests)}</td>
+                        <td className={`${td} text-right text-fg`}>{fmt(it.input_tokens)}</td>
+                        <td className={`${td} text-right text-fg`}>{fmt(it.output_tokens)}</td>
+                        <td className={`${td} text-right font-semibold text-fg-strong`}>{fmt(it.total_tokens)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
 
           <section className="bg-panel border border-line rounded-xl overflow-hidden">
             <h3 className="text-xs font-bold text-fg-strong px-4 py-2.5 border-b border-line">Bảng số liệu theo {granularity === 'month' ? 'tháng' : 'ngày'}</h3>

@@ -10,7 +10,7 @@ Cùng một mã nguồn React/Vite (`src/`) được đóng gói thành:
 | macOS 11+ (Apple Silicon, Intel) | Tauri 2 (WKWebView) | `src-tauri/` | Không: build trên GitHub Actions |
 
 Mã định danh ứng dụng (Windows, Android, iOS; thử nghiệm): `vn.aitech.aiworkspace`.
-Phiên bản lấy theo `package.json` (hiện `6.11.30`): Tauri đọc trực tiếp; Android versionCode / iOS build ghi `61130`
+Phiên bản lấy theo `package.json` (hiện `6.12.9`): Tauri đọc trực tiếp; Android versionCode / iOS build ghi `61209`
 (cập nhật tay trong `android/app/build.gradle` và `ios/App/App.xcodeproj/project.pbxproj` khi đổi phiên bản).
 
 ## Kết nối AI Gateway
@@ -27,15 +27,14 @@ trên trang Đăng nhập. Origin của từng ứng dụng đã nằm trong `CL
 
 Quyền camera và micro (cho gọi thoại/video và Face ID) đã khai báo trong `AndroidManifest.xml` và `Info.plist`.
 
-**Không hiển thị địa chỉ AI Gateway** trong ứng dụng máy trạm: lần đầu mở, ứng dụng tự kết nối `DEFAULT_GATEWAY_URL`
-(AI-TECH Center); trang Đăng nhập chỉ hiện khung Tổ chức (không phân biệt On-Premise / On-Clouds) với ô **Chọn Tổ chức**: danh
-mục Tổ chức của AI Gateway đang kết nối, AI Gateway đã dùng thành công và `KNOWN_GATEWAYS` (tên Tổ chức đọc từ
-`/api/org/info`), cùng mục cuối "Tổ chức khác: nhập địa chỉ…". Ô nhập địa chỉ chỉ hiện khi chọn mục này hoặc khi AI Gateway
-không phản hồi; ô che ký tự (nút mắt để xem khi gõ), chặn sao chép. Tổ chức đã chọn được ghi nhớ sau lần đăng nhập thành
-công đầu tiên. Thông báo lỗi, chú thích thanh bên, trang Tích hợp MCP không có địa chỉ; menu chuột phải mặc định của WebView bị tắt ngoài ô nhập. Bản phát hành không có
+**Người dùng tự nhập địa chỉ AI Gateway**, ứng dụng không có danh sách AI Gateway / Tổ chức sẵn: lần đầu mở, trang Đăng
+nhập chỉ có ô nhập địa chỉ do Quản trị viên của Tổ chức cung cấp (`https://<tên miền>` hoặc `http://<địa chỉ IP>:<cổng>`).
+Kết nối được thì hiện khung Tổ chức (tên, mã, đọc từ `/api/org/info`; không phân biệt On-Premise / On-Clouds) và nút
+"Nhập địa chỉ AI Gateway khác". Ô nhập che ký tự (nút mắt để xem khi gõ), chặn sao chép. Địa chỉ chỉ được ghi nhớ (một địa
+chỉ, khóa `tara_gateway`) sau khi đăng nhập thành công trọn vẹn: PassCode trong thời hạn PassTime, hoặc FaceID sau khi Tổ chức
+chấp nhận thiết bị (mã xác nhận Email); danh sách `tara_gateways` của bản 6.12.8 trở về trước bị xóa khi ghi nhớ. Thông báo lỗi, chú thích thanh bên, trang Tích hợp MCP không có địa chỉ; menu chuột phải mặc định của WebView bị tắt ngoài ô nhập. Bản phát hành không có
 công cụ gỡ lỗi (Tauri release, `webContentsDebuggingEnabled: false`). Giới hạn: địa chỉ vẫn nằm trong bộ nhớ ứng dụng
-(localStorage) trên máy, trong `index.html` đóng gói (`DEFAULT_GATEWAY_URL`, `KNOWN_GATEWAYS`: không ghi IP nội bộ vào đây)
-và lộ qua lưu lượng mạng (DNS, kết nối TCP); bảo vệ thật sự là xác thực của AI Gateway, TLS, tường lửa / VPN.
+(localStorage) trên máy và lộ qua lưu lượng mạng (DNS, kết nối TCP); bảo vệ thật sự là xác thực của AI Gateway, TLS, tường lửa / VPN.
 
 **Cỡ chữ và phóng to trên Windows**: hai nút ở cuối thanh bên trái của AI Chat/Work và cuối danh sách hội thoại của
 Trao đổi trực tuyến (`src/components/ZoomControl.jsx`, `src/services/appZoom.js`):

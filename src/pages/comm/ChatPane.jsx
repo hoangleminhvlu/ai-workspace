@@ -7,7 +7,8 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import Markdown from '../../components/Markdown';
 import MessageActions from '../../components/MessageActions';
 import { messageHtml } from '../../components/clipboard';
-import { LocationChip, AnswerFooter } from '../../components/AnswerMeta';
+import { LocationChip, AnswerFooter, RouteChip, RouteNote } from '../../components/AnswerMeta';
+import { isAuto } from '../../components/modelCatalog';
 import { PROSE } from '../../components/answerFormat';
 import { AlertCircle, ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Loader2, Paperclip, Pencil, Phone, PhoneMissed, Reply, RotateCw, Send, Trash2, Users, Video, X } from 'lucide-react';
 import { Avatar } from './shared';
@@ -76,6 +77,7 @@ function MessageBubble({ msg, mine, showSender, replied, seen, aiConversation, o
             {msg.sender_name}
             {assistant && meta.model && <span className="font-mono font-normal text-fg-subtle" title={meta.runtime_name || undefined}>· {meta.model}</span>}
             {assistant && <LocationChip location={meta.location} />}
+            {assistant && meta.route && <RouteChip route={meta.route} />}
           </span>
         )}
         {replied && (
@@ -118,6 +120,7 @@ function MessageBubble({ msg, mine, showSender, replied, seen, aiConversation, o
             </>
           )}
         </div>
+        {assistant && !msg.deleted && <RouteNote route={meta.route} />}
         <div className={`flex items-center gap-1.5 px-1 mt-0.5 text-[10px] text-fg-subtle ${mine ? 'flex-row-reverse' : ''}`}>
           {/* Trợ lý AI: giờ bắt đầu → kết thúc · thời lượng · token (câu trả lời cũ chưa có thông tin này: chỉ giờ gửi và mô hình) */}
           {assistant && meta.started_at ? <AnswerFooter meta={meta} at={msg.created_at} className="px-0 mt-0" /> : (
@@ -314,8 +317,9 @@ export default function ChatPane({ conversation, me, thread, aiStream, typingNam
             <Avatar name="Trợ lý AI" kind="assistant" size="sm" />
             <div className="flex flex-col items-start min-w-0 max-w-[92%] sm:max-w-[85%]">
               <span className="text-[10px] font-semibold text-fg-muted px-1 mb-0.5 flex flex-wrap items-center gap-1.5">
-                <Bot size={11} /> Trợ lý AI <span className="font-mono font-normal text-fg-subtle">· {aiStream.model}</span>
+                <Bot size={11} /> Trợ lý AI {!isAuto(aiStream.model) && <span className="font-mono font-normal text-fg-subtle">· {aiStream.model}</span>}
                 <LocationChip location={aiStream.location} />
+                {(aiStream.route || aiStream.auto) && <RouteChip route={aiStream.route} pending />}
               </span>
               <div className="rounded-2xl px-3 py-2 text-sm bg-card border border-line break-words max-w-full">
                 {aiStream.text ? (

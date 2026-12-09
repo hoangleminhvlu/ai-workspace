@@ -8,16 +8,14 @@
 // 1. Web (https://<tên miền của Tổ chức>): AI Gateway là CHÍNH TÊN MIỀN đang mở AI Workspace — nginx của mỗi Tổ chức
 //    chuyển /api và /ws về Backend của Tổ chức đó, nên một bản build dùng chung cho mọi Tổ chức.
 // 2. Ứng dụng máy trạm (AI Workspace mở tại http://localhost trên máy Desktop, ứng dụng Desktop Tauri/Electron, Mobile
-//    Capacitor): không có tên miền của Tổ chức, người dùng chọn AI Gateway ngay trên trang Đăng nhập — On-Premise (http,
-//    IP/tên máy nội bộ) hoặc On-Clouds (https qua Internet). Địa chỉ chỉ được GHI NHỚ khi xác thực PassCode thành công
-//    (gatewayAPI.commit); trước đó là "AI Gateway ứng viên" trong bộ nhớ.
+//    Capacitor): không có tên miền của Tổ chức, người dùng TỰ NHẬP địa chỉ AI Gateway do Quản trị viên cung cấp ngay trên
+//    trang Đăng nhập — On-Premise (http, IP/tên máy nội bộ) hoặc On-Clouds (https qua Internet); không có danh sách sẵn.
+//    Địa chỉ chỉ được GHI NHỚ khi đăng nhập thành công (gatewayAPI.commit); trước đó là "AI Gateway ứng viên" trong bộ nhớ.
 // 3. API_GATEWAY_URL trong window.TARA_CONFIG (index.html): cố định một AI Gateway, không cho chọn.
 const GATEWAY_KEY = "tara_gateway";
-const GATEWAY_HISTORY_KEY = "tara_gateways";
-const MAX_GATEWAY_HISTORY = 8;
+const GATEWAY_HISTORY_KEY = "tara_gateways";   // danh sách AI Gateway của bản 6.12.8 trở về trước: chỉ còn để xóa
 const PROBE_TIMEOUT_MS = 8000;
 let candidateGateway = "";
-const knownOrgs = new Map();   // AI Gateway -> { org_id, org_name } đọc từ /api/org/info, lưu kèm khi ghi nhớ
 
 const trimUrl = (url) => String(url || "").trim().replace(/\/+$/, "");
 const readStorage = (key) => { try { return localStorage.getItem(key) || ""; } catch { return ""; } };
@@ -94,73 +92,27 @@ export const getGatewayConfig = () => {
 
 const gatewayUrl = () => getGatewayConfig().httpUrl;
 
-const readHistory = () => {
-  try {
-    const list = JSON.parse(readStorage(GATEWAY_HISTORY_KEY) || "[]");
-    return Array.isArray(list) ? list.filter(g => g && typeof g.url === "string" && normalizeGatewayUrl(g.url).url === g.url) : [];
-  } catch { return []; }
-};
-
 // Chọn / ghi nhớ AI Gateway của ứng dụng máy trạm (trang Đăng nhập)
 export const gatewayAPI = {
   isClientApp,
   // Địa chỉ đang dùng; '' khi ứng dụng máy trạm chưa chọn AI Gateway
   current: () => gatewayUrl(),
   saved: () => readStorage(GATEWAY_KEY),
-  // Danh sách gợi ý: đã dùng gần đây + KNOWN_GATEWAYS khai báo trong index.html
-  suggestions: () => {
-    const items = readHistory();
-    for (const url of window.TARA_CONFIG?.KNOWN_GATEWAYS || []) {
-      const normalized = normalizeGatewayUrl(url).url;
-      if (normalized && !items.some(g => g.url === normalized)) items.push({ url: normalized, org_id: "", org_name: "" });
-    }
-    return items;
-  },
-  // Thứ tự tự dò khi chưa ghi nhớ: chính địa chỉ đang mở (dev proxy / AI Gateway phục vụ luôn giao diện) rồi DEFAULT_GATEWAY_URL
-  discoveryOrder: () => {
-    const list = [];
-    if (pageMayBeGateway()) list.push(window.location.origin);
-    const fallback = normalizeGatewayUrl(window.TARA_CONFIG?.DEFAULT_GATEWAY_URL || "").url;
-    if (fallback && !list.includes(fallback)) list.push(fallback);
-    return list;
-  },
-  // Tổ chức của một AI Gateway (gợi ý trên trang Đăng nhập hiện tên Tổ chức, không hiện địa chỉ): { org_id, org_name } | null
-  describe: async (url) => {
-    const target = normalizeGatewayUrl(url).url;
-    if (!target) return null;
-    if (knownOrgs.has(target)) return knownOrgs.get(target);
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 4000);
-    try {
-      const res = await fetch(`${target}/api/org/info`, { signal: ctrl.signal });
-      const data = res.ok ? await res.json() : null;
-      if (!data?.org_id) return null;
-      const org = { org_id: String(data.org_id), org_name: String(data.org_name || "") };
-      knownOrgs.set(target, org);
-      return org;
-    } catch { return null; } finally { clearTimeout(timer); }
-  },
+  // Thứ tự tự dò khi chưa ghi nhớ: chỉ chính địa chỉ đang mở khi đó có thể là AI Gateway (dev proxy của Vite). Ứng dụng
+  // Desktop / Mobile không có danh sách AI Gateway sẵn: người dùng tự nhập địa chỉ do Quản trị viên của Tổ chức cung cấp.
+  discoveryOrder: () => (pageMayBeGateway() ? [window.location.origin] : []),
   // AI Gateway ứng viên trên trang Đăng nhập (chưa ghi nhớ)
   setCandidate: (url) => { candidateGateway = trimUrl(url); },
-  // Xác thực PassCode thành công: ghi nhớ AI Gateway để lần sau mở ứng dụng vào thẳng
+  // Đăng nhập thành công trọn vẹn (PassCode trong thời hạn PassTime, hoặc FaceID sau khi Tổ chức chấp nhận thiết bị): ghi
+  // nhớ AI Gateway để lần sau mở ứng dụng vào thẳng. Chỉ nhớ MỘT địa chỉ; danh sách AI Gateway của bản 6.12.8 trở về trước bị xóa.
   commit: (url = gatewayUrl()) => {
     const value = trimUrl(url);
     if (!isClientApp() || !value) return;
-    const org = knownOrgs.get(value) || {};
-    const history = [{ url: value, org_id: org.org_id || "", org_name: org.org_name || "", last_used: new Date().toISOString() },
-      ...readHistory().filter(g => g.url !== value)].slice(0, MAX_GATEWAY_HISTORY);
     try {
       localStorage.setItem(GATEWAY_KEY, value);
-      localStorage.setItem(GATEWAY_HISTORY_KEY, JSON.stringify(history));
-    } catch { /* trình duyệt chặn lưu trữ: lần sau chọn lại AI Gateway */ }
+      localStorage.removeItem(GATEWAY_HISTORY_KEY);
+    } catch { /* trình duyệt chặn lưu trữ: lần sau nhập lại địa chỉ AI Gateway */ }
     candidateGateway = "";
-  },
-  forget: (url) => {
-    const value = trimUrl(url);
-    try {
-      localStorage.setItem(GATEWAY_HISTORY_KEY, JSON.stringify(readHistory().filter(g => g.url !== value)));
-      if (readStorage(GATEWAY_KEY) === value) localStorage.removeItem(GATEWAY_KEY);
-    } catch { /* bỏ qua */ }
   },
 };
 
@@ -302,7 +254,6 @@ export const iThunderAPI = {
       if (!response.ok) return { status: "FAIL", detail: `Địa chỉ này chưa phải AI Gateway của iThunder AI OS (HTTP ${response.status}).` };
       const data = await response.json().catch(() => null);
       if (data?.status !== "SUCCESS" || !data.org_id) return { status: "FAIL", detail: "Địa chỉ này chưa phải AI Gateway của iThunder AI OS." };
-      knownOrgs.set(base, { org_id: data.org_id, org_name: data.org_name || data.org_id });
       return data;
     } catch (error) {
       console.warn("[iThunder API] Không đọc được thông tin Tổ chức của AI Gateway:", error);
@@ -1239,3 +1190,223 @@ export const getStoragePermission = (collection, userRole) => {
 
 // Ép buộc xuất bản đối tượng mặc định cho React SPA
 export default iThunderAPI;
+
+/**
+ * Bản Giáo dục (EDITION=edu) - /api/edu: Học kỳ, Môn, Lớp Học phần, đăng ký / xếp lớp / phân công (edu_lms trên AI Platform).
+ * Vai trò đọc lại từ OpenLDAP ở mỗi yêu cầu; giao diện chỉ ẩn / hiện nút, Backend kiểm tra quyền ở từng API.
+ */
+const eduQuery = (params = {}) => {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) query.set(key, value);
+  });
+  const text = query.toString();
+  return text ? `?${text}` : "";
+};
+const eduSend = (method, path, body, label) => stepUpSend(`/api/edu${path}`, method, body, label);
+const enc = encodeURIComponent;
+
+export const eduAPI = {
+  // { enabled, edition, role, can_read, can_manage, current_term: { term_id, label, ... } }
+  info: () => eduSend("GET", "/info", undefined, "truy vấn Bản Giáo dục"),
+  // { owner_id, departments, classes: [{ class_code, term_id, course_id, course_name, section, kind, role, conv_id, cloud_gid,
+  //   schedule }], course_requests, teach_requests }
+  me: () => eduSend("GET", "/me", undefined, "truy vấn lớp của tôi"),
+  terms: () => eduSend("GET", "/terms", undefined, "truy vấn học kỳ"),
+  termCourses: (term) => eduSend("GET", `/terms/${enc(term)}/courses`, undefined, "truy vấn môn mở trong học kỳ"),
+  // params { term, course, q, limit, offset } => { total, classes: [{ ..., capacity, enrolled, seats_left, schedule }] }
+  classes: (params) => eduSend("GET", `/classes${eduQuery(params)}`, undefined, "truy vấn Lớp Học phần"),
+  classDetail: (code) => eduSend("GET", `/classes/${enc(code)}`, undefined, "truy vấn Lớp Học phần"),
+  courses: (params) => eduSend("GET", `/courses${eduQuery(params)}`, undefined, "truy vấn môn học"),
+  departments: () => eduSend("GET", "/departments", undefined, "truy vấn Bộ môn"),
+
+  // Sinh viên
+  enroll: (classCode, labCode) => eduSend("POST", "/enroll", { class_code: classCode, lab_code: labCode || null }, "đăng ký Lớp Học phần"),
+  withdraw: (term, course) => eduSend("POST", "/withdraw", { term_id: term, course_id: course }, "rút môn học"),
+  requestCourse: (term, course) => eduSend("POST", "/course-requests", { term_id: term, course_id: course }, "đăng ký môn học"),
+  cancelRequest: (term, course) => eduSend("DELETE", `/course-requests/${enc(term)}/${enc(course)}`, undefined, "hủy đăng ký môn học"),
+
+  // Giảng viên
+  teachRequest: (code, note = "") => eduSend("POST", `/classes/${enc(code)}/teach-request`, { note }, "đăng ký giảng dạy"),
+
+  // Quản trị đào tạo / Trưởng Bộ môn / người giám sát môn
+  courseRequests: (params) => eduSend("GET", `/course-requests${eduQuery(params)}`, undefined, "truy vấn đăng ký môn học"),
+  teachRequests: (term) => eduSend("GET", `/teach-requests${eduQuery({ term })}`, undefined, "truy vấn đăng ký giảng dạy"),
+  // body { term_id, course_id, owner_ids?, class_code?, lab_code?, force? } => { placed, failed, warnings }
+  place: (body) => eduSend("POST", "/place", body, "xếp lớp"),
+  roster: (code) => eduSend("GET", `/classes/${enc(code)}/roster`, undefined, "truy vấn danh sách lớp"),
+  removeStudents: (code, ownerIds) => eduSend("POST", `/classes/${enc(code)}/remove`, { owner_ids: ownerIds }, "gỡ sinh viên"),
+  setTeachers: (code, ownerIds) => eduSend("PUT", `/classes/${enc(code)}/teachers`, { owner_ids: ownerIds }, "phân công giảng viên"),
+  // patch { capacity, status }
+  updateClass: (code, patch) => eduSend("PATCH", `/classes/${enc(code)}`, patch, "cập nhật Lớp Học phần"),
+  supervisors: (term, course) => eduSend("GET", `/supervisors/${enc(term)}/${enc(course)}`, undefined, "truy vấn người giám sát"),
+  setSupervisors: (term, course, ownerIds) => eduSend("PUT", `/supervisors/${enc(term)}/${enc(course)}`, { owner_ids: ownerIds }, "gán người giám sát"),
+
+  // Chỉ Quản trị đào tạo
+  // patch { status, start_date, end_date, reg_start, reg_end } (null = xóa ngày)
+  updateTerm: (term, patch) => eduSend("PATCH", `/terms/${enc(term)}`, patch, "cập nhật học kỳ"),
+  setDepartment: (course, department) => eduSend("PUT", `/courses/${enc(course)}/department`, { department }, "gán Bộ môn"),
+  summary: () => eduSend("GET", "/summary", undefined, "thống kê danh mục đào tạo"),
+
+  // ---------------- Bài tập & chấm AI (M5)
+  // GV / người quản lý môn: { manage: true, assignments: [{ id, title, component, max_score, weight, open_at, due_at, status,
+  //   scores_published, attachments, submitted, graded, ai_graded, ai_pending, ... }] }
+  // SV: { manage: false, assignments: [{ ..., can_submit, would_be_late, closed_reason, submission: { files, text, attempt,
+  //   submitted_at, late, score, feedback, graded } }] }
+  assignments: (code) => eduSend("GET", `/classes/${enc(code)}/assignments`, undefined, "truy vấn bài tập"),
+  // body { class_codes: [..], title, description, component (th|gk|bc|ex), max_score, weight, open_at, due_at, allow_late,
+  //   rubric, ai_enabled, ai_model, ai_runtime, status (draft|published|closed) }
+  createAssignment: (body) => eduSend("POST", "/assignments", body, "giao bài tập"),
+  updateAssignment: (id, patch) => eduSend("PATCH", `/assignments/${enc(id)}`, patch, "cập nhật bài tập"),
+  deleteAssignment: (id, force = false) => eduSend("DELETE", `/assignments/${enc(id)}${force ? "?force=true" : ""}`, undefined, "xóa bài tập"),
+  addAttachments: (id, files) => {
+    const form = new FormData();
+    [...files].forEach(f => form.append("files", f));
+    return stepUpSend(`/api/edu/assignments/${enc(id)}/attachments`, "POST", form, "đính kèm đề bài", { form: true });
+  },
+  removeAttachment: (id, name) => eduSend("DELETE", `/assignments/${enc(id)}/attachments/${enc(name)}`, undefined, "xóa tệp đề bài"),
+  // files: FileList | File[]; keepFiles: nộp lại chỉ sửa nội dung, giữ tệp đã nộp
+  submit: (id, files, text = "", keepFiles = false) => {
+    const form = new FormData();
+    [...(files || [])].forEach(f => form.append("files", f));
+    form.append("text", text || "");
+    form.append("keep_files", keepFiles ? "true" : "false");
+    return stepUpSend(`/api/edu/assignments/${enc(id)}/submit`, "POST", form, "nộp bài", { form: true });
+  },
+  unsubmit: (id) => eduSend("DELETE", `/assignments/${enc(id)}/submit`, undefined, "rút bài nộp"),
+  // { assignment, rows: [{ owner_id, submission: {..., ai_status, ai_score, ai_feedback, ai_criteria, ai_error, score,
+  //   feedback} | null, left_class? }], names }
+  submissions: (id) => eduSend("GET", `/assignments/${enc(id)}/submissions`, undefined, "truy vấn bài nộp"),
+  // grades: [{ owner_id, score (null = bỏ điểm), feedback }]
+  setGrades: (id, grades) => eduSend("PUT", `/assignments/${enc(id)}/grades`, { grades }, "chấm điểm"),
+  acceptAI: (id, ownerIds = null) => eduSend("POST", `/assignments/${enc(id)}/accept-ai`, { owner_ids: ownerIds }, "nhận điểm AI"),
+  // body { owner_ids?, regrade?, model?, runtime? } => { queued: [owner_id], model }
+  aiGrade: (id, body = {}) => eduSend("POST", `/assignments/${enc(id)}/ai-grade`, body, "chấm AI"),
+  rubricTemplates: () => eduSend("GET", "/rubric-templates", undefined, "truy vấn mẫu tiêu chí chấm"),
+  // { manage, weights, components: [{ id, label, weight }], assignments: [cột], rows: [{ owner_id, lab, cells: { [id]: { score,
+  //   state } }, components: { th: { score, source, note } ... }, process, total }], names? }
+  gradebook: (code) => eduSend("GET", `/classes/${enc(code)}/gradebook`, undefined, "truy vấn bảng điểm"),
+  // body { term_id, course_id, owner_id, component, score (null = bỏ nhập đè), note }
+  setComponent: (body) => eduSend("PUT", "/grades", body, "nhập điểm thành phần"),
+  // ---------------- Thi / Kiểm tra (M6)
+  // GV / người quản lý môn: { manage: true, exams: [{ id, title, kind (file|quiz), component, max_score, weight, class_codes,
+  //   start_at, end_at, grace_minutes, room, allowed_ips, proctors, require_checkin, quiz_options, variants: [{ code, paper,
+  //   questions, total }], status (draft|scheduled|closed), phase, scores_published, started, submitted, graded, checked_in }] }
+  // SV: { manage: false, your_ip, exams: [{ ..., phase, start_reason, submit_reason, attempt: { variant, started_at,
+  //   checked_in, files, text, answers, attempt, submitted_at, late, paper, questions, score, feedback, graded } | null }] }
+  exams: (code) => eduSend("GET", `/classes/${enc(code)}/exams`, undefined, "truy vấn ca thi"),
+  proctoring: () => eduSend("GET", "/exams/proctoring", undefined, "truy vấn ca coi thi"),
+  exam: (id) => eduSend("GET", `/exams/${enc(id)}`, undefined, "truy vấn ca thi"),
+  createExam: (body) => eduSend("POST", "/exams", body, "tạo ca thi"),
+  updateExam: (id, patch) => eduSend("PATCH", `/exams/${enc(id)}`, patch, "cập nhật ca thi"),
+  deleteExam: (id, force = false) => eduSend("DELETE", `/exams/${enc(id)}${force ? "?force=true" : ""}`, undefined, "xóa ca thi"),
+  // Thêm / thay mã đề: tệp đề (thay toàn bộ khi chọn tệp mới), đáp án trắc nghiệm (nội dung hoặc tệp .asw / .txt)
+  setVariant: (id, code, files, keyText, keyFile) => {
+    const form = new FormData();
+    form.append("code", code);
+    [...(files || [])].forEach(f => form.append("files", f));
+    if (keyText) form.append("key_text", keyText);
+    if (keyFile) form.append("key_file", keyFile);
+    return stepUpSend(`/api/edu/exams/${enc(id)}/variants`, "POST", form, "cập nhật mã đề", { form: true });
+  },
+  removeVariant: (id, code) => eduSend("DELETE", `/exams/${enc(id)}/variants/${enc(code)}`, undefined, "xóa mã đề"),
+  startExam: (id) => eduSend("POST", `/exams/${enc(id)}/start`, undefined, "bắt đầu làm bài thi"),
+  // answers: { "Q.1": ["A"], ... } (trắc nghiệm); keepFiles: nộp lại giữ tệp đã nộp
+  submitExam: (id, { files, text = "", answers = {}, keepFiles = false } = {}) => {
+    const form = new FormData();
+    [...(files || [])].forEach(f => form.append("files", f));
+    form.append("text", text || "");
+    form.append("answers", JSON.stringify(answers || {}));
+    form.append("keep_files", keepFiles ? "true" : "false");
+    return stepUpSend(`/api/edu/exams/${enc(id)}/submit`, "POST", form, "nộp bài thi", { form: true });
+  },
+  // { manage (GV: có bài làm, điểm), exam, rows: [{ owner_id, outside, attempt: {...} | null }], names }
+  attendance: (id) => eduSend("GET", `/exams/${enc(id)}/attendance`, undefined, "truy vấn danh sách dự thi"),
+  checkin: (id, ownerIds, undo = false, note = "") => eduSend("POST", `/exams/${enc(id)}/checkin`, { owner_ids: ownerIds, undo, note }, "điểm danh dự thi"),
+  setExamGrades: (id, grades) => eduSend("PUT", `/exams/${enc(id)}/grades`, { grades }, "chấm điểm thi"),
+  // source quiz: điểm phiếu quy về thang ca thi; ai: điểm AI
+  acceptExam: (id, source, ownerIds = null) => eduSend("POST", `/exams/${enc(id)}/accept`, { source, owner_ids: ownerIds }, "nhận điểm tự chấm"),
+  aiGradeExam: (id, body = {}) => eduSend("POST", `/exams/${enc(id)}/ai-grade`, body, "chấm AI bài thi"),
+  // ---------------- Tốt nghiệp (M7)
+  // { settings: { grad_course_ids, intern_course_ids, specs, criteria: [{ key, label, weight }], council_weight, mentor_weight,
+  //   midterm_slots: [{ id, start_at, end_at, room, capacity }], reg_start, reg_end, results_published }, manage, reg_open,
+  //   student: { classes, thesis } | null, mentoring: [hồ sơ], councils_member: [{ ...Hội đồng, theses }],
+  //   managed: { classes (null = cả HK), theses, candidates: [{ owner_id, class_code }], councils } | null, names }
+  // Hồ sơ: { id, owner_id, class_code, spec, title, summary, mentor_id, co_mentor_id, mentor_status, mentor_note, council,
+  //   council_id, midterm_slot, files, mentor_score, mentor_comment, marks: { GV: { criteria, score, note } }, council_score,
+  //   final_score, eligibility }
+  graduation: (term) => eduSend("GET", `/graduation/${enc(term)}`, undefined, "truy vấn Tốt nghiệp"),
+  gradSettings: (term, body) => eduSend("PUT", `/graduation/${enc(term)}/settings`, body, "cấu hình Tốt nghiệp"),
+  proposeThesis: (term, body) => eduSend("POST", `/graduation/${enc(term)}/thesis`, body, "đề xuất đề tài Tốt nghiệp"),
+  createThesis: (term, body) => eduSend("POST", `/graduation/${enc(term)}/theses`, body, "tạo hồ sơ Tốt nghiệp"),
+  updateThesis: (id, patch) => eduSend("PATCH", `/theses/${enc(id)}`, patch, "cập nhật hồ sơ Tốt nghiệp"),
+  deleteThesis: (id) => eduSend("DELETE", `/theses/${enc(id)}`, undefined, "xóa hồ sơ Tốt nghiệp"),
+  mentorDecision: (id, accept, note = "") => eduSend("POST", `/theses/${enc(id)}/decision`, { accept, note }, "duyệt hướng dẫn"),
+  chooseMidterm: (id, slot) => eduSend("POST", `/theses/${enc(id)}/midterm`, { slot }, "đăng ký Bảo vệ giữa kỳ"),
+  mentorScore: (id, score, comment = "") => eduSend("PUT", `/theses/${enc(id)}/mentor-score`, { score, comment }, "chấm điểm GVHD"),
+  councilMark: (id, criteria, note = "", memberId = null) => eduSend("PUT", `/theses/${enc(id)}/marks`, { criteria, note, member_id: memberId }, "chấm điểm Hội đồng"),
+  thesisFiles: (id, files) => {
+    const form = new FormData();
+    [...files].forEach(f => form.append("files", f));
+    return stepUpSend(`/api/edu/theses/${enc(id)}/files`, "POST", form, "tải tệp hồ sơ", { form: true });
+  },
+  removeThesisFile: (id, name) => eduSend("DELETE", `/theses/${enc(id)}/files/${enc(name)}`, undefined, "xóa tệp hồ sơ"),
+  createCouncil: (term, body) => eduSend("POST", `/graduation/${enc(term)}/councils`, body, "tạo Hội đồng"),
+  updateCouncil: (id, patch) => eduSend("PATCH", `/councils/${enc(id)}`, patch, "cập nhật Hội đồng"),
+  deleteCouncil: (id) => eduSend("DELETE", `/councils/${enc(id)}`, undefined, "xóa Hội đồng"),
+  // ---------------- Thực tập (M7)
+  // { intern_course_ids, manage, programs: [{ id, code, name, host, description, duration, cost, url, mentors, capacity,
+  //   status, accepted, applied }], student: { classes, internships } | null, mentoring: [hồ sơ, không có điểm],
+  //   managed: { classes (null = cả HK), internships } | null, names }
+  internships: (term) => eduSend("GET", `/internships/${enc(term)}`, undefined, "truy vấn Thực tập"),
+  createProgram: (term, body) => eduSend("POST", `/internships/${enc(term)}/programs`, body, "tạo Xưởng thực tập"),
+  updateProgram: (id, patch) => eduSend("PATCH", `/intern-programs/${enc(id)}`, patch, "cập nhật Xưởng thực tập"),
+  deleteProgram: (id) => eduSend("DELETE", `/intern-programs/${enc(id)}`, undefined, "xóa Xưởng thực tập"),
+  applyInternship: (term, body) => eduSend("POST", `/internships/${enc(term)}/apply`, body, "đăng ký thực tập"),
+  withdrawInternship: (id) => eduSend("POST", `/internships/${enc(id)}/withdraw`, undefined, "rút đăng ký thực tập"),
+  internDecision: (id, accept, note = "") => eduSend("POST", `/internships/${enc(id)}/decision`, { accept, note }, "duyệt thực tập"),
+  companyReview: (id, confirmed, note) => eduSend("POST", `/internships/${enc(id)}/company`, { confirmed, note }, "nhận xét thực tập"),
+  gradeInternship: (id, score, feedback = "") => eduSend("PUT", `/internships/${enc(id)}/grade`, { score, feedback }, "chấm thực tập"),
+  publishInternships: (term, classCode, published) => eduSend("POST", `/internships/${enc(term)}/publish`, { class_code: classCode, published }, "công bố điểm thực tập"),
+  internFiles: (id, files) => {
+    const form = new FormData();
+    [...files].forEach(f => form.append("files", f));
+    return stepUpSend(`/api/edu/internships/${enc(id)}/files`, "POST", form, "tải báo cáo thực tập", { form: true });
+  },
+  removeInternFile: (id, name) => eduSend("DELETE", `/internships/${enc(id)}/files/${enc(name)}`, undefined, "xóa báo cáo thực tập"),
+  // DevOps Lab (M8): { admin, ended, servers, options: [{ course_id, course_name, servers }], containers, managed, passcode_hint }
+  devops: (term) => eduSend("GET", `/devops${eduQuery({ term })}`, undefined, "truy vấn DevOps Lab"),
+  buildDevops: (body) => eduSend("POST", "/devops/build", body, "xây DevOps"),
+  refreshDevops: (id) => eduSend("POST", `/devops/containers/${enc(id)}/refresh`, {}, "kiểm tra DevOps"),
+  removeDevops: (id) => eduSend("DELETE", `/devops/containers/${enc(id)}`, undefined, "xóa DevOps"),
+  devopsCourse: (term, course, refresh = false) => eduSend("GET", `/devops/course/${enc(term)}/${enc(course)}${refresh ? "?refresh=1" : ""}`, undefined, "truy vấn DevOps của môn"),
+  devopsAssign: (term, course, serverIds) => eduSend("PUT", `/devops/course/${enc(term)}/${enc(course)}/servers`, { server_ids: serverIds }, "gán máy chủ DevOps"),
+  devopsBulkBuild: (term, course, serverId, ownerIds) => eduSend("POST", `/devops/course/${enc(term)}/${enc(course)}/build`, { server_id: serverId, owner_ids: ownerIds }, "xây DevOps cho SV"),
+  devopsBulkRemove: (term, course, serverId, ownerIds) => eduSend("POST", `/devops/course/${enc(term)}/${enc(course)}/remove`, { server_id: serverId, owner_ids: ownerIds }, "xóa DevOps của SV"),
+  devopsServers: () => eduSend("GET", "/devops/servers", undefined, "truy vấn máy chủ Lab"),
+  createDevopsServer: (id, body) => eduSend("POST", `/devops/servers/${enc(id)}`, body, "thêm máy chủ Lab"),
+  updateDevopsServer: (id, body) => eduSend("PATCH", `/devops/servers/${enc(id)}`, body, "sửa máy chủ Lab"),
+  deleteDevopsServer: (id) => eduSend("DELETE", `/devops/servers/${enc(id)}`, undefined, "xóa máy chủ Lab"),
+  checkDevopsServer: (id) => eduSend("POST", `/devops/servers/${enc(id)}/check`, {}, "kiểm tra máy chủ Lab"),
+  refreshDevopsServer: (id) => eduSend("POST", `/devops/servers/${enc(id)}/refresh`, {}, "kiểm tra DevOps trên máy chủ"),
+  devopsStale: () => eduSend("GET", "/devops/stale", undefined, "truy vấn DevOps của HK đã kết thúc"),
+  removeStaleDevops: (ids) => eduSend("POST", "/devops/stale/remove", { ids }, "xóa DevOps của HK đã kết thúc"),
+  // Lưu trữ AI-LMS (M9, chỉ đọc): { roots: [{ area, path, course_id, course_name, label }] }
+  archive: () => eduSend("GET", "/archive", undefined, "truy vấn Lưu trữ AI-LMS"),
+  archiveList: (area, path) => eduSend("GET", `/archive/list${eduQuery({ area, path })}`, undefined, "truy vấn Lưu trữ AI-LMS"),
+  archiveFileUrl: (area, path) => `/archive/file${eduQuery({ area, path })}`,
+  // Tải tệp (đề / bài nộp / bảng điểm CSV) qua phiên đăng nhập rồi lưu về máy
+  download: async (path, filename) => {
+    const res = await stepUpSend(`/api/edu${path}`, "GET", undefined, "tải tệp", { raw: true });
+    if (!(res instanceof Response)) return res;
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return { status: "SUCCESS" };
+  },
+};

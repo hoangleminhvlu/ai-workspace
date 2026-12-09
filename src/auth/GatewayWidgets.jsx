@@ -1,9 +1,9 @@
 // Khối chọn AI Gateway và hiển thị Tổ chức trên các màn hình xác thực (tách từ App.jsx)
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Loader2, Building2, Eye, EyeOff
 } from 'lucide-react';
-import { gatewayAPI, normalizeGatewayUrl } from '../services/api';
+import { normalizeGatewayUrl } from '../services/api';
 import { OTHER_ORG_HINT, ONPREM_ORG_HINT, isSafeWorkspaceUrl } from './gatewayUtils';
 
 // Chọn Tổ chức khác rồi chuyển sang AI Workspace của Tổ chức đó (AI Gateway chạy trên Internet)
@@ -37,63 +37,21 @@ const OrgSwitcher = ({ organizations, onSwitch }) => {
   );
 };
 
-// Ứng dụng máy trạm: chọn Tổ chức khác ngay trong khung Tổ chức (không hiển thị địa chỉ AI Gateway, không phân biệt
-// On-Premise / On-Clouds). Danh sách gộp: danh mục Tổ chức của AI Gateway đang kết nối, AI Gateway đã dùng thành công và
-// AI Gateway khai báo sẵn (KNOWN_GATEWAYS, tên Tổ chức đọc từ /api/org/info) để luôn chọn quay về được. Mục cuối cho nhập
-// địa chỉ AI Gateway do Quản trị viên cung cấp (AI Gateway nội bộ của Tổ chức không có trong danh sách).
-export const MANUAL_GATEWAY = '__manual__';
-
-const ClientOrgSwitcher = ({ org, onSwitch, onManual, disabled }) => {
-  const [known, setKnown] = useState(() => gatewayAPI.suggestions());
-  const [target, setTarget] = useState('');
-  useEffect(() => {
-    let alive = true;
-    known.filter(g => !g.org_id).forEach(g => {
-      gatewayAPI.describe(g.url).then(info => {
-        if (alive && info) setKnown(list => list.map(x => (x.url === g.url ? { ...x, ...info } : x)));
-      });
-    });
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const current = gatewayAPI.current();
-  const choices = new Map();
-  for (const o of org.organizations || []) {
-    if (!o.current && o.org_id !== org.orgId && isSafeWorkspaceUrl(o.workspace_url)) {
-      choices.set(o.org_id, { org_id: o.org_id, org_name: o.org_name || o.org_id, url: o.workspace_url });
-    }
-  }
-  for (const g of known) {
-    if (g.org_id && g.org_id !== org.orgId && g.url !== current && !choices.has(g.org_id)) {
-      choices.set(g.org_id, { org_id: g.org_id, org_name: g.org_name || g.org_id, url: g.url });
-    }
-  }
-  const list = [...choices.values()].sort((a, b) => a.org_name.localeCompare(b.org_name, 'vi'));
-  const chosen = list.find(o => o.org_id === target);
-  return (
-    <div className="mt-2 flex flex-col gap-2">
-      <label htmlFor="org-switch" className="text-[11px] text-slate-400 leading-relaxed">
-        Không phải Tổ chức của bạn? Chọn Tổ chức để làm việc:
-      </label>
-      <div className="flex gap-2">
-        <select id="org-switch" value={target} disabled={disabled}
-          onChange={e => { if (e.target.value === MANUAL_GATEWAY) { setTarget(''); onManual(); } else setTarget(e.target.value); }}
-          className="flex-1 min-w-0 bg-slate-900 border border-slate-600 text-slate-100 text-xs rounded-lg px-2 py-1.5 focus:outline-none focus:border-cyan-400">
-          <option value="">— Chọn Tổ chức —</option>
-          {list.map(o => <option key={o.org_id} value={o.org_id}>{o.org_name} ({o.org_id})</option>)}
-          <option value={MANUAL_GATEWAY}>Tổ chức khác: nhập địa chỉ do Quản trị viên cung cấp…</option>
-        </select>
-        <button type="button" disabled={!chosen || disabled} onClick={() => { onSwitch(chosen.url); setTarget(''); }}
-          className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white disabled:bg-slate-700 disabled:text-slate-400 transition-colors">
-          Chuyển
-        </button>
-      </div>
-    </div>
-  );
-};
+// Ứng dụng máy trạm: không có danh sách Tổ chức / AI Gateway để chọn. Muốn vào Tổ chức khác thì nhập địa chỉ AI Gateway do
+// Quản trị viên của Tổ chức đó cung cấp (địa chỉ mới chỉ được ghi nhớ sau khi đăng nhập thành công).
+// onManual trống: đang mở ô nhập địa chỉ, không cần nút.
+const ClientGatewayChange = ({ onManual, disabled }) => onManual && (
+  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+    <span className="text-[11px] text-slate-400 leading-relaxed">Không phải Tổ chức của bạn?</span>
+    <button type="button" onClick={onManual} disabled={disabled}
+      className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-100 disabled:text-slate-500 transition-colors">
+      Nhập địa chỉ AI Gateway khác
+    </button>
+  </div>
+);
 
 // Khối "Tổ chức" trên trang Đăng nhập: người dùng biết mình đang vào AI Workspace của Tổ chức nào trước khi nhập PassCode.
-// client: ứng dụng máy trạm (chọn Tổ chức bằng ClientOrgSwitcher, không hiện mạng Internet / nội bộ).
+// client: ứng dụng máy trạm (đổi Tổ chức bằng cách nhập địa chỉ AI Gateway khác, không hiện mạng Internet / nội bộ).
 export const GatewayOrgCard = ({ org, onRetry, onSwitch, onManual, client = false, disabled = false }) => {
   if (org.status === 'none') return null;   // ứng dụng máy trạm chưa có AI Gateway: chỉ hiện ô nhập địa chỉ
   if (org.status === 'loading') {
@@ -126,7 +84,7 @@ export const GatewayOrgCard = ({ org, onRetry, onSwitch, onManual, client = fals
         Mã Tổ chức: {org.orgId}{org.location ? ` · Máy chủ: ${org.location}` : ''}
       </div>
       {client
-        ? <ClientOrgSwitcher org={org} onSwitch={onSwitch} onManual={onManual} disabled={disabled} />
+        ? <ClientGatewayChange onManual={onManual} disabled={disabled} />
         : org.switchEnabled
           ? <OrgSwitcher organizations={org.organizations} onSwitch={onSwitch} />
           : <div className="text-[11px] text-slate-400 mt-2 leading-relaxed">{org.network === 'onpremise' ? ONPREM_ORG_HINT : OTHER_ORG_HINT}</div>}
@@ -134,8 +92,8 @@ export const GatewayOrgCard = ({ org, onRetry, onSwitch, onManual, client = fals
   );
 };
 
-// Ứng dụng máy trạm: nhập địa chỉ AI Gateway do Quản trị viên cung cấp. Chỉ hiện khi chọn "Tổ chức khác" hoặc khi AI
-// Gateway hiện tại không phản hồi. Ô nhập che ký tự (nút mắt để xem khi gõ), chặn sao chép; địa chỉ chỉ được ghi nhớ
+// Ứng dụng máy trạm: nhập địa chỉ AI Gateway do Quản trị viên cung cấp. Hiện khi chưa có AI Gateway (lần đầu mở ứng dụng),
+// khi bấm "Nhập địa chỉ AI Gateway khác" hoặc khi AI Gateway hiện tại không phản hồi. Ô nhập che ký tự (nút mắt để xem khi gõ), chặn sao chép; địa chỉ chỉ được ghi nhớ
 // sau khi xác thực PassCode thành công và không hiển thị lại.
 export const GatewayAddressForm = ({ status, onConnect, onCancel, disabled }) => {
   const [text, setText] = useState('');
@@ -150,7 +108,7 @@ export const GatewayAddressForm = ({ status, onConnect, onCancel, disabled }) =>
   return (
     <form onSubmit={(e) => { e.preventDefault(); connect(); }} className="w-full mt-4 text-left flex flex-col gap-2">
       <label htmlFor="gateway-address" className="text-[11px] text-slate-400 leading-relaxed">
-        Địa chỉ AI Workspace / AI Gateway do Quản trị viên của Tổ chức cung cấp:
+        Nhập địa chỉ AI Gateway do Quản trị viên của Tổ chức cung cấp, dạng https://&lt;tên miền&gt; hoặc http://&lt;địa chỉ IP&gt;:&lt;cổng&gt;:
       </label>
       <div className="flex gap-2">
         <div className="relative flex-1 min-w-0">

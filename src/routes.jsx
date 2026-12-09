@@ -3,7 +3,7 @@
  * Tập tin điều phối môi trường Desktop App độc lập cho máy trạm.
  */
 
-import React from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import App from './App'; // Component giao diện chính chứa Workspace/Login tích hợp của bạn
 import KnowledgeManager from './pages/KnowledgeManager'; // Trang phụ quản trị nâng cao chuyên sâu
@@ -13,6 +13,10 @@ import McpManager from './pages/McpManager'; // Trang phụ Tích hợp MCP (MCP
 import CommManager from './pages/CommManager'; // Trang phụ Trao đổi trực tuyến (Text Chat người dùng/nhóm/Trợ lý AI)
 import ArchiveManager from './pages/comm/ArchiveManager'; // Lưu trữ nhóm đã kết thúc (Quản trị viên, chỉ đọc)
 import HistoryManager from './pages/HistoryManager'; // Trang phụ Lịch sử Làm việc (phiên hội thoại trên các Kho Tri thức)
+import { loadEduInfo } from './pages/edu/useEduInfo'; // Bản Giáo dục có bật trên AI Platform đang kết nối không
+// Bản Giáo dục: tải riêng (chunk khác) khi mở /edu, người dùng Tổ chức không bật EDU không tải mã này
+const EduManager = React.lazy(() => import('./pages/EduManager')); // Lớp Học phần, Thời khóa biểu, đăng ký, xếp lớp, quản trị đào tạo
+const EduClassPage = React.lazy(() => import('./pages/edu/ClassPage')); // Một Lớp HP – Bài tập, chấm AI, Bảng điểm
 import CommProvider from './comm/CommProvider'; // Kết nối /ws/comm dùng chung: cuộc gọi đến đổ chuông ở mọi trang
 
 // --- RÀO CHẮN BẢO MẬT PHÂN QUYỀN (ROUTER GUARD) ---
@@ -32,6 +36,22 @@ const MonitorRoute = ({ children }) => {
   let role = '';
   try { role = JSON.parse(localStorage.getItem("tara_user") || "null")?.userRole || ''; } catch { /* phiên hỏng */ }
   return ['admin', 'manager'].includes(role) ? <ProtectedRoute>{children}</ProtectedRoute> : <Navigate to="/" replace />;
+};
+
+// Bản Giáo dục: chỉ mở khi AI Platform của Tổ chức bật EDITION=edu (GET /api/edu/info); không bật => về trang chủ.
+// Quyền chi tiết (xem danh mục, quản trị) vẫn do AI Platform kiểm tra ở từng API /api/edu/*.
+const EduLoading = () => <div className="h-app flex items-center justify-center text-xs text-fg-subtle">Đang tải...</div>;
+
+const EduRoute = ({ children }) => {
+  const [info, setInfo] = useState(undefined);   // undefined: đang hỏi AI Platform
+  useEffect(() => {
+    let alive = true;
+    loadEduInfo().then(res => { if (alive) setInfo(res); });
+    return () => { alive = false; };
+  }, []);
+  if (info === undefined) return <ProtectedRoute><EduLoading /></ProtectedRoute>;
+  if (!info?.enabled) return <Navigate to="/" replace />;
+  return <ProtectedRoute><Suspense fallback={<EduLoading />}>{children}</Suspense></ProtectedRoute>;
 };
 
 export default function AppRoutes() {
@@ -108,6 +128,24 @@ export default function AppRoutes() {
           <ProtectedRoute>
             <HistoryManager />
           </ProtectedRoute>
+        }
+      />
+
+      {/* 8. Bản Giáo dục (EDITION=edu): lớp của tôi, Thời khóa biểu, đăng ký học phần, quản lý lớp, quản trị đào tạo */}
+      <Route
+        path="/edu"
+        element={
+          <EduRoute>
+            <EduManager />
+          </EduRoute>
+        }
+      />
+      <Route
+        path="/edu/class/:code"
+        element={
+          <EduRoute>
+            <EduClassPage />
+          </EduRoute>
         }
       />
 

@@ -14,18 +14,16 @@
          API_GATEWAY_URL để trống = AI Gateway là chính tên miền đang mở AI Workspace (nginx của mỗi Tổ chức chuyển /api,
          /ws về Backend của Tổ chức đó): một bản build dùng chung cho mọi Tổ chức. Điền API_GATEWAY_URL (và WS_GATEWAY_URL)
          chỉ khi muốn CỐ ĐỊNH một AI Gateway ở tên miền khác, vd. "https://aigate.is-tech.vn" / "wss://aigate.is-tech.vn".
-         Ứng dụng máy trạm (http://localhost trên máy Desktop, ứng dụng Desktop/Mobile) chọn AI Gateway trên trang Đăng nhập:
-           DEFAULT_GATEWAY_URL: AI Gateway thử kết nối khi người dùng chưa chọn (sau chính địa chỉ đang mở)
-           KNOWN_GATEWAYS     : các AI Gateway gợi ý sẵn (giao diện chỉ hiện tên Tổ chức, không hiện địa chỉ).
-           Hai giá trị này được đóng gói nguyên văn vào ứng dụng Windows, Android, iOS: ai giải nén bộ cài cũng đọc được.
-           Chỉ ghi AI Gateway On-Clouds công khai; KHÔNG ghi địa chỉ IP / tên máy nội bộ của AI Gateway On-Premise
-           (người dùng nhập địa chỉ do Quản trị viên cung cấp một lần, ứng dụng ghi nhớ và không hiển thị lại). -->
+         Ứng dụng máy trạm (http://localhost trên máy Desktop, ứng dụng Desktop/Mobile) KHÔNG có danh sách AI Gateway sẵn:
+           người dùng tự nhập địa chỉ AI Gateway do Quản trị viên của Tổ chức cung cấp (https://<tên miền> hoặc
+           http://<địa chỉ IP>:<cổng>); ứng dụng ghi nhớ sau khi đăng nhập thành công và không hiển thị lại.
+         WEB_APP_ACCESS: Web App trên trình duyệt đã ĐÓNG mặc định: trình duyệt chỉ thấy trang giới thiệu iThunder AI OS, tải
+           tài liệu TL1 và tải Desktop App / Mobile App (src/auth/WebPortal.jsx). Ghi WEB_APP_ACCESS: true trong index.html trên
+           máy chủ Web của một Tổ chức để mở lại Web App cho Tổ chức đó. Không ảnh hưởng ứng dụng Desktop / Mobile. -->
     <script>
       window.TARA_CONFIG = {
         API_GATEWAY_URL: "",
-        WS_GATEWAY_URL: "",
-        DEFAULT_GATEWAY_URL: "https://aigate.is-tech.vn",
-        KNOWN_GATEWAYS: ["https://aigate.is-tech.vn", "https://ai-tech.vlu.edu.vn", "https://toboit.is-tech.vn", "https://vlsc.is-tech.vn"]
+        WS_GATEWAY_URL: ""
       };
     </script>
 
