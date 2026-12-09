@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Tauri gộp tệp này vào Info.plist của bản macOS (.app). Bản Windows không dùng. -->
+	<key>CFBundleDevelopmentRegion</key>
+	<string>vi</string>
+	<key>NSCameraUsageDescription</key>
+	<string>AI Workspace dùng camera cho cuộc gọi video và Face ID đăng nhập.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>AI Workspace dùng micro cho cuộc gọi thoại và video.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>AI Workspace kết nối AI Gateway On-Premise trong mạng nội bộ của Tổ chức.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+</plist>
