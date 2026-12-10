@@ -1,12 +1,16 @@
 // Kho Dữ liệu của Kho Tri thức đang chọn (thanh bên phải và trình xem tệp trong khung AI Chat/Work):
+// mọi loại dữ liệu (văn bản, ảnh, âm thanh, video...) kèm Metadata, tìm theo Metadata trong các Kho được đọc;
 // danh sách theo từng cấp thư mục, tệp chỉ còn trong Kho Tri thức, xem / tải / xóa / RAG từng tệp, tải lên, RAG theo thư mục.
 // Tách từ App.jsx. Tham số:
 //   activeDomain, viewState  : Kho đang chọn và phân cảnh (chỉ nạp danh sách khi ở WORKSPACE)
 //   refreshCollections()     : làm mới số tệp / số đoạn của các Kho Tri thức sau khi dữ liệu thay đổi
 //   runSync(subdir, force)   : RAG một thư mục và báo kết quả trong khung Chat (do App cung cấp)
 import { useRef, useState, useEffect } from 'react';
-import iThunderAPI from '../services/api';
+import iThunderAPI, { dataMetaAPI } from '../services/api';
+import { viewKind } from './fileKinds';
 import useLatestCallback from '../hooks/useLatestCallback';
+
+const MEDIA_PREVIEW_MAX_BYTES = 300 * 1024 * 1024;
 
 export default function useDataStore({ activeDomain, viewState, refreshCollections, runSync }) {
   // Kho Dữ liệu (tập tin trên máy chủ Backend) của kho đang chọn — bảng quản trị ở RightSidebar
@@ -27,6 +31,12 @@ export default function useDataStore({ activeDomain, viewState, refreshCollectio
   const [dataBusyPath, setDataBusyPath] = useState(null);   // Tệp đang đồng bộ/xóa; '__upload__' khi đang tải lên
   const [autoSyncUpload, setAutoSyncUpload] = useState(true);
   const [viewer, setViewer] = useState(null);               // Tập tin đang xem trong cửa sổ Chat/Work
+  // Định dạng được lưu trong Kho (AI Platform: DATA_STORE_EXTENSIONS) và Metadata có bật không
+  const [allowedExtensions, setAllowedExtensions] = useState([]);
+  const [metadataEnabled, setMetadataEnabled] = useState(false);
+  // Tìm theo Metadata: null = không tìm; [] = không có kết quả
+  const [metaResults, setMetaResults] = useState(null);
+  const [metaSearching, setMetaSearching] = useState(false);
   const dataFileInputRef = useRef(null);
   const dataRequestRef = useRef(0);                         // Bỏ kết quả cũ khi người dùng đã đổi kho trong lúc chờ
   const viewerRequestRef = useRef(0);
@@ -58,6 +68,8 @@ export default function useDataStore({ activeDomain, viewState, refreshCollectio
         setDataFiles(res.files);
         setRagOnlyFiles(Array.isArray(res.rag_only) ? res.rag_only : []);
         setRagListError(res.rag_error || '');
+        setAllowedExtensions(Array.isArray(res.allowed_extensions) ? res.allowed_extensions : []);
+        setMetadataEnabled(res.metadata_enabled === true);
       } else {
         setDataFolders([]);
         setDataFiles([]);
@@ -84,16 +96,20 @@ export default function useDataStore({ activeDomain, viewState, refreshCollectio
     });
   };
 
-  // Mở tệp trong cửa sổ Chat/Work: PDF hiển thị bản gốc, các định dạng khác hiển thị văn bản đã bóc tách
-  const openDataFile = async (file) => {
+  // Mở tệp trong cửa sổ Chat/Work: PDF, ảnh, âm thanh, video hiển thị bản gốc; TXT / MD / DOCX hiển thị văn bản đã bóc tách;
+  // định dạng khác (Office, tệp nén...) chỉ tải về. opts.metadata: mở sẵn phần Metadata.
+  const openDataFile = async (file, opts = {}) => {
     closeViewer();
     const requestId = viewerRequestRef.current;
-    setViewer({ ...file, loading: true });
+    let kind = viewKind(file);
+    if ((kind === 'audio' || kind === 'video') && file.size > MEDIA_PREVIEW_MAX_BYTES) kind = 'none';   // tải cả tệp về trình duyệt mới phát được
+    setViewer({ ...file, kind, focusMetadata: !!opts.metadata, loading: kind !== 'none' });
+    if (kind === 'none') return;
     try {
-      if (file.ext === '.pdf') {
+      if (kind !== 'text') {
         const res = await iThunderAPI.getDataFileBlob(activeDomain, file.path);
         if (res?.status !== "SUCCESS") throw new Error(res?.detail || "Không mở được tập tin.");
-        const blobUrl = URL.createObjectURL(new Blob([res.blob], { type: 'application/pdf' }));
+        const blobUrl = URL.createObjectURL(kind === 'pdf' ? new Blob([res.blob], { type: 'application/pdf' }) : res.blob);
         if (requestId !== viewerRequestRef.current) { URL.revokeObjectURL(blobUrl); return; }
         setViewer(prev => prev && { ...prev, loading: false, blobUrl });
       } else {
@@ -218,6 +234,7 @@ export default function useDataStore({ activeDomain, viewState, refreshCollectio
     setDataFilter('');
     setDataNotice(null);  // Thông báo thuộc kho trước, không hiển thị sang kho mới
     setDataSubdir('');     // Kho khác: bắt đầu lại từ thư mục gốc
+    setMetaResults(null);
     if (viewState === 'WORKSPACE') {
       refreshDataFiles('');
     } else {
@@ -247,7 +264,33 @@ export default function useDataStore({ activeDomain, viewState, refreshCollectio
       setSyncRunning(false);
     }
   };
-  const visibleDataFiles = dataFiles.filter(f => f.name.toLowerCase().includes(dataFilter.trim().toLowerCase()));
+  // Lọc trong thư mục đang xem theo tên tệp hoặc tiêu đề metadata
+  const visibleDataFiles = dataFiles.filter(f => `${f.name} ${f.meta_title || ''}`.toLowerCase().includes(dataFilter.trim().toLowerCase()));
+
+  // TÌM THEO METADATA trong mọi Kho người dùng được đọc (không phân biệt dấu, mọi trường)
+  const runMetaSearch = async (q) => {
+    if (!String(q || '').trim()) { setMetaResults(null); return; }
+    setMetaSearching(true);
+    try {
+      const res = await dataMetaAPI.search({ q });
+      if (res?.status === "SUCCESS") setMetaResults(res.results || []);
+      else { setMetaResults(null); showDataNotice('error', res?.detail || "Không tìm được theo metadata."); }
+    } finally {
+      setMetaSearching(false);
+    }
+  };
+  const clearMetaSearch = () => setMetaResults(null);
+  // Mở kết quả tìm kiếm: tệp của Kho đang chọn thì mở thư mục chứa tệp và trình xem; Kho khác thì hướng dẫn chọn Kho đó
+  const openMetaResult = (r) => {
+    if (r.domain !== activeDomain) {
+      showDataNotice('info', `Tệp "${r.title || r.name}" thuộc Kho ${r.display_name} (${r.path}). Hãy chọn Kho đó để mở.`);
+      return;
+    }
+    const dir = r.path.includes('/') ? r.path.slice(0, r.path.lastIndexOf('/')) : '';
+    const dot = r.name.lastIndexOf('.');
+    refreshDataFiles(dir);
+    openDataFile({ path: r.path, name: r.name, ext: dot >= 0 ? r.name.slice(dot).toLowerCase() : '', meta_title: r.title, has_meta: true }, { metadata: true });
+  };
   const visibleRagOnly = ragOnlyFiles.filter(f => `${f.path || ''} ${f.name}`.toLowerCase().includes(dataFilter.trim().toLowerCase()));
 
   return {
@@ -283,5 +326,12 @@ export default function useDataStore({ activeDomain, viewState, refreshCollectio
     runFolderSync,
     visibleDataFiles,
     visibleRagOnly,
+    allowedExtensions,
+    metadataEnabled,
+    metaResults,
+    metaSearching,
+    runMetaSearch,
+    clearMetaSearch,
+    openMetaResult,
   };
 }

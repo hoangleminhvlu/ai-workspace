@@ -1410,3 +1410,53 @@ export const eduAPI = {
     return { status: "SUCCESS" };
   },
 };
+
+/**
+ * Metadata cho Kho Dữ liệu - /api/data/metadata. Mọi loại tệp (văn bản, ảnh, âm thanh, video...) có metadata riêng, lưu cạnh
+ * tệp trong Kho; quyền theo quyền Kho (đọc: xem, tìm; quản trị: sửa, xóa). Mẫu metadata: Quản trị viên của Tổ chức.
+ */
+const metaQuery = (params) => new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString();
+const metaSend = async (method, path, body, label) => {
+  try {
+    const response = await fetch(`${gatewayUrl()}/api/data/metadata${path}`, {
+      method,
+      headers: getAuthHeaders(),
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+    return await parseResponse(response);
+  } catch (error) {
+    console.error(`[iThunder API] Lỗi ${label}:`, error);
+    return { status: "FAIL", detail: "Không thể kết nối AI Gateway. Hãy thử lại!" };
+  }
+};
+export const dataMetaAPI = {
+  // { templates: [{ key, name, description, stores, fields: [{ key, label, type, required, options, dc }], builtin,
+  //   overrides_builtin }], default (khi có domain), can_manage, field_types, dc_elements }
+  templates: (domain = "") => metaSend("GET", `/templates?${metaQuery({ domain })}`, undefined, "truy vấn mẫu metadata"),
+  createTemplate: (body) => metaSend("POST", "/templates", body, "tạo mẫu metadata"),
+  updateTemplate: (key, body) => metaSend("PUT", `/templates/${encodeURIComponent(key)}`, body, "lưu mẫu metadata"),
+  deleteTemplate: (key) => metaSend("DELETE", `/templates/${encodeURIComponent(key)}`, undefined, "xóa mẫu metadata"),
+  // { path, name, permission, metadata: { template, fields: [{ key, label, type, value, dc, custom }], created_*, updated_* } | null,
+  //   technical: { size, mime, modified, sha256, pages, width, height, duration_seconds... }, default_template }
+  get: (domain, path) => metaSend("GET", `?${metaQuery({ domain, path })}`, undefined, "đọc metadata"),
+  // body: { template, values: { khóa trường: giá trị }, extra: [{ label, value }] }
+  save: (domain, path, body) => metaSend("PUT", `?${metaQuery({ domain, path })}`, body, "lưu metadata"),
+  remove: (domain, path) => metaSend("DELETE", `?${metaQuery({ domain, path })}`, undefined, "xóa metadata"),
+  // { results: [{ domain, display_name, path, name, template, title, fields, updated_by, updated_at }] }; domain trống: mọi kho
+  search: ({ q = "", domain = "", template = "", limit = 50 } = {}) =>
+    metaSend("GET", `/search?${metaQuery({ q, domain, template, limit })}`, undefined, "tìm theo metadata"),
+  reindex: (domain) => metaSend("POST", `/reindex?${metaQuery({ domain })}`, undefined, "lập lại chỉ mục metadata"),
+  // Dublin Core XML => { status: "SUCCESS", blob } hoặc lỗi
+  exportDublinCore: async (domain, path) => {
+    try {
+      const response = await fetch(`${gatewayUrl()}/api/data/metadata/export?${metaQuery({ domain, path })}`, {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("tara_token") || ""}` }
+      });
+      if (!response.ok) return await parseResponse(response);
+      return { status: "SUCCESS", blob: await response.blob() };
+    } catch (error) {
+      console.error("[iThunder API] Lỗi xuất Dublin Core:", error);
+      return { status: "FAIL", detail: "Không thể kết nối AI Gateway. Hãy thử lại!" };
+    }
+  },
+};
