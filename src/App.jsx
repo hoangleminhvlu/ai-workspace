@@ -101,7 +101,8 @@ export default function App() {
     dataFolders, syncForce, setSyncForce, syncRunning, dataNotice, dataBusyPath, autoSyncUpload, setAutoSyncUpload,
     viewer, dataFileInputRef, refreshDataFiles, closeViewer, openDataFile, downloadDataFile, removeRagChunks,
     syncOneDataFile, deleteOneDataFile, uploadDataFiles, openDataFolder, dataCrumbs, visibleDataFolders, runFolderSync,
-    visibleDataFiles, visibleRagOnly
+    visibleDataFiles, visibleRagOnly, allowedExtensions, metadataEnabled, metaResults, metaSearching, runMetaSearch,
+    clearMetaSearch, openMetaResult
   } = useDataStore({
     activeDomain, viewState,
     refreshCollections: () => refreshCollections(),
@@ -1251,8 +1252,9 @@ export default function App() {
             {viewer ? (
               // TRÌNH XEM TẬP TIN KHO DỮ LIỆU (thay khung hội thoại cho đến khi đóng hoặc gửi câu hỏi mới)
               <FileViewer
-                canManageActive={canManageActive} closeViewer={closeViewer} dataBusyPath={dataBusyPath}
-                deleteOneDataFile={deleteOneDataFile} downloadDataFile={downloadDataFile} selectedColDetails={selectedColDetails}
+                activeDomain={activeDomain} canManageActive={canManageActive} closeViewer={closeViewer} dataBusyPath={dataBusyPath}
+                deleteOneDataFile={deleteOneDataFile} downloadDataFile={downloadDataFile} metadataEnabled={metadataEnabled}
+                onMetadataChanged={() => refreshDataFiles()} selectedColDetails={selectedColDetails}
                 syncOneDataFile={syncOneDataFile} viewer={viewer} />
             ) : (<>
             <StoreIntroCard
@@ -1293,7 +1295,9 @@ export default function App() {
         removeRagChunks={removeRagChunks} runFolderSync={runFolderSync} selectedColDetails={selectedColDetails}
         setAutoSyncUpload={setAutoSyncUpload} setDataFilter={setDataFilter} setSyncForce={setSyncForce} syncForce={syncForce}
         syncOneDataFile={syncOneDataFile} syncRunning={syncRunning} uploadDataFiles={uploadDataFiles} viewer={viewer}
-        visibleDataFiles={visibleDataFiles} visibleDataFolders={visibleDataFolders} visibleRagOnly={visibleRagOnly} />
+        visibleDataFiles={visibleDataFiles} visibleDataFolders={visibleDataFolders} visibleRagOnly={visibleRagOnly}
+        allowedExtensions={allowedExtensions} metadataEnabled={metadataEnabled} metaResults={metaResults}
+        metaSearching={metaSearching} runMetaSearch={runMetaSearch} clearMetaSearch={clearMetaSearch} openMetaResult={openMetaResult} />
 
       {showPublicClouds && (
         <PublicCloudsDialog

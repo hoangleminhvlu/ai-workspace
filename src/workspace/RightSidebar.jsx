@@ -1,12 +1,16 @@
 // Thanh bên phải: thông số phân vùng, Kho Dữ liệu (thư mục, tệp, tệp chỉ còn RAG) và đồng bộ Kho Tri thức.
 // Tách từ App.jsx: trạng thái và xử lý vẫn nằm ở App, thành phần này chỉ hiển thị và gọi lại qua props.
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  ShieldCheck, Loader2, ChevronRight, Database, FileText, HardDrive, RefreshCw, Trash2, Eye, Upload, FolderOpen, Search, Eraser, FileX
+  ShieldCheck, Loader2, ChevronRight, Database, FileText, HardDrive, RefreshCw, Trash2, Eye, Upload, FolderOpen, Search, Eraser, FileX,
+  Tag, Tags, X
 } from 'lucide-react';
 import { SYNC_STATE, formatDateTime } from './constants';
+import { fileIcon } from './fileKinds';
 
-export default function RightSidebar({ activePermission, autoSyncUpload, canManageActive, dataBusyPath, dataCrumbs, dataFileInputRef, dataFiles, dataFilesError, dataFilesLoading, dataFilter, dataFolders, dataNotice, dataSubdir, deleteOneDataFile, isRightSidebarOpen, openDataFile, openDataFolder, ragListError, ragOnlyFiles, refreshDataFiles, removeRagChunks, runFolderSync, selectedColDetails, setAutoSyncUpload, setDataFilter, setSyncForce, syncForce, syncOneDataFile, syncRunning, uploadDataFiles, viewer, visibleDataFiles, visibleDataFolders, visibleRagOnly }) {
+export default function RightSidebar({ allowedExtensions = [], metadataEnabled = false, metaResults = null, metaSearching = false, runMetaSearch, clearMetaSearch, openMetaResult, activePermission, autoSyncUpload, canManageActive, dataBusyPath, dataCrumbs, dataFileInputRef, dataFiles, dataFilesError, dataFilesLoading, dataFilter, dataFolders, dataNotice, dataSubdir, deleteOneDataFile, isRightSidebarOpen, openDataFile, openDataFolder, ragListError, ragOnlyFiles, refreshDataFiles, removeRagChunks, runFolderSync, selectedColDetails, setAutoSyncUpload, setDataFilter, setSyncForce, syncForce, syncOneDataFile, syncRunning, uploadDataFiles, viewer, visibleDataFiles, visibleDataFolders, visibleRagOnly }) {
+  const [metaQuery, setMetaQuery] = useState('');
+  const resetMetaSearch = () => { setMetaQuery(''); clearMetaSearch(); };
   return (
     <aside className={`h-app bg-panel border-l border-line flex flex-col p-4 justify-between transition-all duration-300 shrink-0 max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:z-40 max-md:overflow-y-auto ${isRightSidebarOpen ? 'w-72 opacity-100 visibility-visible' : 'w-0 p-0 overflow-hidden opacity-0 pointer-events-none'}`}>
 
@@ -83,14 +87,14 @@ export default function RightSidebar({ activePermission, autoSyncUpload, canMana
           </span>
         </div>
         <input
-          type="file" ref={dataFileInputRef} multiple accept=".pdf,.txt,.md,.docx" className="hidden"
+          type="file" ref={dataFileInputRef} multiple accept={allowedExtensions.length ? allowedExtensions.join(',') : '.pdf,.txt,.md,.docx'} className="hidden"
           onChange={(e) => { const picked = Array.from(e.target.files || []); e.target.value = ''; uploadDataFiles(picked); }}
         />
 
         {canManageActive && (
           <label className="flex items-center gap-1.5 text-[10px] text-fg-muted cursor-pointer select-none">
             <input type="checkbox" checked={autoSyncUpload} onChange={(e) => setAutoSyncUpload(e.target.checked)} className="accent-blue-600" />
-            Tự động RAG vào Kho Tri thức khi tải lên
+            Tự động RAG tệp văn bản (PDF, DOCX, TXT, MD) khi tải lên
           </label>
         )}
 
@@ -107,7 +111,17 @@ export default function RightSidebar({ activePermission, autoSyncUpload, canMana
           ))}
         </div>
 
-        {dataFolders.length + dataFiles.length + ragOnlyFiles.length > 5 && (
+        {/* TÌM THEO METADATA trong mọi Kho được đọc (không phân biệt dấu); Enter để tìm, xóa ô để quay lại thư mục */}
+        {metadataEnabled && (
+          <form className="relative" onSubmit={(e) => { e.preventDefault(); runMetaSearch(metaQuery); }}>
+            <Tags size={11} className="absolute left-2 top-1/2 -translate-y-1/2 text-fg-subtle" />
+            <input value={metaQuery} placeholder="Tìm theo metadata trong mọi Kho..." onChange={(e) => { setMetaQuery(e.target.value); if (!e.target.value) clearMetaSearch(); }}
+              className="w-full bg-elevated border border-line text-[11px] rounded-lg pl-6 pr-6 py-1.5 text-fg placeholder-fg-subtle focus:outline-none" />
+            {metaSearching && <Loader2 size={11} className="absolute right-2 top-1/2 -translate-y-1/2 animate-spin text-fg-subtle" />}
+          </form>
+        )}
+
+        {metaResults === null && dataFolders.length + dataFiles.length + ragOnlyFiles.length > 5 && (
           <div className="relative">
             <Search size={11} className="absolute left-2 top-1/2 -translate-y-1/2 text-fg-subtle" />
             <input value={dataFilter} onChange={(e) => setDataFilter(e.target.value)} placeholder="Lọc trong thư mục đang xem..."
@@ -122,7 +136,26 @@ export default function RightSidebar({ activePermission, autoSyncUpload, canMana
         )}
 
         <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col gap-1 -mx-1 px-1">
-          {dataFilesError ? (
+          {metaResults !== null ? (<>
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-fg-subtle">
+              <span>Kết quả theo metadata ({metaResults.length})</span>
+              <button onClick={resetMetaSearch} title="Quay lại thư mục đang xem" className="p-0.5 rounded hover:bg-hover"><X size={11} /></button>
+            </div>
+            {metaResults.length === 0 && <div className="text-[11px] text-fg-subtle italic text-center py-4">Không có tệp nào khớp.</div>}
+            {metaResults.map((r) => {
+              const Icon = fileIcon(r.name.slice(r.name.lastIndexOf('.')));
+              return (
+                <button key={`${r.domain}:${r.path}`} onClick={() => openMetaResult(r)} title={`${r.display_name}: ${r.path}`}
+                  className="w-full text-left rounded-lg border border-transparent hover:bg-hover px-2 py-1.5 flex items-start gap-1.5">
+                  <Icon size={12} className="mt-0.5 shrink-0 text-fg-subtle" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[11px] font-medium text-fg truncate">{r.title || r.name}</span>
+                    <span className="block text-[10px] text-fg-subtle truncate">{r.display_name} · {r.path}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </>) : dataFilesError ? (
             <div className="text-[11px] text-red-600 dark:text-red-400 py-2">{dataFilesError}</div>
           ) : (<>
           {visibleDataFolders.map((dir) => (
@@ -154,27 +187,44 @@ export default function RightSidebar({ activePermission, autoSyncUpload, canMana
           )}
           {visibleDataFiles.map((file) => {
             const st = SYNC_STATE[file.sync_state] || SYNC_STATE.not_synced;
+            const Icon = fileIcon(file.ext);
+            const ragCapable = file.rag_capable !== false;
             const busy = dataBusyPath === file.path || (file.rag_id && dataBusyPath === `rag:${file.rag_id}`);
             return (
               <div key={file.path} className={`rounded-lg border px-2 py-1.5 transition-all ${viewer?.path === file.path ? 'border-blue-500/40 bg-active' : 'border-transparent hover:bg-hover'}`}>
                 <button onClick={() => openDataFile(file)} title={`Xem nội dung: ${file.path}`} className="w-full text-left flex items-start gap-1.5">
-                  <FileText size={12} className="mt-0.5 shrink-0 text-fg-subtle" />
+                  <Icon size={12} className="mt-0.5 shrink-0 text-fg-subtle" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[11px] font-medium text-fg truncate">{file.name}</span>
+                    {file.has_meta && file.meta_title ? (
+                      <span className="block text-[10px] text-blue-700 dark:text-blue-300 truncate" title={`${file.meta_template}: ${file.meta_title}`}>
+                        <Tag size={9} className="inline -mt-0.5 mr-0.5" />{file.meta_title}
+                      </span>
+                    ) : null}
                     <span className="block text-[10px] text-fg-subtle truncate">{file.size_display}</span>
                   </span>
                 </button>
                 <div className="flex items-center justify-between mt-1 pl-[18px]">
-                  <span className={`text-[10px] flex items-center gap-1 ${st.text}`} title={file.last_sync ? `RAG lần cuối: ${formatDateTime(file.last_sync)}` : 'Chưa đồng bộ vào Kho Tri thức'}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
-                    {st.label}{file.chunk_count ? ` · ${file.chunk_count} đoạn` : ''}
-                  </span>
+                  {ragCapable ? (
+                    <span className={`text-[10px] flex items-center gap-1 ${st.text}`} title={file.last_sync ? `RAG lần cuối: ${formatDateTime(file.last_sync)}` : 'Chưa đồng bộ vào Kho Tri thức'}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
+                      {st.label}{file.chunk_count ? ` · ${file.chunk_count} đoạn` : ''}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] flex items-center gap-1 text-fg-subtle" title="Định dạng này được lưu trữ và quản trị Metadata, không RAG vào Kho Tri thức">
+                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400" /> Lưu trữ
+                    </span>
+                  )}
                   <span className="flex items-center gap-0.5">
                     {busy ? (
                       <Loader2 size={12} className="animate-spin text-fg-muted" />
                     ) : (<>
                       <button onClick={() => openDataFile(file)} title="Xem nội dung" className="p-1 rounded text-fg-muted hover:text-fg-strong hover:bg-elevated"><Eye size={12} /></button>
-                      {canManageActive && (
+                      {metadataEnabled && (
+                        <button onClick={() => openDataFile(file, { metadata: true })} title={file.has_meta ? 'Xem / sửa metadata' : 'Metadata (chưa có)'}
+                          className={`p-1 rounded hover:bg-elevated ${file.has_meta ? 'text-blue-600 dark:text-blue-400' : 'text-fg-muted hover:text-fg-strong'}`}><Tags size={12} /></button>
+                      )}
+                      {canManageActive && ragCapable && (
                         <button onClick={() => syncOneDataFile(file)} title="Đồng bộ tập tin vào Kho Tri thức" className="p-1 rounded text-fg-muted hover:text-blue-600 dark:hover:text-blue-400 hover:bg-elevated"><RefreshCw size={12} /></button>
                       )}
                       {canManageActive && file.rag_id && (

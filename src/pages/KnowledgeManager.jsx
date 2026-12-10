@@ -12,6 +12,7 @@ import {
 import iThunderAPI, { getStoragePermission } from '../services/api';
 import useLatestCallback from '../hooks/useLatestCallback';
 import CloudLinksPanel from './knowledge/CloudLinksPanel';
+import MetadataTemplatesPanel from './knowledge/MetadataTemplatesPanel';
 
 // Thông tin người dùng của phiên hiện tại (do App.jsx lưu khi đăng nhập); vai trò chỉ dùng để hiển thị,
 // quyền thật do Backend kiểm tra qua JWT
@@ -262,6 +263,12 @@ export default function KnowledgeManager() {
           {activeCollection && canManage && (
             <CloudLinksPanel key={activeCollection.storage_key} storage={activeCollection.storage_key}
               storeName={activeCollection.display_name} onSynced={refreshAfterCloudSync} />
+          )}
+
+          {/* Metadata cho Kho Dữ liệu: mẫu mặc định của Kho, lập lại chỉ mục; Quản trị viên quản lý mẫu của Tổ chức */}
+          {activeCollection && (
+            <MetadataTemplatesPanel key={`meta:${activeCollection.storage_key}`} storage={activeCollection.storage_key}
+              storeName={activeCollection.display_name} canManageStore={canManage} />
           )}
 
           {actionMessage.text && (
