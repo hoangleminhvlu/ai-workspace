@@ -1,5 +1,4 @@
-// Trình xem tập tin Kho Dữ liệu (thay khung hội thoại cho đến khi đóng hoặc gửi câu hỏi mới).
-// Tách từ App.jsx: trạng thái và xử lý vẫn nằm ở App, thành phần này chỉ hiển thị và gọi lại qua props.
+// Trình xem tập tin của trang Kho Dữ liệu (/data); trạng thái và xử lý ở useDataStore, thành phần này chỉ hiển thị.
 // Xem bản gốc PDF, ảnh, âm thanh, video; văn bản đã bóc tách của TXT / MD / DOCX; định dạng khác chỉ tải về. Mọi tệp có Metadata.
 import {
   Loader2, RefreshCw, Trash2, Download, X
@@ -45,7 +44,7 @@ export default function FileViewer({ activeDomain, canManageActive, closeViewer,
           {canManageActive && (
             <button onClick={() => deleteOneDataFile(viewer)} disabled={dataBusyPath === viewer.path} title="Xóa (chuyển vào thùng rác)" className="p-1.5 rounded-lg text-fg-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 disabled:opacity-50"><Trash2 size={14} /></button>
           )}
-          <button onClick={closeViewer} title="Đóng, quay lại hội thoại" className="p-1.5 rounded-lg text-fg-muted hover:text-fg-strong hover:bg-hover"><X size={14} /></button>
+          <button onClick={closeViewer} title="Đóng trình xem" aria-label="Đóng trình xem" className="p-1.5 rounded-lg text-fg-muted hover:text-fg-strong hover:bg-hover"><X size={14} /></button>
         </div>
       </div>
       {metadataEnabled && (

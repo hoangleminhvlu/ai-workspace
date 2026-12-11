@@ -26,7 +26,7 @@ export default function AppRecommendScreen({ onContinue, orgInfo }) {
     >
       <main aria-labelledby="web-notice-title" className="w-full min-w-0 max-w-xl my-auto bg-slate-900/85 border border-slate-700/40 backdrop-blur-md rounded-2xl p-5 sm:p-7 shadow-2xl animate-fade-in">
         <div className="text-center">
-          <img src="/logo.png" alt="iThunder Logo" className="w-36 h-16 object-contain mx-auto" />
+          <img src="/logo.png" alt="iThunder Logo" className="w-36 aspect-[3/1] object-contain mx-auto" />
           <h1 id="web-notice-title" className="mt-2 text-xl sm:text-2xl font-extrabold tracking-tight text-white">Nên dùng ứng dụng AI Workspace</h1>
           <div className="mt-1"><GatewayOrgLine org={orgInfo} /></div>
         </div>

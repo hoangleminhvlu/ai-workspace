@@ -1,12 +1,13 @@
-// Thanh bên trái của AI Workspace: chức năng, Kho Tri thức (RAG), Định danh, người dùng và Đăng xuất.
+// Thanh bên trái của AI Workspace: người dùng và Đăng xuất (ngay dưới Logo), chức năng, Kho Tri thức (RAG) và Kho Dữ liệu, Định danh.
 // Tách từ App.jsx: trạng thái và xử lý vẫn nằm ở App, thành phần này chỉ hiển thị và gọi lại qua props.
 import {
-  LogOut, Database, Eye, X, Users, UserCircle, MessagesSquare, FolderKanban, Globe, History, Activity, GraduationCap
+  LogOut, Database, Eye, X, Users, UserCircle, MessagesSquare, FolderKanban, FolderOpen, Globe, History, Activity, GraduationCap
 } from 'lucide-react';
 import { getStoragePermission } from '../services/api';
 import { STORE_GROUPS, storeGroup, storeLabel, storeDescription, ROLE_BADGE } from './constants';
 import { CLIENT_APP } from '../auth/gatewayUtils';
 import ZoomControl from '../components/ZoomControl';
+import { zoomSupported } from '../services/appZoom';
 import useEduInfo from '../pages/edu/useEduInfo';
 
 export default function LeftSidebar({ activeDomain, activeOther, handleClosePublicCloud, handleLogout, handleSelectDomain, identityPermissions, isLeftSidebarOpen, navigate, orgInfo, otherStores, personalStore, setShowPublicClouds, userData, workspaceOrgName }) {
@@ -20,10 +21,34 @@ export default function LeftSidebar({ activeDomain, activeOther, handleClosePubl
         <h2 className="text-sm font-bold text-fg-strong tracking-wide truncate">iThunder AI Workspace</h2>
       </div>
 
-      {/* Phần giữa cuộn được; khung người dùng + Đăng xuất (shrink-0) luôn nằm ở đáy thanh bên */}
+      {/* Phần giữa cuộn được, bắt đầu bằng Logo và khung người dùng + Đăng xuất */}
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col p-4 gap-4">
-        {/* Logo giữ nguyên một dòng riêng, kích thước 80px; nằm trong phần cuộn được nên màn hình thấp vẫn tới được mọi nút menu */}
-        <img src="/logo.png" alt="iThunder Logo" className="w-40 h-20 object-contain shrink-0" />
+        {/* Logo một dòng riêng, khung đúng tỉ lệ 3:1 của logo.png (600×200, ảnh đã sát mép) nên không thừa khoảng trống trên/dưới; nằm trong phần cuộn được nên màn hình thấp vẫn tới được mọi nút menu */}
+        <img src="/logo.png" alt="iThunder Logo" className="w-40 aspect-[3/1] object-contain shrink-0" />
+        {/* Họ tên (Mã ID), vai trò và Đăng xuất ngay dưới Logo: trước đây nằm ở đáy thanh bên nên trên điện thoại
+            (thanh công cụ của trình duyệt / hệ điều hành che mất phần đáy) không thấy và không bấm được Đăng xuất */}
+        <div className="shrink-0 flex flex-col gap-1.5 rounded-lg border border-line bg-app px-3 py-2.5">
+          {/* Không cần tiêu đề, phân biệt bằng màu; rê chuột lên để xem đầy đủ */}
+          <div className="flex items-center gap-1 min-w-0 text-[12px]"
+            title={`${userData.userName}\nMã ID: ${userData.ownerId || '—'}\nVai trò: ${ROLE_BADGE[userData.userRole]?.label || userData.userRole} (${userData.userRole})`}>
+            <UserCircle size={14} className="shrink-0 text-fg-subtle" />
+            <span className="truncate font-semibold text-fg-strong">{userData.userName}</span>
+            {userData.ownerId && <span className="shrink-0 font-mono text-[11px] text-blue-600 dark:text-blue-400">({userData.ownerId})</span>}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider truncate ${(ROLE_BADGE[userData.userRole] || ROLE_BADGE.visitor).cls}`}
+              title={`Vai trò: ${ROLE_BADGE[userData.userRole]?.label || userData.userRole}`}>
+              {ROLE_BADGE[userData.userRole]?.label || userData.userRole}
+            </span>
+            <button
+              onClick={handleLogout}
+              title="Đăng xuất hệ thống"
+              className="shrink-0 flex items-center gap-1.5 text-xs text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-medium px-2 py-1 rounded-md hover:bg-hover transition-all"
+            >
+              <LogOut size={13}/> <span>Đăng xuất</span>
+            </button>
+          </div>
+        </div>
         <div className="flex flex-col gap-2">
           <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider">CHỨC NĂNG</span>
           <div className="flex flex-col gap-1">
@@ -113,6 +138,13 @@ export default function LeftSidebar({ activeDomain, activeOther, handleClosePubl
               </div>
             )}
 
+            {/* Kho Dữ liệu của Kho đang chọn (thư mục, tập tin, Metadata, RAG) mở trong khung cửa sổ đầy đủ */}
+            <button onClick={() => navigate('/data?store=' + encodeURIComponent(activeDomain))}
+              className="w-full flex items-center gap-2 px-3 py-2.5 mt-1 rounded-lg text-xs font-medium hover:bg-hover text-fg-muted transition-all">
+              <FolderOpen size={13} className="text-fg-subtle" />
+              <span>Kho Dữ liệu</span>
+            </button>
+
             <button onClick={() => setShowPublicClouds(true)}
               className="w-full flex items-center gap-2 px-3 py-2 mt-1 rounded-lg text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-hover transition-all">
               <Globe size={13} />
@@ -125,45 +157,29 @@ export default function LeftSidebar({ activeDomain, activeOther, handleClosePubl
         <div className="flex flex-col gap-2">
           <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider">ĐỊNH DANH</span>
           <div className="flex flex-col gap-1">
-            {/* Chỉ hiện với vai trò có quyền identity.users.read; Backend vẫn kiểm tra quyền ở từng API */}
-            {identityPermissions.includes('identity.users.read') && (
+            {/* Một mục duy nhất: Quản trị Định danh khi vai trò có quyền identity.users.read (trong trang đó vẫn có tab
+                "Hồ sơ của tôi"), còn lại là Hồ sơ cá nhân. Backend vẫn kiểm tra quyền ở từng API */}
+            {identityPermissions.includes('identity.users.read') ? (
               <button onClick={() => navigate('/identity?tab=users')} className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium hover:bg-hover text-fg-muted transition-all">
                 <Users size={13} className="text-fg-subtle" />
                 <span>Quản trị Định danh</span>
               </button>
+            ) : (
+              <button onClick={() => navigate('/identity?tab=me')} className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium hover:bg-hover text-fg-muted transition-all">
+                <UserCircle size={13} className="text-fg-subtle" />
+                <span>Hồ sơ cá nhân</span>
+              </button>
             )}
-            <button onClick={() => navigate('/identity?tab=me')} className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium hover:bg-hover text-fg-muted transition-all">
-              <UserCircle size={13} className="text-fg-subtle" />
-              <span>Hồ sơ cá nhân</span>
-            </button>
           </div>
         </div>
       </div>
 
-      <div className="px-4 py-2.5 border-t border-line bg-app shrink-0 flex flex-col gap-1.5">
-        {/* Ứng dụng Windows: phóng to / thu nhỏ AI Workspace (bản Web dùng chức năng của trình duyệt) */}
-        <ZoomControl className="pb-1.5 mb-0.5 border-b border-line" />
-        {/* Họ tên (Mã ID) và vai trò: không cần tiêu đề, phân biệt bằng màu; rê chuột lên để xem đầy đủ */}
-        <div className="flex items-center gap-1 min-w-0 text-[12px]"
-          title={`${userData.userName}\nMã ID: ${userData.ownerId || '—'}\nVai trò: ${ROLE_BADGE[userData.userRole]?.label || userData.userRole} (${userData.userRole})`}>
-          <UserCircle size={14} className="shrink-0 text-fg-subtle" />
-          <span className="truncate font-semibold text-fg-strong">{userData.userName}</span>
-          {userData.ownerId && <span className="shrink-0 font-mono text-[11px] text-blue-600 dark:text-blue-400">({userData.ownerId})</span>}
+      {/* Ứng dụng Windows: phóng to / thu nhỏ AI Workspace (bản Web dùng chức năng của trình duyệt; Android / iOS không có) */}
+      {zoomSupported() && (
+        <div className="px-4 py-2.5 border-t border-line bg-app shrink-0">
+          <ZoomControl />
         </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider truncate ${(ROLE_BADGE[userData.userRole] || ROLE_BADGE.visitor).cls}`}
-            title={`Vai trò: ${ROLE_BADGE[userData.userRole]?.label || userData.userRole}`}>
-            {ROLE_BADGE[userData.userRole]?.label || userData.userRole}
-          </span>
-        <button
-          onClick={handleLogout}
-          title="Đăng xuất hệ thống"
-          className="shrink-0 flex items-center gap-1.5 text-xs text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-medium px-2 py-1 rounded-md hover:bg-hover transition-all"
-        >
-          <LogOut size={13}/> <span>Đăng xuất</span>
-        </button>
-        </div>
-      </div>
+      )}
     </aside>
   );
 }

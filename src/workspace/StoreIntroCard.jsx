@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { storeScopeLabel, storeDescription, storeIconOf } from './constants';
 
-export default function StoreIntroCard({ activeCollection, canManageActive, focusStorePicker, storeList, workspaceOrgName }) {
+export default function StoreIntroCard({ activeCollection, canManageActive, focusStorePicker, openDataStore, storeList, workspaceOrgName }) {
   const ActiveStoreIcon = storeIconOf(activeCollection);
   return (
     <div className="w-full bg-card border-line border rounded-xl p-4 shadow-sm flex flex-col gap-1">
@@ -30,6 +30,9 @@ export default function StoreIntroCard({ activeCollection, canManageActive, focu
           <span className={canManageActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
             Quyền của bạn: {canManageActive ? 'Quản trị' : 'Chỉ khai thác'}
           </span>
+          <button type="button" onClick={openDataStore} className="font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+            Mở Kho Dữ liệu
+          </button>
           {storeList.length > 1 && (
             <button type="button" onClick={focusStorePicker} className="font-semibold text-blue-600 dark:text-blue-400 hover:underline">
               Chọn Kho Tri thức khác ({storeList.length})
