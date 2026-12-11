@@ -1151,6 +1151,10 @@ export const requestOpenDomain = (storageKey, max = 10) => {
   openCloud(storageKey, max);
   try { sessionStorage.setItem(PENDING_DOMAIN_KEY, storageKey); } catch { /* bỏ qua: chỉ không tự chọn kho */ }
 };
+// Về AI Workspace từ trang Kho Dữ liệu: chọn sẵn Kho đang xem (không thêm vào danh sách phân vùng đã mở)
+export const requestSelectDomain = (storageKey) => {
+  try { sessionStorage.setItem(PENDING_DOMAIN_KEY, storageKey); } catch { /* bỏ qua: chỉ không tự chọn kho */ }
+};
 export const takePendingDomain = () => {
   try {
     const key = sessionStorage.getItem(PENDING_DOMAIN_KEY);

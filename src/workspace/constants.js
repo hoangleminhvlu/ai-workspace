@@ -54,6 +54,7 @@ export const SLASH_COMMANDS = [
   { cmd: '/menu', desc: 'Hiển thị thanh điều hướng tác vụ chính' },
   { cmd: '/history', desc: 'Xem lịch sử hội thoại của kho đang chọn (mọi kho: mục Lịch sử Làm việc)' },
   { cmd: '/thread', desc: 'Khôi phục hội thoại gần nhất (/thread <số> theo /history)' },
+  { cmd: '/data', desc: 'Mở Kho Dữ liệu (thư mục, tập tin, Metadata, RAG) của Kho đang làm việc' },
   { cmd: '/knowledge', desc: 'Quản trị và kiểm tra danh mục kho tri thức' },
   { cmd: '/analytics', desc: 'Giám sát hạ tầng và hiệu năng AI Server' },
   { cmd: '/mcp', desc: 'Tích hợp MCP: kết nối Claude Desktop/Claude Code, công cụ AI bên ngoài' },

@@ -1,10 +1,10 @@
-// Kho Dữ liệu của Kho Tri thức đang chọn (thanh bên phải và trình xem tệp trong khung AI Chat/Work):
+// Kho Dữ liệu của Kho Tri thức đang chọn (trang Kho Dữ liệu /data: danh sách và trình xem tệp):
 // mọi loại dữ liệu (văn bản, ảnh, âm thanh, video...) kèm Metadata, tìm theo Metadata trong các Kho được đọc;
 // danh sách theo từng cấp thư mục, tệp chỉ còn trong Kho Tri thức, xem / tải / xóa / RAG từng tệp, tải lên, RAG theo thư mục.
-// Tách từ App.jsx. Tham số:
+// Tham số:
 //   activeDomain, viewState  : Kho đang chọn và phân cảnh (chỉ nạp danh sách khi ở WORKSPACE)
 //   refreshCollections()     : làm mới số tệp / số đoạn của các Kho Tri thức sau khi dữ liệu thay đổi
-//   runSync(subdir, force)   : RAG một thư mục và báo kết quả trong khung Chat (do App cung cấp)
+//   runSync(subdir, force)   : RAG một thư mục và báo kết quả (do trang Kho Dữ liệu cung cấp)
 import { useRef, useState, useEffect } from 'react';
 import iThunderAPI, { dataMetaAPI } from '../services/api';
 import { viewKind } from './fileKinds';
@@ -13,7 +13,7 @@ import useLatestCallback from '../hooks/useLatestCallback';
 const MEDIA_PREVIEW_MAX_BYTES = 300 * 1024 * 1024;
 
 export default function useDataStore({ activeDomain, viewState, refreshCollections, runSync }) {
-  // Kho Dữ liệu (tập tin trên máy chủ Backend) của kho đang chọn — bảng quản trị ở RightSidebar
+  // Kho Dữ liệu (tập tin trên máy chủ Backend) của kho đang chọn
   const [dataFiles, setDataFiles] = useState([]);
   const [dataFilesLoading, setDataFilesLoading] = useState(false);
   const [dataFilesError, setDataFilesError] = useState('');
@@ -30,7 +30,7 @@ export default function useDataStore({ activeDomain, viewState, refreshCollectio
   const [dataNotice, setDataNotice] = useState(null);       // { type: 'success' | 'error' | 'info', text }
   const [dataBusyPath, setDataBusyPath] = useState(null);   // Tệp đang đồng bộ/xóa; '__upload__' khi đang tải lên
   const [autoSyncUpload, setAutoSyncUpload] = useState(true);
-  const [viewer, setViewer] = useState(null);               // Tập tin đang xem trong cửa sổ Chat/Work
+  const [viewer, setViewer] = useState(null);               // Tập tin đang xem trong trang Kho Dữ liệu
   // Định dạng được lưu trong Kho (AI Platform: DATA_STORE_EXTENSIONS) và Metadata có bật không
   const [allowedExtensions, setAllowedExtensions] = useState([]);
   const [metadataEnabled, setMetadataEnabled] = useState(false);
@@ -96,7 +96,7 @@ export default function useDataStore({ activeDomain, viewState, refreshCollectio
     });
   };
 
-  // Mở tệp trong cửa sổ Chat/Work: PDF, ảnh, âm thanh, video hiển thị bản gốc; TXT / MD / DOCX hiển thị văn bản đã bóc tách;
+  // Mở tệp trong trình xem: PDF, ảnh, âm thanh, video hiển thị bản gốc; TXT / MD / DOCX hiển thị văn bản đã bóc tách;
   // định dạng khác (Office, tệp nén...) chỉ tải về. opts.metadata: mở sẵn phần Metadata.
   const openDataFile = async (file, opts = {}) => {
     closeViewer();
@@ -254,7 +254,7 @@ export default function useDataStore({ activeDomain, viewState, refreshCollectio
   // Đường dẫn dạng "docs/2026" -> [{ name: 'docs', path: 'docs' }, { name: '2026', path: 'docs/2026' }]
   const dataCrumbs = dataSubdir.split('/').filter(Boolean).map((name, i, parts) => ({ name, path: parts.slice(0, i + 1).join('/') }));
   const visibleDataFolders = dataFolders.filter(d => d.name.toLowerCase().includes(dataFilter.trim().toLowerCase()));
-  // RAG một thư mục con (đệ quy) theo lựa chọn của người dùng; dùng cho nút trên từng thư mục và nút ở cuối thanh bên
+  // RAG một thư mục con (đệ quy) theo lựa chọn của người dùng; dùng cho nút trên từng thư mục và nút Đồng bộ của trang
   const runFolderSync = async (subdir) => {
     if (syncRunning) return;
     setSyncRunning(true);
@@ -307,6 +307,7 @@ export default function useDataStore({ activeDomain, viewState, refreshCollectio
     setSyncForce,
     syncRunning,
     dataNotice,
+    showDataNotice,
     dataBusyPath,
     autoSyncUpload,
     setAutoSyncUpload,

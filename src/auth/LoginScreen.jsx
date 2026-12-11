@@ -32,7 +32,7 @@ export default function LoginScreen({ acceptJoinOffer, activeGateway, connectGat
           <div className="text-center mb-6">
             <div className="flex justify-center mb-2">
               <div className="flex flex-col items-center">
-                <img src="/logo.png" alt="iThunder Logo" className="w-44 h-20 object-contain shrink-0" />
+                <img src="/logo.png" alt="iThunder Logo" className="w-44 aspect-[3/1] object-contain shrink-0" />
               </div>
             </div>
             {/* TĂNG KÍCH THƯỚC TIÊU ĐỀ CHÍNH & MÀU TRẮNG SÁNG TOÀN PHẦN */}

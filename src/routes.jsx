@@ -13,6 +13,7 @@ import McpManager from './pages/McpManager'; // Trang phụ Tích hợp MCP (MCP
 import CommManager from './pages/CommManager'; // Trang phụ Trao đổi trực tuyến (Text Chat người dùng/nhóm/Trợ lý AI)
 import ArchiveManager from './pages/comm/ArchiveManager'; // Lưu trữ nhóm đã kết thúc (Quản trị viên, chỉ đọc)
 import HistoryManager from './pages/HistoryManager'; // Trang phụ Lịch sử Làm việc (phiên hội thoại trên các Kho Tri thức)
+import DataStoreManager from './pages/DataStoreManager'; // Trang phụ Kho Dữ liệu (thư mục, tập tin, Metadata, RAG của một Kho)
 import { loadEduInfo } from './pages/edu/useEduInfo'; // Bản Giáo dục có bật trên AI Platform đang kết nối không
 // Bản Giáo dục: tải riêng (chunk khác) khi mở /edu, người dùng Tổ chức không bật EDU không tải mã này
 const EduManager = React.lazy(() => import('./pages/EduManager')); // Lớp Học phần, Thời khóa biểu, đăng ký, xếp lớp, quản trị đào tạo
@@ -127,6 +128,16 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute>
             <HistoryManager />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* 7b. Trang phụ Kho Dữ liệu: thư mục, tập tin, Metadata, RAG của Kho Tri thức (trước đây ở thanh bên phải) */}
+      <Route
+        path="/data"
+        element={
+          <ProtectedRoute>
+            <DataStoreManager />
           </ProtectedRoute>
         }
       />

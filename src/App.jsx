@@ -13,12 +13,10 @@ import { GUEST_USER, newThreadId, PERSONAL_STORE, MAX_FACE_ATTEMPTS, FACE_SCAN_T
 import { ORG_LOADING, CLIENT_APP } from './auth/gatewayUtils';
 import LeftSidebar from './workspace/LeftSidebar';
 import ChatHeader from './workspace/ChatHeader';
-import useDataStore from './workspace/useDataStore';
-import FileViewer from './workspace/FileViewer';
 import StoreIntroCard from './workspace/StoreIntroCard';
 import ChatMessages from './workspace/ChatMessages';
 import Composer from './workspace/Composer';
-import RightSidebar from './workspace/RightSidebar';
+import RightSidebar, { SHOW_RIGHT_SIDEBAR } from './workspace/RightSidebar';
 import { AUTO_MODEL, isAuto, parseModelKey } from './components/modelCatalog';
 import GetCodeScreen from './auth/GetCodeScreen';
 import RegisterScreen from './auth/RegisterScreen';
@@ -60,7 +58,7 @@ export default function App() {
   // Điều khiển ẩn/hiện Sidebar Trái & Phải
   // Điện thoại (< 768px): hai thanh bên mặc định đóng và mở dạng lớp phủ, nhường toàn bộ chiều ngang cho khung Chat
   const [isLeftSidebarOpen, setIsLeftSidebarOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches);
-  const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+  const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(() => SHOW_RIGHT_SIDEBAR && window.matchMedia('(min-width: 1024px)').matches);
 
   // --- BỔ SUNG KHỐI STATE THEME VÀO ĐÂY ---
   const [theme, setTheme] = useState(localStorage.getItem('tara_theme') || 'dark');
@@ -94,20 +92,7 @@ export default function App() {
   const [messages, setMessages] = useState([]);
   const [inputPrompt, setInputPrompt] = useState('');
 
-  // Kho Dữ liệu của kho đang chọn (workspace/useDataStore.js). Hàm truyền vào gọi trễ: refreshCollections,
-  // syncActiveCollection được khai báo phía dưới.
-  const {
-    dataFiles, dataFilesLoading, dataFilesError, ragOnlyFiles, ragListError, dataFilter, setDataFilter, dataSubdir,
-    dataFolders, syncForce, setSyncForce, syncRunning, dataNotice, dataBusyPath, autoSyncUpload, setAutoSyncUpload,
-    viewer, dataFileInputRef, refreshDataFiles, closeViewer, openDataFile, downloadDataFile, removeRagChunks,
-    syncOneDataFile, deleteOneDataFile, uploadDataFiles, openDataFolder, dataCrumbs, visibleDataFolders, runFolderSync,
-    visibleDataFiles, visibleRagOnly, allowedExtensions, metadataEnabled, metaResults, metaSearching, runMetaSearch,
-    clearMetaSearch, openMetaResult
-  } = useDataStore({
-    activeDomain, viewState,
-    refreshCollections: () => refreshCollections(),
-    runSync: (subdir, force) => runFolderSyncInChat(subdir, force),
-  });
+  // Kho Dữ liệu (thư mục, tập tin, Metadata, RAG) nằm ở trang riêng /data (pages/DataStoreManager.jsx)
 
   // Hàm nạp/làm mới danh mục kho tri thức thời gian thực từ API Gateway [2]
   // Đã chuẩn hóa: Tiếp nhận đối tượng overrideUser để triệt tiêu độ trễ cập nhật State của React
@@ -677,7 +662,6 @@ export default function App() {
     setInputPrompt('');
     setShowSlashMenu(false);
     setIsLoading(true);
-    closeViewer();  // Gửi câu hỏi: quay lại khung hội thoại để thấy câu trả lời
 
     // at: thời điểm gửi / nhận; meta: phiên trả lời của Trợ lý AI (mô hình, On-Premises / On-Clouds, thời gian, token).
     // Lệnh nhanh (/) do máy trạm xử lý nên câu trả lời là tin nhắn hệ thống, không có meta.
@@ -867,8 +851,8 @@ export default function App() {
     try {
       const res = await iThunderAPI.uploadDocument(file, targetDomain);
 
-      // Tệp được lưu vào thư mục gốc của Kho Dữ liệu ứng với Kho Tri thức đang chọn rồi mới RAG: làm mới cả hai danh mục
-      if (res?.stored || res?.status === "SUCCESS") await Promise.all([refreshCollections(), refreshDataFiles()]);
+      // Tệp được lưu vào thư mục gốc của Kho Dữ liệu ứng với Kho Tri thức đang chọn rồi mới RAG: làm mới số tệp, số đoạn
+      if (res?.stored || res?.status === "SUCCESS") await refreshCollections();
       if (res && res.status === "SUCCESS") {
         setUploadResult("✅ **[Nạp tri thức thành công]:** Tài liệu `" + (res.path || file.name) + "` đã được lưu vào Kho Dữ liệu và nạp vào Kho Tri thức `" + targetDomain + "`." + (res.detail ? "\n\n* Chi tiết: " + res.detail : ""));
       } else {
@@ -931,13 +915,13 @@ export default function App() {
   const syncProgressMessage = (subdir = '') =>
     "⏳ **[Hệ thống]:** Đang RAG các tệp chưa đồng bộ hoặc đã sửa trong " + (subdir ? "thư mục `" + subdir + "` của " : "") + "Kho Dữ liệu `" + selectedColDetails.display_name + "`...";
 
-  // Đồng bộ thư mục Kho Dữ liệu của kho đang chọn; dùng chung cho nút "Đồng bộ Kho Tri thức" và lệnh /rag-sync
+  // Đồng bộ thư mục Kho Dữ liệu của kho đang chọn bằng lệnh /rag-sync (nút Đồng bộ nằm ở trang Kho Dữ liệu)
   const syncActiveCollection = async ({ subdir = '', force = false } = {}) => {
     const col = selectedColDetails;
     try {
       const res = await iThunderAPI.syncDirectory(col.storage_key, { subdir, force });
       if (res && res.status === "SUCCESS") {
-        await Promise.all([refreshCollections(), refreshDataFiles()]);
+        await refreshCollections();
         const more = res.remaining > 0 ? "\n\n⏭️ Kho còn tệp chưa RAG: bấm **Đồng bộ** lần nữa (hoặc gõ `/rag-sync" + (subdir ? " " + subdir : "") + "`) để nạp tiếp." : "";
         return "✅ **[Đồng bộ thành công]:** " + (res.detail || "Đã cập nhật danh mục tệp tin nhúng.") + more;
       }
@@ -945,13 +929,6 @@ export default function App() {
     } catch {
       return "❌ **[Lỗi kết nối]:** Không thể gửi lệnh đồng bộ tới AI Gateway.";
     }
-  };
-
-  // RAG một thư mục (nút trên thư mục / cuối thanh bên phải): báo tiến trình và kết quả trong khung Chat
-  const runFolderSyncInChat = async (subdir, force) => {
-    setMessages(prev => [...prev, { role: "assistant", content: syncProgressMessage(subdir) }]);
-    const result = await syncActiveCollection({ subdir, force });
-    setMessages(prev => [...prev, { role: "assistant", content: result }]);
   };
 
   // Lấy danh sách thread của kho đang chọn (mới nhất trước) và ghi nhớ cho /thread <số>
@@ -1008,11 +985,10 @@ export default function App() {
     switch (cmd) {
       case '/menu': {
         setIsLeftSidebarOpen(true);
-        setIsRightSidebarOpen(true);
         replaceLastAssistant(
           "🧭 **[Menu tác vụ chính]** — Kho đang làm việc: `" + storeName + "` (" + (canManageActive ? "Quản trị" : "Chỉ khai thác") + ")\n\n" +
           SLASH_COMMANDS.map(c => "* `" + c.cmd + "` — " + c.desc).join("\n") +
-          "\n\nĐã mở thanh Kho tri thức (bên trái) và Thông số phân vùng (bên phải)."
+          "\n\nĐã mở thanh bên trái. Thư mục, tập tin và đồng bộ của Kho nằm ở trang **Kho Dữ liệu** (mục Kho Tri thức ở thanh bên trái)."
         );
         return;
       }
@@ -1053,6 +1029,11 @@ export default function App() {
         await restoreThread(target);
         return;
       }
+
+      case '/data':
+        replaceLastAssistant("📁 Đang mở trang **Kho Dữ liệu**...");
+        navigate('/data?store=' + encodeURIComponent(activeDomain));
+        return;
 
       case '/knowledge':
         replaceLastAssistant("📚 Đang mở trang **Quản trị Phân vùng Kho Tri thức**...");
@@ -1237,7 +1218,7 @@ export default function App() {
       </div>
 
       {/* 2. CỬA SỔ CHÍNH TRUNG TÂM */}
-      {/* min-w-0: cho phép vùng giữa co lại, nội dung dài (tên tệp, văn bản) không đẩy RightSidebar ra ngoài màn hình */}
+      {/* min-w-0: cho phép vùng giữa co lại, nội dung dài (tên tệp, văn bản) không đẩy khung ra ngoài màn hình */}
       <main className="flex-1 min-w-0 h-app flex flex-col justify-between bg-app">
         <ChatHeader
           activeCollection={activeCollection} chatModels={chatModels}
@@ -1249,21 +1230,12 @@ export default function App() {
         <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-6 flex justify-center custom-scrollbar">
           <div className="w-full min-w-0 flex flex-col gap-4">
 
-            {viewer ? (
-              // TRÌNH XEM TẬP TIN KHO DỮ LIỆU (thay khung hội thoại cho đến khi đóng hoặc gửi câu hỏi mới)
-              <FileViewer
-                activeDomain={activeDomain} canManageActive={canManageActive} closeViewer={closeViewer} dataBusyPath={dataBusyPath}
-                deleteOneDataFile={deleteOneDataFile} downloadDataFile={downloadDataFile} metadataEnabled={metadataEnabled}
-                onMetadataChanged={() => refreshDataFiles()} selectedColDetails={selectedColDetails}
-                syncOneDataFile={syncOneDataFile} viewer={viewer} />
-            ) : (<>
             <StoreIntroCard
-              activeCollection={activeCollection} canManageActive={canManageActive}
-              focusStorePicker={focusStorePicker} storeList={storeList} workspaceOrgName={workspaceOrgName} />
+              activeCollection={activeCollection} canManageActive={canManageActive} focusStorePicker={focusStorePicker}
+              openDataStore={() => navigate('/data?store=' + encodeURIComponent(activeDomain))} storeList={storeList} workspaceOrgName={workspaceOrgName} />
 
             <ChatMessages
               isLoading={isLoading} messages={messages} messagesEndRef={messagesEndRef} userData={userData} />
-            </>)}
           </div>
         </div>
 
@@ -1274,30 +1246,17 @@ export default function App() {
           selectCommand={selectCommand} selectedCmdIndex={selectedCmdIndex} showSlashMenu={showSlashMenu} />
       </main>
 
-      {/* NÚT THU HẸP THANH PHẢI */}
-      <div className="h-app flex items-center justify-center z-10 shrink-0 bg-app">
-        <button 
-          onClick={() => setIsRightSidebarOpen(!isRightSidebarOpen)} 
-          className="w-4 h-12 bg-panel hover:bg-hover border-y border-l border-line text-fg-muted hover:text-fg-strong flex items-center justify-center rounded-l-md shadow-md focus:outline-none"
-        >
-          {isRightSidebarOpen ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
-        </button>
-      </div>
-
-      {/* 3. THANH SIDEBAR PHẢI: QUẢN TRỊ VÀ PHÂN QUYỀN TRỰC QUAN */}
-      <RightSidebar
-        activePermission={activePermission} autoSyncUpload={autoSyncUpload} canManageActive={canManageActive}
-        dataBusyPath={dataBusyPath} dataCrumbs={dataCrumbs} dataFileInputRef={dataFileInputRef} dataFiles={dataFiles}
-        dataFilesError={dataFilesError} dataFilesLoading={dataFilesLoading} dataFilter={dataFilter} dataFolders={dataFolders}
-        dataNotice={dataNotice} dataSubdir={dataSubdir} deleteOneDataFile={deleteOneDataFile}
-        isRightSidebarOpen={isRightSidebarOpen} openDataFile={openDataFile} openDataFolder={openDataFolder}
-        ragListError={ragListError} ragOnlyFiles={ragOnlyFiles} refreshDataFiles={refreshDataFiles}
-        removeRagChunks={removeRagChunks} runFolderSync={runFolderSync} selectedColDetails={selectedColDetails}
-        setAutoSyncUpload={setAutoSyncUpload} setDataFilter={setDataFilter} setSyncForce={setSyncForce} syncForce={syncForce}
-        syncOneDataFile={syncOneDataFile} syncRunning={syncRunning} uploadDataFiles={uploadDataFiles} viewer={viewer}
-        visibleDataFiles={visibleDataFiles} visibleDataFolders={visibleDataFolders} visibleRagOnly={visibleRagOnly}
-        allowedExtensions={allowedExtensions} metadataEnabled={metadataEnabled} metaResults={metaResults}
-        metaSearching={metaSearching} runMetaSearch={runMetaSearch} clearMetaSearch={clearMetaSearch} openMetaResult={openMetaResult} />
+      {/* THANH BÊN PHẢI: tạm ẩn (SHOW_RIGHT_SIDEBAR), để dành cho thông tin khác của AI Workspace sau này.
+          Kho Dữ liệu trước đây ở đây đã chuyển sang trang /data. */}
+      {SHOW_RIGHT_SIDEBAR && (<>
+        <div className="h-app flex items-center justify-center z-10 shrink-0 bg-app">
+          <button onClick={() => setIsRightSidebarOpen(!isRightSidebarOpen)} aria-label={isRightSidebarOpen ? 'Thu hẹp thanh bên phải' : 'Mở thanh bên phải'}
+            className="w-4 h-12 bg-panel hover:bg-hover border-y border-l border-line text-fg-muted hover:text-fg-strong flex items-center justify-center rounded-l-md shadow-md focus:outline-none">
+            {isRightSidebarOpen ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
+          </button>
+        </div>
+        <RightSidebar isRightSidebarOpen={isRightSidebarOpen} />
+      </>)}
 
       {showPublicClouds && (
         <PublicCloudsDialog
