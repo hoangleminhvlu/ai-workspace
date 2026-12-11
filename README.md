@@ -23,6 +23,7 @@ Phiên bản hiện tại: **6.12.9** (`package.json`). Tài liệu hướng d�
 | Lịch sử Làm việc | `/history` | Phiên hội thoại của người dùng trên mọi Kho Tri thức |
 | Quản trị Định danh | `/identity` | Người dùng, vai trò, Đơn vị, Phân vùng, nhập CSV, nhật ký; hồ sơ cá nhân cho mọi thành viên |
 | Tích hợp MCP | `/mcp` | Kết nối Claude Desktop / Claude Code tới MCP Server của AI Platform; MCP Server bên ngoài (quản trị viên) |
+| Trợ lý AI lập trình | `/agents` | Đang phát triển: khóa Trợ lý AI cho OpenCode, Qwen Code, Claude Code gọi mô hình của Tổ chức qua AI Gateway, hạn mức AI Tokens hôm nay, cấu hình mẫu; khóa của Tổ chức (quản trị viên). Cần AI Platform bật `AGENT_API_ENABLED` |
 | Giám sát Hệ thống | `/analytics` | Chỉ vai trò `admin`: tải GPU, Máy chủ AI, Trạng thái AI Platform (`?tab=platform`), khóa API AI On-Clouds của Tổ chức (`?tab=clouds`) |
 
 Các thao tác quản trị nhạy cảm (Quản trị Định danh, khóa API On-Clouds) yêu cầu xác thực bổ sung bằng PassCode. Quyền thật

@@ -10,6 +10,7 @@ import KnowledgeManager from './pages/KnowledgeManager'; // Trang phụ quản t
 import AnalyticsDashboard from './pages/AnalyticsDashboard'; // Trang phụ thống kê tải GPU/Hạ tầng
 import IdentityManager from './pages/IdentityManager'; // Trang phụ Quản trị Định danh (OpenLDAP)
 import McpManager from './pages/McpManager'; // Trang phụ Tích hợp MCP (MCP Server /api/mcp và MCP Server bên ngoài)
+import AgentManager from './pages/AgentManager'; // Trang phụ Trợ lý AI lập trình (khóa Trợ lý AI, /api/agent)
 import CommManager from './pages/CommManager'; // Trang phụ Trao đổi trực tuyến (Text Chat người dùng/nhóm/Trợ lý AI)
 import ArchiveManager from './pages/comm/ArchiveManager'; // Lưu trữ nhóm đã kết thúc (Quản trị viên, chỉ đọc)
 import HistoryManager from './pages/HistoryManager'; // Trang phụ Lịch sử Làm việc (phiên hội thoại trên các Kho Tri thức)
@@ -98,6 +99,16 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute>
             <McpManager />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* 5b. Trang phụ Trợ lý AI lập trình: khóa Trợ lý AI, hạn mức, cấu hình mẫu (mọi thành viên), khóa của Tổ chức (quản trị viên) */}
+      <Route
+        path="/agents"
+        element={
+          <ProtectedRoute>
+            <AgentManager />
           </ProtectedRoute>
         }
       />
