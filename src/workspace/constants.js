@@ -58,6 +58,7 @@ export const SLASH_COMMANDS = [
   { cmd: '/knowledge', desc: 'Quản trị và kiểm tra danh mục kho tri thức' },
   { cmd: '/analytics', desc: 'Giám sát hạ tầng và hiệu năng AI Server' },
   { cmd: '/mcp', desc: 'Tích hợp MCP: kết nối Claude Desktop/Claude Code, công cụ AI bên ngoài' },
+  { cmd: '/agents', desc: 'Trợ lý AI lập trình: khóa cho OpenCode, Qwen Code, Claude Code; hạn mức AI Tokens' },
   { cmd: '/comm', desc: 'Trao đổi trực tuyến: nhắn tin người dùng, nhóm, Trợ lý AI' },
   { cmd: '/rag-sync', desc: 'RAG tệp mới / đã sửa của Kho Dữ liệu; /rag-sync <thư mục con> để chỉ RAG một thư mục' }
 ];

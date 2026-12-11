@@ -908,6 +908,42 @@ export const mcpAPI = {
 };
 
 /**
+ * Trợ lý AI lập trình - /api/agent/... (khóa Trợ lý AI ith_... cho OpenCode, Qwen Code, Claude Code... gọi mô hình
+ * của Tổ chức qua AI Gateway). Quản lý khóa bằng JWT của phiên đăng nhập; khóa gốc chỉ trả MỘT LẦN khi tạo.
+ * Trả { status: "SUCCESS", ... } hoặc { status: "FAIL", detail, httpStatus }.
+ */
+const agentRequest = async (method, path, body, label) => {
+  try {
+    const response = await fetch(`${gatewayUrl()}/api/agent${path}`, {
+      method,
+      headers: getAuthHeaders(),
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+    return await parseResponse(response);
+  } catch (error) {
+    console.error(`[iThunder API] Lỗi ${label}:`, error);
+    return { status: "FAIL", detail: "Không thể kết nối AI Gateway. Hãy thử lại!" };
+  }
+};
+
+const agentKeyPath = (keyId) => `/keys/${encodeURIComponent(keyId)}`;
+
+export const agentAPI = {
+  // enabled, can_create, is_admin, địa chỉ API (OpenAI / Anthropic / MCP), phạm vi được chọn, hạn dùng
+  getConfig: () => agentRequest("GET", "/config", undefined, "truy vấn cấu hình Trợ lý AI lập trình"),
+  // AI Tokens hôm nay, hạn mức theo vai trò, số lượt đang chạy
+  getUsage: () => agentRequest("GET", "/usage", undefined, "truy vấn hạn mức Trợ lý AI lập trình"),
+  listKeys: () => agentRequest("GET", "/keys", undefined, "truy vấn khóa Trợ lý AI"),
+  // { name, days?, scopes? } => { key (một lần), record }
+  createKey: (body) => agentRequest("POST", "/keys", body, "tạo khóa Trợ lý AI"),
+  revokeKey: (keyId) => agentRequest("DELETE", agentKeyPath(keyId), undefined, "thu hồi khóa Trợ lý AI"),
+  // Quản trị viên: mọi khóa của Tổ chức (không có khóa gốc), thu hồi
+  listAllKeys: (userId) => agentRequest("GET", `/admin/keys${userId ? `?user_id=${encodeURIComponent(userId)}` : ""}`, undefined,
+    "truy vấn khóa Trợ lý AI của Tổ chức"),
+  revokeAnyKey: (keyId) => agentRequest("DELETE", `/admin${agentKeyPath(keyId)}`, undefined, "thu hồi khóa Trợ lý AI")
+};
+
+/**
  * Trao đổi trực tuyến - /api/comm/... (thời gian thực qua /ws/comm, xem services/commSocket.js)
  * Tin nhắn, thành viên, tệp đính kèm chỉ nằm trên Backend: giao diện giữ trong bộ nhớ, tải lại khi mở trang.
  */
