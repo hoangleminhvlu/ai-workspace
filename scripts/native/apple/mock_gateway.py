@@ -85,4 +85,7 @@ class H(http.server.BaseHTTPRequestHandler):
         sys.stderr.write("mock_gateway: " + (a[0] % a[1:]) + "\n")
 
 
-http.server.ThreadingHTTPServer(("0.0.0.0", int(sys.argv[1])), H).serve_forever()
+# Chỉ nghe trên loopback: macOS 26 hỏi quyền "mạng cục bộ" khi Python nghe trên 0.0.0.0 (hộp thoại che ảnh chụp, chặn kết nối)
+SERVER = http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), H)
+print(f"mock_gateway: nghe ở 127.0.0.1:{sys.argv[1]}, {len(FIXTURES)} phản hồi mẫu", file=sys.stderr, flush=True)
+SERVER.serve_forever()

@@ -70,8 +70,9 @@ jobs:
           sleep 1; curl -s "http://127.0.0.1:$DIAG_PORT/ping"; echo; echo "LAN $LAN_IP"
       - name: AI Gateway giả lập (dữ liệu mẫu)
         run: |
-          nohup python3 scripts/native/apple/mock_gateway.py "$MOCK_PORT" scripts/native/apple/fixtures.json > out/mock-gateway.log 2>&1 &
-          sleep 1; curl -s "http://127.0.0.1:$MOCK_PORT/tour/state"; echo
+          nohup python3 -u scripts/native/apple/mock_gateway.py "$MOCK_PORT" scripts/native/apple/fixtures.json > out/mock-gateway.log 2>&1 &
+          for i in $(seq 1 30); do curl -s --max-time 2 "http://127.0.0.1:$MOCK_PORT/tour/state" && break; sleep 1; done; echo
+          cat out/mock-gateway.log
       - name: Build bản trình giả lập (có chẩn đoán, ký ad-hoc như Xcode để dùng Keychain)
         run: |
           scripts/native/apple/inject_diag.sh ios/App/App/public "http://$LAN_IP:$DIAG_PORT" "http://127.0.0.1:$DIAG_PORT"
@@ -135,14 +136,17 @@ jobs:
           LAN_IP=$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || echo 127.0.0.1)
           echo "LAN_IP=$LAN_IP" >> "$GITHUB_ENV"
           nohup python3 scripts/native/apple/diag_server.py "$DIAG_PORT" "$PWD/out/diag-macos.jsonl" > out/diag-server.log 2>&1 &
-          nohup python3 scripts/native/apple/mock_gateway.py "$MOCK_PORT" scripts/native/apple/fixtures.json > out/mock-gateway.log 2>&1 &
-          sleep 1; curl -s "http://127.0.0.1:$DIAG_PORT/ping"; echo; curl -s "http://127.0.0.1:$MOCK_PORT/tour/state"; echo
+          nohup python3 -u scripts/native/apple/mock_gateway.py "$MOCK_PORT" scripts/native/apple/fixtures.json > out/mock-gateway.log 2>&1 &
+          sleep 1; curl -s --max-time 5 "http://127.0.0.1:$DIAG_PORT/ping"; echo
+          for i in $(seq 1 30); do curl -s --max-time 2 "http://127.0.0.1:$MOCK_PORT/tour/state" && break; sleep 1; done; echo
       - name: Build bản chạy thử có chẩn đoán (Apple Silicon)
         run: |
           npm run build
           scripts/native/apple/inject_diag.sh dist "http://$LAN_IP:$DIAG_PORT" "http://127.0.0.1:$DIAG_PORT"
           scripts/native/apple/inject_tour.sh dist "http://127.0.0.1:$MOCK_PORT"
-          npx tauri build --target aarch64-apple-darwin --bundles app --config '{"build":{"beforeBuildCommand":""}}'
+          # Cửa sổ vừa màn hình 1024x768 của máy CI (cấu hình gốc 1366x860 tràn ra ngoài); --config ghi đè cả mảng windows
+          WIN=$(node -e 'const c=require("./src-tauri/tauri.conf.json"); const w={...c.app.windows[0], width: 1000, height: 700, minWidth: 800, minHeight: 600}; console.log(JSON.stringify({build:{beforeBuildCommand:""}, app:{windows:[w]}}))')
+          npx tauri build --target aarch64-apple-darwin --bundles app --config "$WIN"
       - name: Mở ứng dụng, chụp màn hình
         continue-on-error: true
         run: |
