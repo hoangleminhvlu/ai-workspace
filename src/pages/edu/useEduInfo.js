@@ -19,12 +19,13 @@ export const loadEduInfo = () => {
   return cached.promise;
 };
 
-export default function useEduInfo() {
+// reloadKey: đọc lại khi giá trị đổi (thanh tab của giao diện gọn gắn sẵn trước khi đăng nhập, đọc lại khi hiện ra)
+export default function useEduInfo(reloadKey) {
   const [info, setInfo] = useState(null);
   useEffect(() => {
     let alive = true;
     loadEduInfo().then(res => { if (alive) setInfo(res); });
     return () => { alive = false; };
-  }, []);
+  }, [reloadKey]);
   return info;
 }

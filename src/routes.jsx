@@ -19,6 +19,8 @@ import { loadEduInfo } from './pages/edu/useEduInfo'; // Bản Giáo dục có b
 const EduManager = React.lazy(() => import('./pages/EduManager')); // Lớp Học phần, Thời khóa biểu, đăng ký, xếp lớp, quản trị đào tạo
 const EduClassPage = React.lazy(() => import('./pages/edu/ClassPage')); // Một Lớp HP – Bài tập, chấm AI, Bảng điểm
 import CommProvider from './comm/CommProvider'; // Kết nối /ws/comm dùng chung: cuộc gọi đến đổ chuông ở mọi trang
+import CompactTabBar from './mobile/CompactTabBar'; // Giao diện gọn (điện thoại): thanh tab dưới cùng
+import DesktopOnlyRoute from './mobile/DesktopOnly'; // Trang quản trị: thẻ "dùng trên máy tính" trong giao diện gọn
 
 // --- RÀO CHẮN BẢO MẬT PHÂN QUYỀN (ROUTER GUARD) ---
 const ProtectedRoute = ({ children }) => {
@@ -67,7 +69,7 @@ export default function AppRoutes() {
         path="/knowledge" 
         element={
           <ProtectedRoute>
-            <KnowledgeManager />
+            <DesktopOnlyRoute><KnowledgeManager /></DesktopOnlyRoute>
           </ProtectedRoute>
         } 
       />
@@ -77,7 +79,7 @@ export default function AppRoutes() {
         path="/analytics" 
         element={
           <MonitorRoute>
-            <AnalyticsDashboard />
+            <DesktopOnlyRoute><AnalyticsDashboard /></DesktopOnlyRoute>
           </MonitorRoute>
         } 
       />
@@ -97,7 +99,7 @@ export default function AppRoutes() {
         path="/mcp"
         element={
           <ProtectedRoute>
-            <McpManager />
+            <DesktopOnlyRoute><McpManager /></DesktopOnlyRoute>
           </ProtectedRoute>
         }
       />
@@ -117,7 +119,7 @@ export default function AppRoutes() {
         path="/comm/archive"
         element={
           <ProtectedRoute>
-            <ArchiveManager />
+            <DesktopOnlyRoute><ArchiveManager /></DesktopOnlyRoute>
           </ProtectedRoute>
         }
       />
@@ -163,6 +165,7 @@ export default function AppRoutes() {
       {/* Rẽ nhánh dự phòng: Mọi đường dẫn không hợp lệ đều chuyển hướng về trang chủ */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    <CompactTabBar />
     </CommProvider>
   );
 }

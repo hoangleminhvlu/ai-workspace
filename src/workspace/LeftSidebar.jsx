@@ -10,7 +10,7 @@ import ZoomControl from '../components/ZoomControl';
 import { zoomSupported } from '../services/appZoom';
 import useEduInfo from '../pages/edu/useEduInfo';
 
-export default function LeftSidebar({ activeDomain, activeOther, handleClosePublicCloud, handleLogout, handleSelectDomain, identityPermissions, isLeftSidebarOpen, navigate, orgInfo, otherStores, personalStore, setShowPublicClouds, userData, workspaceOrgName }) {
+export default function LeftSidebar({ activeDomain, activeOther, compact, handleClosePublicCloud, handleLogout, handleSelectDomain, identityPermissions, isLeftSidebarOpen, navigate, orgInfo, otherStores, personalStore, setShowPublicClouds, userData, workspaceOrgName }) {
   const edu = useEduInfo();   // Bản Giáo dục: chỉ hiện mục "Giáo dục" khi AI Platform bật EDITION=edu
   return (
     <aside className={`h-app bg-panel border-r border-line flex flex-col justify-between transition-all duration-300 shrink-0 max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 ${isLeftSidebarOpen ? 'w-64 opacity-100 visibility-visible' : 'w-0 opacity-0 pointer-events-none'}`}>
@@ -49,7 +49,8 @@ export default function LeftSidebar({ activeDomain, activeOther, handleClosePubl
             </button>
           </div>
         </div>
-        <div className="flex flex-col gap-2">
+        {/* Giao diện gọn (điện thoại): Trao đổi, Lớp học, Lịch sử, Hồ sơ đã có ở thanh tab dưới cùng; Giám sát dùng trên máy tính */}
+        {!compact && <div className="flex flex-col gap-2">
           <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider">CHỨC NĂNG</span>
           <div className="flex flex-col gap-1">
             {/* Trang Kho Tri thức và Tích hợp MCP mở bằng lệnh nhanh /knowledge, /mcp trong khung Chat */}
@@ -78,7 +79,7 @@ export default function LeftSidebar({ activeDomain, activeOther, handleClosePubl
               </button>
             )}
           </div>
-        </div>
+        </div>}
         <div className="flex flex-col gap-2">
           <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider">KHO TRI THỨC (RAG)</span>
           <div className="flex flex-col gap-1">
@@ -142,7 +143,7 @@ export default function LeftSidebar({ activeDomain, activeOther, handleClosePubl
             <button onClick={() => navigate('/data?store=' + encodeURIComponent(activeDomain))}
               className="w-full flex items-center gap-2 px-3 py-2.5 mt-1 rounded-lg text-xs font-medium hover:bg-hover text-fg-muted transition-all">
               <FolderOpen size={13} className="text-fg-subtle" />
-              <span>Kho Dữ liệu</span>
+              <span>{compact ? 'Xem Kho Dữ liệu' : 'Kho Dữ liệu'}</span>
             </button>
 
             <button onClick={() => setShowPublicClouds(true)}
@@ -154,7 +155,7 @@ export default function LeftSidebar({ activeDomain, activeOther, handleClosePubl
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
+        {!compact && <div className="flex flex-col gap-2">
           <span className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider">ĐỊNH DANH</span>
           <div className="flex flex-col gap-1">
             {/* Một mục duy nhất: Quản trị Định danh khi vai trò có quyền identity.users.read (trong trang đó vẫn có tab
@@ -171,7 +172,7 @@ export default function LeftSidebar({ activeDomain, activeOther, handleClosePubl
               </button>
             )}
           </div>
-        </div>
+        </div>}
       </div>
 
       {/* Ứng dụng Windows: phóng to / thu nhỏ AI Workspace (bản Web dùng chức năng của trình duyệt; Android / iOS không có) */}

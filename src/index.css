@@ -24,10 +24,15 @@
 /* Chiều cao khung ứng dụng theo khung nhìn ĐỘNG (dvh): trên điện thoại 100vh tính cả phần bị thanh địa chỉ /
    bàn phím ảo che nên ô nhập Prompt bị khuất; trình duyệt cũ chưa hỗ trợ dvh dùng lại 100vh */
 @utility h-app {
-  height: 100vh;
+  height: calc(100vh - var(--tabbar-h, 0px));
   @supports (height: 100dvh) {
-    height: 100dvh;
+    height: calc(100dvh - var(--tabbar-h, 0px));
   }
+}
+
+/* Giao diện gọn (điện thoại): thanh tab dưới cùng cao 56px + vùng an toàn; mobile/CompactTabBar.jsx bật class này */
+html.compact-ui {
+  --tabbar-h: calc(3.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* Tailwind v4 mặc định cho `dark:` theo hệ điều hành; ép theo class `.dark` trên <html> do App.jsx điều khiển */

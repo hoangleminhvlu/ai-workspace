@@ -16,6 +16,8 @@ import MyProfilePanel from './identity/MyProfilePanel';
 import ImportPanel from './identity/ImportPanel';
 import UnitsPanel from './identity/UnitsPanel';
 import CloudsPanel from './identity/CloudsPanel';
+import useCompactUI from '../mobile/compactUI';
+import CompactSettings from '../mobile/CompactSettings';
 
 const SHARED_VISITOR_UID = "1162000";
 
@@ -32,6 +34,8 @@ const TABS = [
 
 export default function IdentityManager() {
   const navigate = useNavigate();
+  // Giao diện gọn (điện thoại): chỉ "Hồ sơ của tôi" (tab Tôi); quản trị định danh dùng trên máy tính / máy tính bảng
+  const { compact } = useCompactUI();
   const [searchParams, setSearchParams] = useSearchParams();
   const [me, setMe] = useState(null);           // { user_id, user_role, permissions, scope_units, led_clouds, assign_policy, role_changed }
   const [catalog, setCatalog] = useState(null); // /api/identity/roles
@@ -49,7 +53,7 @@ export default function IdentityManager() {
     ledClouds.length > 0 && `Bạn là Trưởng nhóm của ${ledClouds.map(c => `${c.name} (${c.key})`).join(', ')}: bạn đổi được vai trò của ${me.scope_members_count} thành viên trong các phân vùng này, với vai trò không cao hơn vai trò "${me.user_role}" của bạn.`,
     'Bạn chỉ thấy các phân vùng mình tham gia; nhật ký chỉ gồm thao tác của bạn.',
   ].filter(Boolean).join(' ');
-  const tabs = TABS.filter(t => !t.permission || permissions.includes(t.permission));
+  const tabs = TABS.filter(t => (!t.permission || permissions.includes(t.permission)) && (!compact || t.key === 'me'));
   const requested = searchParams.get('tab');
   const active = tabs.find(t => t.key === requested)?.key || tabs[0]?.key || 'me';
   const unitFilter = searchParams.get('unit') || '';
@@ -87,13 +91,13 @@ export default function IdentityManager() {
 
   return (
     <div className="w-screen h-app flex flex-col bg-app text-fg font-sans antialiased overflow-hidden">
-      <header className="h-14 border-b border-line bg-panel px-6 flex items-center justify-between shrink-0">
+      <header className="h-14 border-b border-line bg-panel px-6 max-md:px-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <button onClick={() => navigate('/')} aria-label="Về AI Workspace" className="p-1.5 rounded-lg hover:bg-hover text-fg-muted hover:text-fg-strong transition-all">
             <ArrowLeft size={16} />
           </button>
           <span className="text-sm font-bold uppercase tracking-wider text-fg truncate">
-            {permissions.includes('identity.users.read') ? 'Quản trị Định danh' : 'Hồ sơ Định danh'}
+            {compact ? 'Tôi' : permissions.includes('identity.users.read') ? 'Quản trị Định danh' : 'Hồ sơ Định danh'}
           </span>
           {catalog && <span className="hidden md:inline text-xs text-fg-muted truncate">{catalog.org_name}</span>}
         </div>
@@ -107,16 +111,16 @@ export default function IdentityManager() {
         )}
       </header>
 
-      <nav className="border-b border-line bg-panel px-6 flex gap-1 shrink-0 overflow-x-auto" role="tablist">
+      {tabs.length > 1 && <nav className="border-b border-line bg-panel px-6 flex gap-1 shrink-0 overflow-x-auto" role="tablist">
         {tabs.map(t => (
           <button key={t.key} role="tab" aria-selected={active === t.key} onClick={() => setSearchParams({ tab: t.key })}
             className={`flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors ${active === t.key ? 'border-blue-600 text-fg-strong' : 'border-transparent text-fg-muted hover:text-fg'}`}>
             <t.icon size={13} />{t.label}
           </button>
         ))}
-      </nav>
+      </nav>}
 
-      <main className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
+      <main className="flex-1 overflow-y-auto p-6 max-md:p-4 flex flex-col gap-4">
         <Notice notice={notice} onClose={() => setNotice(null)} />
         {me?.role_changed && (
           <Notice notice={{ type: 'info', text: `Vai trò của bạn trên OpenLDAP hiện là "${me.user_role}" (khác lúc đăng nhập). Đăng nhập lại để Workspace áp dụng vai trò mới.` }} />
@@ -128,7 +132,10 @@ export default function IdentityManager() {
         {me && active === 'roles' && <RolesPanel catalog={catalog} />}
         {me && active === 'import' && <ImportPanel onChanged={refreshCatalog} />}
         {me && active === 'audit' && <AuditPanel />}
+        {/* Giao diện (và Đăng xuất khi ở giao diện gọn): đầu trang trên điện thoại, cuối trang trên màn hình rộng */}
+        {active === 'me' && compact && <CompactSettings />}
         {me && active === 'me' && <MyProfilePanel sharedVisitor={me.user_id === SHARED_VISITOR_UID} />}
+        {active === 'me' && !compact && <CompactSettings />}
       </main>
 
       {stepUpRequest && <StepUpDialog request={stepUpRequest} minutes={me?.step_up_minutes || 10} onDone={finishStepUp} />}

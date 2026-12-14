@@ -11,11 +11,14 @@ import { ArrowLeft, Bot, Database, FolderKanban, History, MessageSquare, Play, R
 import iThunderAPI, { requestOpenThread } from '../services/api';
 import { Button, Notice, controlCls } from './identity/shared';
 import { formatDateTime } from './identity/utils';
+import useCompactUI from '../mobile/compactUI';
+import LookupSwitch from '../mobile/LookupSwitch';
 
 const ALL = '';
 
 export default function HistoryManager() {
   const navigate = useNavigate();
+  const { compact } = useCompactUI();   // giao diện gọn: tab Tra cứu (Lịch sử | Kho Dữ liệu)
   const [q, setQ] = useState('');
   const [domain, setDomain] = useState(ALL);
   const [result, setResult] = useState(null);           // { items, chat_history_enabled }
@@ -91,8 +94,10 @@ export default function HistoryManager() {
         <button onClick={() => navigate('/')} aria-label="Về AI Workspace" className="p-1.5 rounded-lg hover:bg-hover text-fg-muted hover:text-fg-strong transition-all">
           <ArrowLeft size={16} />
         </button>
-        <span className="text-sm font-bold uppercase tracking-wider text-fg truncate">Lịch sử Làm việc</span>
-        <span className="hidden md:inline text-xs text-fg-muted truncate">Phiên hội thoại với Trợ lý AI trên các Kho Tri thức</span>
+        {compact ? <LookupSwitch active="history" /> : (<>
+          <span className="text-sm font-bold uppercase tracking-wider text-fg truncate">Lịch sử Làm việc</span>
+          <span className="hidden md:inline text-xs text-fg-muted truncate">Phiên hội thoại với Trợ lý AI trên các Kho Tri thức</span>
+        </>)}
       </header>
 
       <main className="flex-1 min-h-0 p-6 max-md:p-4 flex flex-col gap-3 overflow-y-auto lg:overflow-hidden">
