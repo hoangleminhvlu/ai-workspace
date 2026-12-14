@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Cài App.app (bản trình giả lập) lên một iPhone và một iPad giả lập, mở ứng dụng, chụp màn hình.
-#   sim_shots.sh <App.app> <thư mục ảnh>
+#   [TOUR_GATEWAY=<AI Gateway giả lập>] sim_shots.sh <App.app> <thư mục ảnh>
+# Có TOUR_GATEWAY (bản đã chèn tour.js): chụp thêm các trang sau đăng nhập bằng phiên MẪU (tour_shots.sh).
 set -euo pipefail
 APP="$1"; OUT="$2"; BUNDLE=vn.aitech.aiworkspace
 mkdir -p "$OUT"
@@ -31,6 +32,10 @@ for kind in "iPhone" "iPad"; do
   xcrun simctl ui "$UDID" appearance dark
   sleep 4
   xcrun simctl io "$UDID" screenshot "$OUT/${kind}-dark.png"
+  if [ -n "${TOUR_GATEWAY:-}" ]; then
+    xcrun simctl ui "$UDID" appearance light
+    "$(dirname "$0")/tour_shots.sh" "$TOUR_GATEWAY" "$OUT" "$kind" xcrun simctl io "$UDID" screenshot || echo "Tour $kind chưa xong"
+  fi
   xcrun simctl shutdown "$UDID" || true
 done
 ls -la "$OUT"

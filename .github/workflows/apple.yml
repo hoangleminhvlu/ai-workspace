@@ -1,6 +1,8 @@
 # Build thử AI Workspace cho iOS / iPadOS (Capacitor) và macOS (Tauri) trên máy macOS của GitHub.
 # Giai đoạn 1: CHƯA KÝ (không cần tài khoản Apple Developer), chỉ để kiểm tra build, chạy trình giả lập, chụp màn hình.
-# Bản chạy thử trên trình giả lập có chèn scripts/native/apple/diag.js; bản .app / .dmg macOS và bản iOS cho thiết bị thì không.
+# Bản chạy thử trên trình giả lập có chèn scripts/native/apple/diag.js và tour.js (đăng nhập phiên MẪU vào AI Gateway giả lập
+# mock_gateway.py, chụp giao diện gọn trên iPhone, giao diện đầy đủ + gọn trên iPad / macOS); bản .app / .dmg macOS và bản iOS
+# cho thiết bị thì không.
 name: Apple (iOS, macOS)
 
 on:
@@ -9,6 +11,8 @@ on:
     branches: [apple-*]
   pull_request:
     paths:
+      - src/**
+      - index.html
       - ios/**
       - src-tauri/**
       - scripts/native/apple/**
@@ -26,6 +30,7 @@ concurrency:
 
 env:
   DIAG_PORT: "8765"
+  MOCK_PORT: "8799"
 
 jobs:
   ios:
@@ -63,15 +68,21 @@ jobs:
           echo "LAN_IP=$LAN_IP" >> "$GITHUB_ENV"
           nohup python3 scripts/native/apple/diag_server.py "$DIAG_PORT" "$PWD/out/diag-ios.jsonl" > out/diag-server.log 2>&1 &
           sleep 1; curl -s "http://127.0.0.1:$DIAG_PORT/ping"; echo; echo "LAN $LAN_IP"
+      - name: AI Gateway giả lập (dữ liệu mẫu)
+        run: |
+          nohup python3 -u scripts/native/apple/mock_gateway.py "$MOCK_PORT" scripts/native/apple/fixtures.json > out/mock-gateway.log 2>&1 &
+          for i in $(seq 1 30); do curl -s --max-time 2 "http://127.0.0.1:$MOCK_PORT/tour/state" && break; sleep 1; done; echo
+          cat out/mock-gateway.log
       - name: Build bản trình giả lập (có chẩn đoán, ký ad-hoc như Xcode để dùng Keychain)
         run: |
           scripts/native/apple/inject_diag.sh ios/App/App/public "http://$LAN_IP:$DIAG_PORT" "http://127.0.0.1:$DIAG_PORT"
+          scripts/native/apple/inject_tour.sh ios/App/App/public "http://127.0.0.1:$MOCK_PORT"
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build | tail -n 15
           codesign -dv --entitlements - build/sim/Build/Products/Debug-iphonesimulator/App.app 2>&1 | tail -n 12
-      - name: Chạy trên iPhone, iPad giả lập, chụp màn hình
-        run: scripts/native/apple/sim_shots.sh build/sim/Build/Products/Debug-iphonesimulator/App.app out/screenshots
+      - name: Chạy trên iPhone, iPad giả lập, chụp màn hình (Đăng nhập; sau đăng nhập với AI Gateway giả lập)
+        run: TOUR_GATEWAY="http://127.0.0.1:$MOCK_PORT" scripts/native/apple/sim_shots.sh build/sim/Build/Products/Debug-iphonesimulator/App.app out/screenshots
       - name: Kết quả chẩn đoán
         if: always()
         run: |
@@ -125,12 +136,17 @@ jobs:
           LAN_IP=$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || echo 127.0.0.1)
           echo "LAN_IP=$LAN_IP" >> "$GITHUB_ENV"
           nohup python3 scripts/native/apple/diag_server.py "$DIAG_PORT" "$PWD/out/diag-macos.jsonl" > out/diag-server.log 2>&1 &
-          sleep 1; curl -s "http://127.0.0.1:$DIAG_PORT/ping"; echo
+          nohup python3 -u scripts/native/apple/mock_gateway.py "$MOCK_PORT" scripts/native/apple/fixtures.json > out/mock-gateway.log 2>&1 &
+          sleep 1; curl -s --max-time 5 "http://127.0.0.1:$DIAG_PORT/ping"; echo
+          for i in $(seq 1 30); do curl -s --max-time 2 "http://127.0.0.1:$MOCK_PORT/tour/state" && break; sleep 1; done; echo
       - name: Build bản chạy thử có chẩn đoán (Apple Silicon)
         run: |
           npm run build
           scripts/native/apple/inject_diag.sh dist "http://$LAN_IP:$DIAG_PORT" "http://127.0.0.1:$DIAG_PORT"
-          npx tauri build --target aarch64-apple-darwin --bundles app --config '{"build":{"beforeBuildCommand":""}}'
+          scripts/native/apple/inject_tour.sh dist "http://127.0.0.1:$MOCK_PORT"
+          # Cửa sổ vừa màn hình 1024x768 của máy CI (cấu hình gốc 1366x860 tràn ra ngoài); --config ghi đè cả mảng windows
+          WIN=$(node -e 'const c=require("./src-tauri/tauri.conf.json"); const w={...c.app.windows[0], width: 1000, height: 700, minWidth: 800, minHeight: 600}; console.log(JSON.stringify({build:{beforeBuildCommand:""}, app:{windows:[w]}}))')
+          npx tauri build --target aarch64-apple-darwin --bundles app --config "$WIN"
       - name: Mở ứng dụng, chụp màn hình
         continue-on-error: true
         run: |
@@ -139,6 +155,8 @@ jobs:
           sleep 25
           mkdir -p out/screenshots
           screencapture -x out/screenshots/macOS.png
+          # Sau đăng nhập (phiên mẫu, AI Gateway giả lập): giao diện đầy đủ, rồi Giao diện gọn
+          scripts/native/apple/tour_shots.sh "http://127.0.0.1:$MOCK_PORT" out/screenshots macOS screencapture -x || true
           pkill -f "iThunder AI Workspace" || true
       - name: Kết quả chẩn đoán
         if: always()

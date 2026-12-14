@@ -24,10 +24,32 @@
 /* Chiều cao khung ứng dụng theo khung nhìn ĐỘNG (dvh): trên điện thoại 100vh tính cả phần bị thanh địa chỉ /
    bàn phím ảo che nên ô nhập Prompt bị khuất; trình duyệt cũ chưa hỗ trợ dvh dùng lại 100vh */
 @utility h-app {
-  height: 100vh;
+  height: calc(100vh - var(--tabbar-h, 0px));
   @supports (height: 100dvh) {
-    height: 100dvh;
+    height: calc(100dvh - var(--tabbar-h, 0px));
   }
+}
+
+/* Vùng an toàn mép trên (thanh trạng thái, tai thỏ, Dynamic Island của iPhone / iPad): index.html dùng viewport-fit=cover và
+   Capacitor iOS contentInset "never" nên trang vẽ tràn lên dưới thanh trạng thái. Khung trang (h-app nằm ngay dưới #root) chừa
+   vùng an toàn bằng viền trên trong suốt (không đụng padding p-4... của trang; màu nền của trang vẫn phủ dưới thanh trạng thái);
+   khung h-app lồng bên trong (thanh bên, vùng Chat) trừ phần đó. Trình duyệt máy tính và Android: env() = 0, không đổi gì. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+#root > .h-app {
+  border-top: var(--safe-top) solid transparent;
+}
+.h-app .h-app {
+  height: calc(100vh - var(--tabbar-h, 0px) - var(--safe-top));
+  @supports (height: 100dvh) {
+    height: calc(100dvh - var(--tabbar-h, 0px) - var(--safe-top));
+  }
+}
+
+/* Giao diện gọn (điện thoại): thanh tab dưới cùng cao 56px + vùng an toàn; mobile/CompactTabBar.jsx bật class này */
+html.compact-ui {
+  --tabbar-h: calc(3.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* Tailwind v4 mặc định cho `dark:` theo hệ điều hành; ép theo class `.dark` trên <html> do App.jsx điều khiển */

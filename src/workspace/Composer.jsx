@@ -4,9 +4,9 @@ import {
   Send, Paperclip
 } from 'lucide-react';
 
-export default function Composer({ canManageActive, fileInputRef, filteredCommands, handleFileUpload, handleInputChange, handleInputKeyDown, handleSendPrompt, inputPrompt, promptInputRef, selectCommand, selectedCmdIndex, showSlashMenu }) {
+export default function Composer({ canManageActive, compact, fileInputRef, filteredCommands, handleFileUpload, handleInputChange, handleInputKeyDown, handleSendPrompt, inputPrompt, promptInputRef, selectCommand, selectedCmdIndex, showSlashMenu }) {
   return (
-    <div className="p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-line bg-app flex flex-col items-center shrink-0">
+    <div className={`p-3 sm:p-4 ${compact ? '' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'} border-t border-line bg-app flex flex-col items-center shrink-0`}>
       <div className="w-full min-w-0 relative">
 
         {showSlashMenu && (
@@ -31,13 +31,14 @@ export default function Composer({ canManageActive, fileInputRef, filteredComman
             value={inputPrompt}
             onChange={handleInputChange}
             onKeyDown={handleInputKeyDown}
-            placeholder="Nhập tin nhắn của bạn ở đây... (Gõ / để dùng lệnh nhanh)"
+            placeholder={compact ? "Hỏi AI... (gõ / để dùng lệnh nhanh)" : "Nhập tin nhắn của bạn ở đây... (Gõ / để dùng lệnh nhanh)"}
             rows={1}
             className="w-full bg-transparent resize-none text-[15px] text-fg placeholder-fg-subtle focus:outline-none px-2 py-1 leading-relaxed custom-scrollbar overflow-y-auto"
           />
           <div className="flex items-center justify-between px-2 pt-1 border-t border-line">
             <div className="flex items-center gap-1">
-              <button
+              {/* Giao diện gọn (điện thoại): Kho chỉ đọc, không có nút nạp tài liệu RAG */}
+              {!compact && <button
                 type="button"
                 onClick={() => fileInputRef.current.click()}
                 disabled={!canManageActive}
@@ -45,7 +46,7 @@ export default function Composer({ canManageActive, fileInputRef, filteredComman
                 title={canManageActive ? "Đính kèm tài liệu RAG" : "Bạn chỉ có quyền khai thác (không được nạp tài liệu) ở kho này"}
               >
                 <Paperclip size={14} />
-              </button>
+              </button>}
               <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".pdf,.txt,.md,.docx" className="hidden" />
               <span className="hidden sm:inline text-[12px] text-fg-subtle font-medium">Enter để gửi · Shift+Enter để xuống hàng</span>
             </div>

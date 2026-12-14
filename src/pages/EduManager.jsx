@@ -21,9 +21,12 @@ import GraduationPanel from './edu/GraduationPanel';
 import InternshipPanel from './edu/InternshipPanel';
 import DevOpsPanel from './edu/DevOpsPanel';
 import ArchivePanel from './edu/ArchivePanel';
+import useCompactUI, { COMPACT_HIDDEN_EDU_TABS } from '../mobile/compactUI';
 
 export default function EduManager() {
   const navigate = useNavigate();
+  // Giao diện gọn (điện thoại): giữ Lớp của tôi, Thời khóa biểu, Đăng ký, Tốt nghiệp, Thực tập; quản trị, DevOps Lab trên máy tính
+  const { compact } = useCompactUI();
   const [searchParams, setSearchParams] = useSearchParams();
   const [info, setInfo] = useState(undefined);   // undefined: đang tải; null: không dùng được
   const [me, setMe] = useState(null);
@@ -62,7 +65,7 @@ export default function EduManager() {
     { key: 'manage', label: 'Quản lý lớp', icon: ClipboardList, show: Boolean(info?.can_manage || departments.length || supervises) },
     { key: 'archive', label: 'Lưu trữ AI-LMS', icon: Archive, show: Boolean(info?.can_manage || departments.length || supervises || (me?.classes || []).some(c => c.role === 'teacher' || c.role === 'coteacher')) },
     { key: 'admin', label: 'Quản trị đào tạo', icon: Settings2, show: Boolean(info?.can_manage) },
-  ].filter(t => t.show), [role, info, departments.length, supervises, me]);
+  ].filter(t => t.show && !(compact && COMPACT_HIDDEN_EDU_TABS.includes(t.key))), [role, info, departments.length, supervises, me, compact]);
   const active = tabs.find(t => t.key === searchParams.get('tab'))?.key || 'mine';
 
   const defaultTerm = info?.current_term?.term_id || terms[0]?.term_id || '';
@@ -83,7 +86,7 @@ export default function EduManager() {
           <button onClick={() => navigate('/')} aria-label="Về AI Workspace" className="p-1.5 rounded-lg hover:bg-hover text-fg-muted hover:text-fg-strong transition-all">
             <ArrowLeft size={16} />
           </button>
-          <span className="text-sm font-bold uppercase tracking-wider text-fg truncate">Lớp Học phần</span>
+          <span className="text-sm font-bold uppercase tracking-wider text-fg truncate max-sm:hidden">Lớp Học phần</span>
         </div>
         {terms.length > 0 && (
           <label className="flex items-center gap-2 text-[11px] text-fg-muted shrink-0">

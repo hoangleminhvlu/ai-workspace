@@ -92,7 +92,7 @@ export default function UserDrawer({ uid, catalog, permissions, actorId, scopeUn
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <aside role="dialog" aria-modal="true" aria-label="Hồ sơ người dùng" className="w-full max-w-xl h-full bg-panel border-l border-line shadow-2xl flex flex-col">
+      <aside role="dialog" aria-modal="true" aria-label="Hồ sơ người dùng" className="w-full max-w-xl h-full pt-(--safe-top) bg-panel border-l border-line shadow-2xl flex flex-col">
         <header className="flex items-start justify-between gap-3 px-5 py-4 border-b border-line">
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-fg-strong truncate">{user?.name || `Người dùng ${uid}`}</h2>

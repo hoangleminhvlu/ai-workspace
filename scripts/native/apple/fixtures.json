@@ -1,0 +1,1632 @@
+{
+ "/api/org/info": {
+  "status": 200,
+  "body": {
+   "status": "SUCCESS",
+   "org_id": "DEMO",
+   "org_name": "Tổ chức mẫu",
+   "org_url": "https://example.vn",
+   "location": "",
+   "workspace_url": "",
+   "gateway_url": "",
+   "network": "lan",
+   "switch_enabled": false,
+   "organizations": []
+  }
+ },
+ "/api/rag/collections": {
+  "status": 200,
+  "body": [
+   {
+    "storage_key": "Personal",
+    "scope": "personal",
+    "display_name": "Kho Cá nhân",
+    "collection_name": "personal_knowledge",
+    "permission": "manage",
+    "file_count": 12,
+    "chunk_count": 384,
+    "storage_size": "2.41 MB",
+    "opened": false,
+    "description": "Tài liệu riêng của bạn, chỉ bạn khai thác."
+   },
+   {
+    "storage_key": "Public",
+    "scope": "org",
+    "display_name": "Công khai",
+    "collection_name": "public_knowledge",
+    "permission": "manage",
+    "file_count": 57,
+    "chunk_count": 4210,
+    "storage_size": "31.8 MB",
+    "opened": false,
+    "description": "Quy chế, quy trình, biểu mẫu dùng chung của Tổ chức."
+   },
+   {
+    "storage_key": "Tech",
+    "scope": "org",
+    "display_name": "Kỹ thuật",
+    "collection_name": "tech_knowledge",
+    "permission": "manage",
+    "file_count": 31,
+    "chunk_count": 2210,
+    "storage_size": "14.2 MB",
+    "opened": false,
+    "description": "Tài liệu kỹ thuật, hướng dẫn vận hành hệ thống."
+   },
+   {
+    "storage_key": "Projects/1161000",
+    "scope": "cloud",
+    "display_name": "Dự án: 251_AIDMS_TC01",
+    "description": "Hệ thống quản lý tài liệu thông minh AIDMS",
+    "collection_name": "prj_ai_tech_1161000",
+    "permission": "manage",
+    "opened": false,
+    "cloud": {
+     "name": "251_AIDMS_TC01",
+     "description": "Hệ thống quản lý tài liệu thông minh AIDMS",
+     "gid": 1161000,
+     "branch": "Projects",
+     "visibility": "Public",
+     "primary_type": "Project",
+     "members": 6,
+     "status": "Public"
+    },
+    "file_count": 23,
+    "chunk_count": 1302,
+    "storage_size": "9.6 MB"
+   }
+  ]
+ },
+ "/api/edu/info": {
+  "status": 200,
+  "body": []
+ },
+ "/api/comm/info": {
+  "status": 200,
+  "body": {
+   "status": "SUCCESS",
+   "enabled": true,
+   "allowed": true,
+   "user_id": "1001",
+   "user_name": "Nguyễn Văn An",
+   "can_create_group": true,
+   "can_view_archive": true,
+   "can_bind_ldap_group": true,
+   "assistant_available": true,
+   "default_model": "gemma4:pro",
+   "storages": [
+    "Public",
+    "Admin",
+    "Projects",
+    "Finance",
+    "Human",
+    "Tech",
+    "Personal"
+   ],
+   "limits": {
+    "message_max_chars": 8000,
+    "attachment_max_mb": 25,
+    "attachment_extensions": [
+     ".pdf",
+     ".txt",
+     ".md",
+     ".docx",
+     ".xlsx",
+     ".pptx",
+     ".csv",
+     ".zip",
+     ".png",
+     ".jpg",
+     ".jpeg",
+     ".gif",
+     ".webp"
+    ],
+    "page_size": 50,
+    "group_max_members": 200
+   },
+   "calls": {
+    "allowed": true,
+    "ring_seconds": 45,
+    "max_seconds": 14400,
+    "reconnect_seconds": 20,
+    "turn": true
+   }
+  }
+ },
+ "/api/auth/me": {
+  "status": 200,
+  "body": {
+   "user_id": "1001",
+   "user_name": "Nguyễn Văn An",
+   "user_role": "admin",
+   "user_org": "Tổ chức mẫu",
+   "user_ip": "127.0.0.1",
+   "owner_id": "NV001",
+   "org_id": "DEMO",
+   "org_name": "Tổ chức mẫu",
+   "chat_history_enabled": true,
+   "chat_history_roles": [
+    "admin",
+    "member",
+    "active",
+    "partner"
+   ],
+   "store_info_editable": true,
+   "identity_permissions": [
+    "identity.users.read"
+   ]
+  }
+ },
+ "/api/models": {
+  "status": 200,
+  "body": {
+   "status": "SUCCESS",
+   "models": [
+    {
+     "name": "qwen3:32b",
+     "runtime": "dgx",
+     "runtime_name": "Máy chủ AI DGX Spark",
+     "capabilities": [
+      "completion",
+      "tools"
+     ],
+     "loaded": true,
+     "parameter_size": "32.8B",
+     "location": "onpremise"
+    },
+    {
+     "name": "gemma4:latest",
+     "runtime": "dgx",
+     "runtime_name": "Máy chủ AI DGX Spark",
+     "capabilities": [
+      "completion",
+      "tools"
+     ],
+     "loaded": false,
+     "parameter_size": "12B",
+     "location": "onpremise"
+    },
+    {
+     "name": "gpt-oss:120b-cloud",
+     "runtime": "dgx",
+     "runtime_name": "Máy chủ AI DGX Spark",
+     "capabilities": [
+      "completion",
+      "tools"
+     ],
+     "loaded": false,
+     "parameter_size": "116.8B",
+     "location": "onclouds"
+    }
+   ],
+   "runtimes": [
+    {
+     "id": "dgx",
+     "name": "Máy chủ AI DGX Spark",
+     "location": "onpremise"
+    }
+   ],
+   "default_model": "qwen3:32b",
+   "default_runtime": "dgx"
+  }
+ },
+ "/api/identity/me/permissions": {
+  "status": 200,
+  "body": {
+   "user_id": "1001",
+   "user_role": "admin",
+   "role_in_token": "admin",
+   "role_changed": false,
+   "roles": [
+    {
+     "value": "DEMO:member",
+     "role": "member",
+     "unit": "",
+     "label": "Nhân viên Tổ chức mẫu"
+    },
+    {
+     "value": "DEMO:admin",
+     "role": "admin",
+     "unit": "",
+     "label": "Quản trị Tổ chức mẫu"
+    }
+   ],
+   "permissions": [
+    "identity.users.read",
+    "identity.users.write",
+    "identity.roles.assign",
+    "identity.security.reset",
+    "identity.import",
+    "identity.audit.read",
+    "identity.groups.manage"
+   ],
+   "scope_units": null,
+   "led_clouds": [],
+   "scope_members_count": 0,
+   "assign_policy": null,
+   "step_up_enabled": true,
+   "step_up_minutes": 10
+  }
+ },
+ "/api/chat/threads/all?q=&domain=&limit=200": {
+  "status": 200,
+  "body": {
+   "items": [
+    {
+     "thread_id": "t1",
+     "title": "Quy chế thực tập năm 2026 quy định những gì?",
+     "domain": "Public",
+     "created_at": "2026-11-16T02:00:00",
+     "updated_at": "2026-11-16T02:30:00",
+     "message_count": 2
+    },
+    {
+     "thread_id": "t2",
+     "title": "Tóm tắt đề cương dự án AIDMS",
+     "domain": "Projects/1161000",
+     "created_at": "2026-11-14T08:00:00",
+     "updated_at": "2026-11-14T09:30:00",
+     "message_count": 2
+    },
+    {
+     "thread_id": "t3",
+     "title": "Cấu hình nginx cho AI Gateway",
+     "domain": "Tech",
+     "created_at": "2026-11-12T03:00:00",
+     "updated_at": "2026-11-12T03:20:00",
+     "message_count": 2
+    },
+    {
+     "thread_id": "t4",
+     "title": "Kho Cá nhân có những tài liệu nào?",
+     "domain": "Personal",
+     "created_at": "2026-11-10T07:00:00",
+     "updated_at": "2026-11-10T07:05:00",
+     "message_count": 2
+    }
+   ],
+   "chat_history_enabled": true
+  }
+ },
+ "/api/data/files?domain=Personal&subdir=": {
+  "status": 200,
+  "body": {
+   "status": "SUCCESS",
+   "subdir": "",
+   "folders": [
+    {
+     "name": "Bao_cao_2026",
+     "path": "Bao_cao_2026",
+     "rag_files": 7
+    },
+    {
+     "name": "Bieu_mau",
+     "path": "Bieu_mau",
+     "rag_files": 0
+    }
+   ],
+   "files": [
+    {
+     "path": "Quy_che_thuc_tap_2026.pdf",
+     "name": "Quy_che_thuc_tap_2026.pdf",
+     "folder": "",
+     "ext": ".pdf",
+     "size": 1,
+     "size_display": "100.3 KB",
+     "modified": "2026-11-10T08:00:00Z",
+     "chunk_count": 64,
+     "last_sync": "2026-11-10T08:05:00Z",
+     "sync_state": "synced",
+     "rag_id": "Quy_che_thuc_tap_2026.pdf",
+     "rag_capable": true,
+     "inline": true,
+     "has_meta": true,
+     "meta_title": "Quy chế thực tập năm 2026",
+     "meta_template": "Chung (Dublin Core)"
+    },
+    {
+     "path": "Huong_dan_GVHD_thuc_tap.docx",
+     "name": "Huong_dan_GVHD_thuc_tap.docx",
+     "folder": "",
+     "ext": ".docx",
+     "size": 1,
+     "size_display": "117.2 KB",
+     "modified": "2026-11-15T08:00:00Z",
+     "chunk_count": 12,
+     "last_sync": "2026-11-10T08:05:00Z",
+     "sync_state": "outdated",
+     "rag_id": "Huong_dan_GVHD_thuc_tap.docx",
+     "rag_capable": true,
+     "inline": false,
+     "has_meta": false,
+     "meta_title": "",
+     "meta_template": ""
+    },
+    {
+     "path": "Bien_ban_hop_16-11.md",
+     "name": "Bien_ban_hop_16-11.md",
+     "folder": "",
+     "ext": ".md",
+     "size": 1,
+     "size_display": "454 B",
+     "modified": "2026-11-16T08:00:00Z",
+     "chunk_count": 0,
+     "last_sync": null,
+     "sync_state": "not_synced",
+     "rag_id": null,
+     "rag_capable": true,
+     "inline": true,
+     "has_meta": false,
+     "meta_title": "",
+     "meta_template": ""
+    },
+    {
+     "path": "Le_khai_giang_2026.jpg",
+     "name": "Le_khai_giang_2026.jpg",
+     "folder": "",
+     "ext": ".jpg",
+     "size": 1,
+     "size_display": "92.5 KB",
+     "modified": "2026-11-18T08:00:00Z",
+     "chunk_count": 0,
+     "last_sync": null,
+     "sync_state": "not_synced",
+     "rag_id": null,
+     "rag_capable": false,
+     "inline": true,
+     "has_meta": true,
+     "meta_title": "Lễ khai giảng năm học 2026–2027",
+     "meta_template": "Hình ảnh"
+    }
+   ],
+   "rag_only": [
+    {
+     "id": "r9",
+     "name": "Thong_bao_lich_bao_ve.pdf",
+     "path": "Thong_bao_lich_bao_ve.pdf",
+     "origin": "deleted",
+     "chunk_count": 18,
+     "size_display": "88 KB",
+     "last_sync": "2026-10-01T08:00:00Z"
+    }
+   ],
+   "allowed_extensions": [
+    ".pdf",
+    ".txt",
+    ".md",
+    ".docx",
+    ".doc",
+    ".xls",
+    ".xlsx",
+    ".ppt",
+    ".pptx",
+    ".odt",
+    ".ods",
+    ".odp",
+    ".rtf",
+    ".csv",
+    ".json",
+    ".xml",
+    ".html",
+    ".htm",
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".gif",
+    ".webp",
+    ".bmp",
+    ".tif",
+    ".tiff",
+    ".svg",
+    ".heic",
+    ".mp3",
+    ".wav",
+    ".m4a",
+    ".aac",
+    ".ogg",
+    ".oga",
+    ".flac",
+    ".opus",
+    ".mp4",
+    ".m4v",
+    ".webm",
+    ".mov",
+    ".mkv",
+    ".avi",
+    ".zip",
+    ".7z",
+    ".rar",
+    ".tar",
+    ".gz"
+   ],
+   "rag_extensions": [
+    ".pdf",
+    ".txt",
+    ".md",
+    ".docx"
+   ],
+   "metadata_enabled": true,
+   "max_upload_mb": 50
+  }
+ },
+ "/api/identity/me/profile": {
+  "status": 200,
+  "body": {
+   "uid_number": "1001",
+   "owner_id": "NV001",
+   "name": "Nguyễn Văn An",
+   "display_name": "Nguyễn Văn An",
+   "title": "Trưởng nhóm",
+   "emails": [
+    "an@example.vn"
+   ],
+   "roles": [
+    {
+     "value": "DEMO:member",
+     "role": "member",
+     "unit": "",
+     "label": "Nhân viên Tổ chức mẫu"
+    },
+    {
+     "value": "DEMO:admin",
+     "role": "admin",
+     "unit": "",
+     "label": "Quản trị Tổ chức mẫu"
+    }
+   ],
+   "primary_role": "admin",
+   "status": "active",
+   "last_seen": "",
+   "cn": "Nguyễn Văn An",
+   "given_name": "",
+   "sn": "An",
+   "gecos": "",
+   "mobile": "",
+   "telephone": "",
+   "postal_address": "",
+   "description": "",
+   "business_category": [],
+   "projects": [],
+   "security": {
+    "has_passcode": true,
+    "faceid_enrolled": true,
+    "faceid_threshold": "0.6",
+    "passtime_ms": 7200000,
+    "passtime_label": "2h0m0s",
+    "last_faceid": {
+     "time": 1782000000000,
+     "accuracy": "0.85",
+     "ip": "127.0.0.1"
+    }
+   },
+   "storage": {
+    "labeled_uri": "",
+    "home_directory": ""
+   }
+  }
+ },
+ "/api/identity/pool": {
+  "status": 200,
+  "body": {
+   "free": 2,
+   "active": 28,
+   "inactive": 9,
+   "suspended": 0
+  }
+ },
+ "/api/identity/roles": {
+  "status": 200,
+  "body": {
+   "org_id": "DEMO",
+   "org_name": "Tổ chức mẫu",
+   "roles": [
+    {
+     "role": "admin",
+     "label": "Quản trị",
+     "priority": 100,
+     "scoped": false,
+     "member_count": 1,
+     "storage_permissions": {
+      "Public": "manage",
+      "Admin": "manage",
+      "Projects": "manage",
+      "Finance": "manage",
+      "Human": "manage",
+      "Tech": "manage",
+      "Personal": "manage"
+     },
+     "identity_permissions": [
+      "identity.users.read",
+      "identity.users.write",
+      "identity.roles.assign",
+      "identity.security.reset",
+      "identity.import",
+      "identity.audit.read",
+      "identity.groups.manage"
+     ]
+    },
+    {
+     "role": "manager",
+     "label": "Quản trị Đơn vị",
+     "priority": 70,
+     "scoped": true,
+     "member_count": 1,
+     "storage_permissions": {
+      "Public": "manage",
+      "Projects": "manage",
+      "Tech": "manage",
+      "Personal": "manage"
+     },
+     "identity_permissions": [
+      "identity.users.read",
+      "identity.users.write",
+      "identity.roles.assign",
+      "identity.security.reset",
+      "identity.audit.read"
+     ]
+    },
+    {
+     "role": "active",
+     "label": "Giảng viên",
+     "priority": 60,
+     "scoped": false,
+     "member_count": 1,
+     "storage_permissions": {
+      "Public": "manage",
+      "Projects": "manage",
+      "Tech": "manage",
+      "Personal": "manage"
+     },
+     "identity_permissions": []
+    },
+    {
+     "role": "member",
+     "label": "Nhân viên",
+     "priority": 50,
+     "scoped": false,
+     "member_count": 2,
+     "storage_permissions": {
+      "Public": "manage",
+      "Projects": "manage",
+      "Tech": "manage",
+      "Personal": "manage"
+     },
+     "identity_permissions": []
+    },
+    {
+     "role": "idle",
+     "label": "Giảng viên thỉnh giảng",
+     "priority": 45,
+     "scoped": false,
+     "member_count": 0,
+     "storage_permissions": {
+      "Public": "manage",
+      "Projects": "manage",
+      "Tech": "manage",
+      "Personal": "manage"
+     },
+     "identity_permissions": []
+    },
+    {
+     "role": "partner",
+     "label": "Đối tác",
+     "priority": 40,
+     "scoped": false,
+     "member_count": 1,
+     "storage_permissions": {
+      "Public": "manage",
+      "Projects": "manage",
+      "Tech": "manage",
+      "Personal": "manage"
+     },
+     "identity_permissions": []
+    },
+    {
+     "role": "shared",
+     "label": "Sinh viên",
+     "priority": 35,
+     "scoped": false,
+     "member_count": 0,
+     "storage_permissions": {
+      "Public": "read",
+      "Projects": "read",
+      "Tech": "read",
+      "Personal": "manage"
+     },
+     "identity_permissions": []
+    },
+    {
+     "role": "intern",
+     "label": "Thực tập",
+     "priority": 30,
+     "scoped": false,
+     "member_count": 30,
+     "storage_permissions": {
+      "Public": "manage",
+      "Projects": "manage",
+      "Tech": "manage",
+      "Personal": "manage"
+     },
+     "identity_permissions": []
+    },
+    {
+     "role": "graded",
+     "label": "Đã tốt nghiệp",
+     "priority": 10,
+     "scoped": false,
+     "member_count": 0,
+     "storage_permissions": {
+      "Public": "read",
+      "Personal": "manage"
+     },
+     "identity_permissions": []
+    },
+    {
+     "role": "stoped",
+     "label": "Dừng học",
+     "priority": 5,
+     "scoped": false,
+     "member_count": 0,
+     "storage_permissions": {
+      "Personal": "read"
+     },
+     "identity_permissions": []
+    },
+    {
+     "role": "visitor",
+     "label": "Khách Thăm quan",
+     "priority": 0,
+     "scoped": false,
+     "member_count": 1,
+     "storage_permissions": {
+      "Public": "read",
+      "Personal": "manage"
+     },
+     "identity_permissions": []
+    }
+   ],
+   "groups": [
+    {
+     "value": "DEMO:active",
+     "role": "active",
+     "unit": "",
+     "label": "",
+     "declared": false,
+     "member_count": 1
+    },
+    {
+     "value": "DEMO:admin",
+     "role": "admin",
+     "unit": "",
+     "label": "Quản trị Tổ chức mẫu",
+     "declared": true,
+     "member_count": 1
+    },
+    {
+     "value": "DEMO:intern",
+     "role": "intern",
+     "unit": "",
+     "label": "Thực tập Tổ chức mẫu",
+     "declared": true,
+     "member_count": 0
+    },
+    {
+     "value": "DEMO:intern:LAB0",
+     "role": "intern",
+     "unit": "LAB0",
+     "label": "",
+     "declared": false,
+     "member_count": 10
+    },
+    {
+     "value": "DEMO:intern:LAB1",
+     "role": "intern",
+     "unit": "LAB1",
+     "label": "",
+     "declared": false,
+     "member_count": 10
+    },
+    {
+     "value": "DEMO:intern:LAB2",
+     "role": "intern",
+     "unit": "LAB2",
+     "label": "",
+     "declared": false,
+     "member_count": 10
+    },
+    {
+     "value": "DEMO:manager:LAB1",
+     "role": "manager",
+     "unit": "LAB1",
+     "label": "",
+     "declared": false,
+     "member_count": 1
+    },
+    {
+     "value": "DEMO:member",
+     "role": "member",
+     "unit": "",
+     "label": "Nhân viên Tổ chức mẫu",
+     "declared": true,
+     "member_count": 3
+    },
+    {
+     "value": "DEMO:member:PROJ1",
+     "role": "member",
+     "unit": "PROJ1",
+     "label": "",
+     "declared": false,
+     "member_count": 1
+    },
+    {
+     "value": "DEMO:partner",
+     "role": "partner",
+     "unit": "",
+     "label": "Đối tác Tổ chức mẫu",
+     "declared": true,
+     "member_count": 1
+    },
+    {
+     "value": "DEMO:registered",
+     "role": "registered",
+     "unit": "",
+     "label": "Đăng ký Tài khoảnTổ chức mẫu",
+     "declared": true,
+     "member_count": 1
+    },
+    {
+     "value": "DEMO:visitor",
+     "role": "visitor",
+     "unit": "",
+     "label": "Khách Thăm quan Tổ chức mẫu",
+     "declared": true,
+     "member_count": 0
+    }
+   ],
+   "account_states": {
+    "registered": "Đăng ký Tài khoản (chờ phân vai trò)",
+    "template": "Tài khoản trống (Template) chờ cấp phát",
+    "suspended": "Tài khoản tạm khóa"
+   },
+   "status_counts": {
+    "inactive": 9,
+    "active": 28,
+    "template": 2
+   },
+   "scope_units": null
+  }
+ },
+ "/api/identity/units": {
+  "status": 200,
+  "body": {
+   "units": [
+    {
+     "unit": "LAB0",
+     "member_count": 10,
+     "role_counts": {
+      "intern": 10
+     }
+    },
+    {
+     "unit": "LAB1",
+     "member_count": 11,
+     "role_counts": {
+      "intern": 10,
+      "manager": 1
+     }
+    },
+    {
+     "unit": "LAB2",
+     "member_count": 10,
+     "role_counts": {
+      "intern": 10
+     }
+    },
+    {
+     "unit": "PROJ1",
+     "member_count": 1,
+     "role_counts": {
+      "member": 1
+     }
+    }
+   ],
+   "can_manage": false
+  }
+ },
+ "/api/identity/me/faceid/devices": {
+  "status": 200,
+  "body": {
+   "uid_number": "1001",
+   "devices": []
+  }
+ },
+ "/api/identity/me/faceid/photos": {
+  "status": 200,
+  "body": {
+   "photos": [
+    {
+     "id": "71563ad80061407e",
+     "index": 0,
+     "image": null,
+     "bytes": 2,
+     "width": 0,
+     "height": 0,
+     "faces": 0,
+     "face_px": 0,
+     "sharpness": 0,
+     "brightness": 0,
+     "consistency": null,
+     "quality": "unusable",
+     "issues": [
+      "Không đọc được ảnh"
+     ]
+    }
+   ],
+   "photo_count": 1,
+   "template_count": 0,
+   "counts": {
+    "good": 0,
+    "low": 0,
+    "unusable": 1
+   },
+   "uid_number": "1001",
+   "min_keep_usable": 1
+  }
+ },
+ "/api/models?all=true": {
+  "status": 200,
+  "body": {
+   "status": "SUCCESS",
+   "models": [
+    {
+     "name": "qwen3:32b",
+     "runtime": "dgx",
+     "runtime_name": "Máy chủ AI DGX Spark",
+     "capabilities": [
+      "completion",
+      "tools"
+     ],
+     "loaded": true,
+     "parameter_size": "32.8B",
+     "location": "onpremise"
+    },
+    {
+     "name": "gemma4:latest",
+     "runtime": "dgx",
+     "runtime_name": "Máy chủ AI DGX Spark",
+     "capabilities": [
+      "completion",
+      "tools"
+     ],
+     "loaded": false,
+     "parameter_size": "12B",
+     "location": "onpremise"
+    },
+    {
+     "name": "gpt-oss:120b-cloud",
+     "runtime": "dgx",
+     "runtime_name": "Máy chủ AI DGX Spark",
+     "capabilities": [
+      "completion",
+      "tools"
+     ],
+     "loaded": false,
+     "parameter_size": "116.8B",
+     "location": "onclouds"
+    }
+   ],
+   "runtimes": [
+    {
+     "id": "dgx",
+     "name": "Máy chủ AI DGX Spark",
+     "location": "onpremise"
+    }
+   ],
+   "default_model": "qwen3:32b",
+   "default_runtime": "dgx"
+  }
+ },
+ "/api/comm/conversations": {
+  "status": 200,
+  "body": {
+   "status": "SUCCESS",
+   "conversations": [
+    {
+     "id": 3,
+     "kind": "assistant",
+     "title": "Trợ lý AI",
+     "ldap_unit": null,
+     "created_by": "1001",
+     "created_at": "2026-12-14T10:34:13.123813+00:00",
+     "last_msg_at": "2026-12-14T10:34:13.123813+00:00",
+     "metadata": {
+      "domain": "Public"
+     },
+     "ended_at": null,
+     "ended_by": null,
+     "member_role": "owner",
+     "muted": false,
+     "unread": 0,
+     "member_count": 1,
+     "peer": null,
+     "last_message": null
+    },
+    {
+     "id": 2,
+     "kind": "direct",
+     "title": "",
+     "ldap_unit": null,
+     "created_by": "1001",
+     "created_at": "2026-12-14T10:34:13.123793+00:00",
+     "last_msg_at": "2026-12-14T10:34:13.123808+00:00",
+     "metadata": {},
+     "ended_at": null,
+     "ended_by": null,
+     "member_role": "member",
+     "muted": false,
+     "unread": 0,
+     "member_count": 2,
+     "peer": {
+      "user_id": "1007",
+      "user_name": "Phạm Thu Dung",
+      "online": false
+     },
+     "last_message": {
+      "id": 6,
+      "conversation_id": 2,
+      "sender_id": "1001",
+      "sender_name": "Nguyễn Văn An",
+      "sender_type": "user",
+      "kind": "text",
+      "content": "Được chị, 15 giờ mình gọi video nhé.",
+      "reply_to": null,
+      "attachments": [],
+      "client_msg_id": null,
+      "created_at": "2026-12-14T10:34:13.123808+00:00",
+      "edited_at": null,
+      "deleted": false,
+      "metadata": {}
+     }
+    },
+    {
+     "id": 1,
+     "kind": "group",
+     "title": "Nhóm Thực tập 2026",
+     "ldap_unit": null,
+     "created_by": "1001",
+     "created_at": "2026-12-14T10:34:13.123729+00:00",
+     "last_msg_at": "2026-12-14T10:34:13.123786+00:00",
+     "metadata": {
+      "domain": "Public"
+     },
+     "ended_at": null,
+     "ended_by": null,
+     "member_role": "owner",
+     "muted": false,
+     "unread": 1,
+     "member_count": 4,
+     "peer": null,
+     "last_message": {
+      "id": 4,
+      "conversation_id": 1,
+      "sender_id": null,
+      "sender_name": "Trợ lý AI",
+      "sender_type": "assistant",
+      "kind": "text",
+      "content": "Chào **An**, **Dung**, **Khoa** và **Nhung**! Theo Quy chế thực tập năm 2026, thực tập tốt nghiệp kéo dài **8 tuần** [1]; báo cáo cuối kỳ nộp chậm nhất 1 tuần sau khi kết thúc đợt thực tập [1].\n\n---\n📚 **Nguồn đã tra cứu trong Kho Tri thức:**\n- [1] Quy_che_thuc_tap_2026.pdf (Kho Công khai)\n",
+      "reply_to": 3,
+      "attachments": [],
+      "client_msg_id": null,
+      "created_at": "2026-12-14T10:34:13.123786+00:00",
+      "edited_at": null,
+      "deleted": false,
+      "metadata": {
+       "model": "qwen3:32b",
+       "runtime": "dgx",
+       "runtime_name": "Máy chủ AI DGX Spark",
+       "location": "onpremise",
+       "domains": [
+        "Public"
+       ],
+       "started_at": "2026-12-14T10:33:33+00:00",
+       "finished_at": "2026-12-14T10:33:36+00:00",
+       "duration_ms": 3410,
+       "first_token_ms": 980,
+       "status": "ok",
+       "sources": 1,
+       "usage": {
+        "input_tokens": 1650,
+        "output_tokens": 64,
+        "total_tokens": 1714
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ "/api/rag/collection/files?collection_name=personal_knowledge": {
+  "status": 200,
+  "body": []
+ },
+ "/api/storage-links?storage=Personal": {
+  "status": 200,
+  "body": []
+ },
+ "/api/storage-links/providers": {
+  "status": 200,
+  "body": []
+ },
+ "/api/identity/users?sort=name&page=1&size=25": {
+  "status": 200,
+  "body": {
+   "items": [
+    {
+     "uid_number": "1102",
+     "owner_id": "GV012",
+     "name": "Lê Thị Hồng Nhung",
+     "display_name": "Lê Thị Hồng Nhung",
+     "title": "",
+     "emails": [
+      "nhung.lth@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:active",
+       "role": "active",
+       "unit": "",
+       "label": "Giảng viên"
+      }
+     ],
+     "primary_role": "active",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "1005",
+     "owner_id": "NV003",
+     "name": "Lê Văn Cường",
+     "display_name": "Lê Văn Cường",
+     "title": "",
+     "emails": [
+      "cuong@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:registered",
+       "role": "registered",
+       "unit": "",
+       "label": "Đăng ký Tài khoảnTổ chức mẫu"
+      }
+     ],
+     "primary_role": "visitor",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": true
+    },
+    {
+     "uid_number": "1001",
+     "owner_id": "NV001",
+     "name": "Nguyễn Văn An",
+     "display_name": "Nguyễn Văn An",
+     "title": "Trưởng nhóm",
+     "emails": [
+      "an@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:member",
+       "role": "member",
+       "unit": "",
+       "label": "Nhân viên Tổ chức mẫu"
+      },
+      {
+       "value": "DEMO:admin",
+       "role": "admin",
+       "unit": "",
+       "label": "Quản trị Tổ chức mẫu"
+      }
+     ],
+     "primary_role": "admin",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": true
+    },
+    {
+     "uid_number": "1007",
+     "owner_id": "DT001",
+     "name": "Phạm Thu Dung",
+     "display_name": "Phạm Thu Dung",
+     "title": "",
+     "emails": [
+      "dung@partner.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:partner",
+       "role": "partner",
+       "unit": "",
+       "label": "Đối tác Tổ chức mẫu"
+      }
+     ],
+     "primary_role": "partner",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "3001",
+     "owner_id": "QL001",
+     "name": "Quản Lý LAB1",
+     "display_name": "Quản Lý LAB1",
+     "title": "",
+     "emails": [
+      "ql@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:manager:LAB1",
+       "role": "manager",
+       "unit": "LAB1",
+       "label": "Quản trị Đơn vị - LAB1"
+      },
+      {
+       "value": "DEMO:member",
+       "role": "member",
+       "unit": "",
+       "label": "Nhân viên Tổ chức mẫu"
+      }
+     ],
+     "primary_role": "manager",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2000",
+     "owner_id": "TT000",
+     "name": "Thực Tập Sinh 00",
+     "display_name": "Thực Tập Sinh 00",
+     "title": "",
+     "emails": [
+      "tt0@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB0",
+       "role": "intern",
+       "unit": "LAB0",
+       "label": "Thực tập - LAB0"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "inactive",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2001",
+     "owner_id": "TT001",
+     "name": "Thực Tập Sinh 01",
+     "display_name": "Thực Tập Sinh 01",
+     "title": "",
+     "emails": [
+      "tt1@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB1",
+       "role": "intern",
+       "unit": "LAB1",
+       "label": "Thực tập - LAB1"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2002",
+     "owner_id": "TT002",
+     "name": "Thực Tập Sinh 02",
+     "display_name": "Thực Tập Sinh 02",
+     "title": "",
+     "emails": [
+      "tt2@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB2",
+       "role": "intern",
+       "unit": "LAB2",
+       "label": "Thực tập - LAB2"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2003",
+     "owner_id": "TT003",
+     "name": "Thực Tập Sinh 03",
+     "display_name": "Thực Tập Sinh 03",
+     "title": "",
+     "emails": [
+      "tt3@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB0",
+       "role": "intern",
+       "unit": "LAB0",
+       "label": "Thực tập - LAB0"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2004",
+     "owner_id": "TT004",
+     "name": "Thực Tập Sinh 04",
+     "display_name": "Thực Tập Sinh 04",
+     "title": "",
+     "emails": [
+      "tt4@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB1",
+       "role": "intern",
+       "unit": "LAB1",
+       "label": "Thực tập - LAB1"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "inactive",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2005",
+     "owner_id": "TT005",
+     "name": "Thực Tập Sinh 05",
+     "display_name": "Thực Tập Sinh 05",
+     "title": "",
+     "emails": [
+      "tt5@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB2",
+       "role": "intern",
+       "unit": "LAB2",
+       "label": "Thực tập - LAB2"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2006",
+     "owner_id": "TT006",
+     "name": "Thực Tập Sinh 06",
+     "display_name": "Thực Tập Sinh 06",
+     "title": "",
+     "emails": [
+      "tt6@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB0",
+       "role": "intern",
+       "unit": "LAB0",
+       "label": "Thực tập - LAB0"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2007",
+     "owner_id": "TT007",
+     "name": "Thực Tập Sinh 07",
+     "display_name": "Thực Tập Sinh 07",
+     "title": "",
+     "emails": [
+      "tt7@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB1",
+       "role": "intern",
+       "unit": "LAB1",
+       "label": "Thực tập - LAB1"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2008",
+     "owner_id": "TT008",
+     "name": "Thực Tập Sinh 08",
+     "display_name": "Thực Tập Sinh 08",
+     "title": "",
+     "emails": [
+      "tt8@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB2",
+       "role": "intern",
+       "unit": "LAB2",
+       "label": "Thực tập - LAB2"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "inactive",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2009",
+     "owner_id": "TT009",
+     "name": "Thực Tập Sinh 09",
+     "display_name": "Thực Tập Sinh 09",
+     "title": "",
+     "emails": [
+      "tt9@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB0",
+       "role": "intern",
+       "unit": "LAB0",
+       "label": "Thực tập - LAB0"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2010",
+     "owner_id": "TT010",
+     "name": "Thực Tập Sinh 10",
+     "display_name": "Thực Tập Sinh 10",
+     "title": "",
+     "emails": [
+      "tt10@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB1",
+       "role": "intern",
+       "unit": "LAB1",
+       "label": "Thực tập - LAB1"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2011",
+     "owner_id": "TT011",
+     "name": "Thực Tập Sinh 11",
+     "display_name": "Thực Tập Sinh 11",
+     "title": "",
+     "emails": [
+      "tt11@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB2",
+       "role": "intern",
+       "unit": "LAB2",
+       "label": "Thực tập - LAB2"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2012",
+     "owner_id": "TT012",
+     "name": "Thực Tập Sinh 12",
+     "display_name": "Thực Tập Sinh 12",
+     "title": "",
+     "emails": [
+      "tt12@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB0",
+       "role": "intern",
+       "unit": "LAB0",
+       "label": "Thực tập - LAB0"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "inactive",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2013",
+     "owner_id": "TT013",
+     "name": "Thực Tập Sinh 13",
+     "display_name": "Thực Tập Sinh 13",
+     "title": "",
+     "emails": [
+      "tt13@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB1",
+       "role": "intern",
+       "unit": "LAB1",
+       "label": "Thực tập - LAB1"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2014",
+     "owner_id": "TT014",
+     "name": "Thực Tập Sinh 14",
+     "display_name": "Thực Tập Sinh 14",
+     "title": "",
+     "emails": [
+      "tt14@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB2",
+       "role": "intern",
+       "unit": "LAB2",
+       "label": "Thực tập - LAB2"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2015",
+     "owner_id": "TT015",
+     "name": "Thực Tập Sinh 15",
+     "display_name": "Thực Tập Sinh 15",
+     "title": "",
+     "emails": [
+      "tt15@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB0",
+       "role": "intern",
+       "unit": "LAB0",
+       "label": "Thực tập - LAB0"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2016",
+     "owner_id": "TT016",
+     "name": "Thực Tập Sinh 16",
+     "display_name": "Thực Tập Sinh 16",
+     "title": "",
+     "emails": [
+      "tt16@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB1",
+       "role": "intern",
+       "unit": "LAB1",
+       "label": "Thực tập - LAB1"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "inactive",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2017",
+     "owner_id": "TT017",
+     "name": "Thực Tập Sinh 17",
+     "display_name": "Thực Tập Sinh 17",
+     "title": "",
+     "emails": [
+      "tt17@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB2",
+       "role": "intern",
+       "unit": "LAB2",
+       "label": "Thực tập - LAB2"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2018",
+     "owner_id": "TT018",
+     "name": "Thực Tập Sinh 18",
+     "display_name": "Thực Tập Sinh 18",
+     "title": "",
+     "emails": [
+      "tt18@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB0",
+       "role": "intern",
+       "unit": "LAB0",
+       "label": "Thực tập - LAB0"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    },
+    {
+     "uid_number": "2019",
+     "owner_id": "TT019",
+     "name": "Thực Tập Sinh 19",
+     "display_name": "Thực Tập Sinh 19",
+     "title": "",
+     "emails": [
+      "tt19@example.vn"
+     ],
+     "roles": [
+      {
+       "value": "DEMO:intern:LAB1",
+       "role": "intern",
+       "unit": "LAB1",
+       "label": "Thực tập - LAB1"
+      }
+     ],
+     "primary_role": "intern",
+     "status": "active",
+     "last_seen": "",
+     "faceid_enrolled": false
+    }
+   ],
+   "total": 37,
+   "page": 1,
+   "size": 25
+  }
+ }
+}

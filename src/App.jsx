@@ -26,9 +26,12 @@ import { dismissWebNotice, isWebClient, shouldShowWebNotice } from './auth/appDo
 import useOrgGateway from './auth/useOrgGateway';
 import FaceIdScreen from './auth/FaceIdScreen';
 import { createDeviceProof } from './auth/deviceKey';
+import useCompactUI, { setWorkspaceReady, COMPACT_SLASH_COMMANDS } from './mobile/compactUI';
 
 export default function App() {
   const navigate = useNavigate();
+  // Giao diện gọn (điện thoại): Kho chỉ đọc, ẩn lệnh nhanh mở trang quản trị; thanh tab dưới cùng ở mobile/CompactTabBar.jsx
+  const { compact } = useCompactUI();
   // Điều hướng phân cảnh giao diện: 'LOGIN' | 'FACEID' | 'GET_CODE' | 'REGISTER' | 'WORKSPACE'
   const [viewState, setViewState] = useState('LOGIN');
   // Web App: khuyến nghị cài ứng dụng Desktop / Mobile trước trang Đăng nhập (ứng dụng không hiện)
@@ -173,6 +176,9 @@ export default function App() {
     }
   });
   useEffect(() => { onViewStateChange(); }, [viewState, onViewStateChange]);
+  // Thanh tab của giao diện gọn chỉ hiện ở trang chủ khi đã vào Workspace (không hiện ở Đăng nhập, FaceID)
+  useEffect(() => { setWorkspaceReady(viewState === 'WORKSPACE'); }, [viewState]);
+  useEffect(() => () => setWorkspaceReady(false), []);
 
   // Danh mục mô hình của các Máy chủ AI; lựa chọn cũ không còn => cùng tên ở runtime khác, hoặc mô hình mặc định của Backend
   const refreshChatModels = async () => {
@@ -227,7 +233,7 @@ export default function App() {
   const [filteredCommands, setFilteredCommands] = useState([]);
   const [selectedCmdIndex, setSelectedCmdIndex] = useState(0);
 
-  const slashCommands = SLASH_COMMANDS;
+  const slashCommands = compact ? SLASH_COMMANDS.filter(c => COMPACT_SLASH_COMMANDS.includes(c.cmd)) : SLASH_COMMANDS;
   const historyListRef = useRef([]);  // Danh sách thread của lần /history gần nhất, dùng cho /thread <số>
 
   // Tham chiếu phần cứng máy trạm
@@ -987,7 +993,7 @@ export default function App() {
         setIsLeftSidebarOpen(true);
         replaceLastAssistant(
           "🧭 **[Menu tác vụ chính]** — Kho đang làm việc: `" + storeName + "` (" + (canManageActive ? "Quản trị" : "Chỉ khai thác") + ")\n\n" +
-          SLASH_COMMANDS.map(c => "* `" + c.cmd + "` — " + c.desc).join("\n") +
+          slashCommands.map(c => "* `" + c.cmd + "` — " + c.desc).join("\n") +
           "\n\nĐã mở thanh bên trái. Thư mục, tập tin và đồng bộ của Kho nằm ở trang **Kho Dữ liệu** (mục Kho Tri thức ở thanh bên trái)."
         );
         return;
@@ -1060,6 +1066,10 @@ export default function App() {
         return;
 
       case '/rag-sync': {
+        if (compact) {
+          replaceLastAssistant("📱 **[Giao diện gọn]:** Trên điện thoại Kho chỉ dùng để tra cứu. Hãy đồng bộ RAG trên máy tính hoặc máy tính bảng.");
+          return;
+        }
         if (!canManageActive) {
           replaceLastAssistant("⛔ **[Không đủ quyền]:** Vai trò `" + userData.userRole + "` chỉ được khai thác kho `" + storeName + "`, không được đồng bộ dữ liệu.");
           return;
@@ -1092,7 +1102,8 @@ export default function App() {
   // Quyền trên kho đang làm việc (activeDomain): 'manage' = xem, tải dữ liệu, đồng bộ RAG; 'read' = chỉ khai thác hội thoại
   const activeCollection = collections.find(c => c.storage_key === activeDomain);
   const activePermission = getStoragePermission(activeCollection, userData.userRole);
-  const canManageActive = activePermission === 'manage';
+  // Giao diện gọn: Kho chỉ đọc (không nạp tài liệu, không đồng bộ RAG); quản trị Kho làm trên máy tính / máy tính bảng
+  const canManageActive = activePermission === 'manage' && !compact;
 
   // Mở thanh bên và đưa con trỏ tới danh sách chọn Kho Tri thức (từ dòng trạng thái / thông báo chào mừng)
   const focusStorePicker = () => {
@@ -1201,7 +1212,7 @@ export default function App() {
 
       {/* 1. THANH SIDEBAR TRÁI: QUẢN LÝ KHO TRI THỨC */}
       <LeftSidebar
-        activeDomain={activeDomain} activeOther={activeOther}
+        activeDomain={activeDomain} activeOther={activeOther} compact={compact}
         handleClosePublicCloud={handleClosePublicCloud} handleLogout={handleLogout} handleSelectDomain={handleSelectDomain}
         identityPermissions={identityPermissions} isLeftSidebarOpen={isLeftSidebarOpen} navigate={navigate} orgInfo={orgInfo}
         otherStores={otherStores} personalStore={personalStore} setShowPublicClouds={setShowPublicClouds} userData={userData}
@@ -1240,7 +1251,7 @@ export default function App() {
         </div>
 
         <Composer
-          canManageActive={canManageActive} fileInputRef={fileInputRef} filteredCommands={filteredCommands}
+          canManageActive={canManageActive} compact={compact} fileInputRef={fileInputRef} filteredCommands={filteredCommands}
           handleFileUpload={handleFileUpload} handleInputChange={handleInputChange} handleInputKeyDown={handleInputKeyDown}
           handleSendPrompt={handleSendPrompt} inputPrompt={inputPrompt} promptInputRef={promptInputRef}
           selectCommand={selectCommand} selectedCmdIndex={selectedCmdIndex} showSlashMenu={showSlashMenu} />

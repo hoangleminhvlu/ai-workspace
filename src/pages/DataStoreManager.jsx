@@ -15,6 +15,8 @@ import DataBrowser from '../workspace/DataBrowser';
 import FileViewer from '../workspace/FileViewer';
 import { PERSONAL_STORE, STORE_GROUPS, storeGroup, storeLabel, storeDescription } from '../workspace/constants';
 import { Button, Notice, controlCls } from './identity/shared';
+import useCompactUI from '../mobile/compactUI';
+import LookupSwitch from '../mobile/LookupSwitch';
 
 const sessionRole = () => {
   try { return JSON.parse(localStorage.getItem('tara_user') || 'null')?.userRole || ''; } catch { return ''; }
@@ -35,6 +37,8 @@ export default function DataStoreManager() {
   const [collections, setCollections] = useState(null);   // null: đang tải
   const [loadError, setLoadError] = useState('');
   const requested = searchParams.get('store') || '';
+  // Giao diện gọn (điện thoại): Kho chỉ đọc – xem thư mục, tập tin, Metadata; nạp, xóa, RAG làm trên máy tính / máy tính bảng
+  const { compact } = useCompactUI();
 
   const refreshCollections = async () => {
     try {
@@ -53,7 +57,7 @@ export default function DataStoreManager() {
   const active = list.find(c => c.storage_key === requested) || list.find(c => c.storage_key === PERSONAL_STORE) || list[0] || null;
   const activeDomain = active?.storage_key || null;
   const permission = getStoragePermission(active, sessionRole());
-  const canManage = permission === 'manage';
+  const canManage = permission === 'manage' && !compact;
 
   const data = useDataStore({
     activeDomain, viewState: activeDomain ? 'WORKSPACE' : 'LOADING',
@@ -101,8 +105,10 @@ export default function DataStoreManager() {
           className="p-1.5 rounded-lg hover:bg-hover text-fg-muted hover:text-fg-strong transition-all">
           <ArrowLeft size={16} />
         </button>
-        <span className="text-sm font-bold uppercase tracking-wider text-fg truncate">Kho Dữ liệu</span>
-        <span className="hidden md:inline text-xs text-fg-muted truncate">Thư mục, tập tin, Metadata và RAG của Kho Tri thức</span>
+        {compact ? <LookupSwitch active="data" /> : (<>
+          <span className="text-sm font-bold uppercase tracking-wider text-fg truncate">Kho Dữ liệu</span>
+          <span className="hidden md:inline text-xs text-fg-muted truncate">Thư mục, tập tin, Metadata và RAG của Kho Tri thức</span>
+        </>)}
       </header>
 
       <main className="flex-1 min-h-0 p-6 max-md:p-4 flex flex-col gap-3 overflow-y-auto lg:overflow-hidden">
@@ -138,7 +144,7 @@ export default function DataStoreManager() {
                 </Button>
               )}
               {/* Kết nối Kho Đám mây, mẫu Metadata, tên / mô tả Kho: trang Quản trị Phân vùng Kho Tri thức */}
-              <Button icon={Settings2} onClick={() => navigate('/knowledge')} title="Kết nối Kho Đám mây, mẫu Metadata, tên và mô tả Kho">Cài đặt Kho</Button>
+              {!compact && <Button icon={Settings2} onClick={() => navigate('/knowledge')} title="Kết nối Kho Đám mây, mẫu Metadata, tên và mô tả Kho">Cài đặt Kho</Button>}
             </div>
           </div>
           <input type="file" ref={data.dataFileInputRef} multiple className="hidden"
@@ -166,6 +172,9 @@ export default function DataStoreManager() {
                   RAG lại cả tệp đã đồng bộ
                 </label>
               </div>
+            )}
+            {compact && permission === 'manage' && (
+              <p className="text-[11px] text-fg-muted">Trên điện thoại Kho chỉ để tra cứu. Nạp, xóa tập tin và đồng bộ RAG trên máy tính hoặc máy tính bảng.</p>
             )}
             {permission === 'read' && (
               <p className="text-[11px] text-amber-700 dark:text-amber-300">

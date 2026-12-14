@@ -16,6 +16,7 @@ import ChatPane from './comm/ChatPane';
 import MembersDialog from './comm/MembersDialog';
 import NewConversationDialog from './comm/NewConversationDialog';
 import ZoomControl from '../components/ZoomControl';
+import useCompactUI from '../mobile/compactUI';
 
 // Trang Trao đổi trực tuyến (Text Chat): người dùng ↔ người dùng, ↔ nhóm, ↔ Trợ lý AI.
 // Mọi tin nhắn, thành viên, tệp đính kèm nằm trên Backend (PostgreSQL); trang chỉ giữ trong bộ nhớ và tải lại
@@ -40,6 +41,7 @@ const preview = (msg, me) => {
 
 export default function CommManager() {
   const navigate = useNavigate();
+  const { compact } = useCompactUI();   // giao diện gọn: Lưu trữ nhóm (Quản trị viên) dùng trên máy tính
   const [searchParams, setSearchParams] = useSearchParams();
   const activeId = Number(searchParams.get('c')) || null;
 
@@ -306,14 +308,14 @@ export default function CommManager() {
         <MessagesSquare size={16} className="text-fg-muted" />
         <span className="text-sm font-bold uppercase tracking-wider text-fg truncate">Trao đổi trực tuyến</span>
         <span className="hidden md:inline text-xs text-fg-muted truncate">Người dùng · Nhóm · Trợ lý AI</span>
-        {info?.can_view_archive && (
+        {info?.can_view_archive && !compact && (
           <button onClick={() => navigate('/comm/archive')} title="Nhóm đã kết thúc: xem nguyên trạng, chỉ đọc (Quản trị viên)"
             className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold text-fg-muted hover:text-fg-strong hover:bg-hover">
             <Archive size={13} /><span className="hidden sm:inline">Lưu trữ nhóm</span>
           </button>
         )}
         {info?.allowed && (
-          <span className={`${info?.can_view_archive ? '' : 'ml-auto '}inline-flex items-center gap-1.5 text-[11px] text-fg-muted`} role="status">
+          <span className={`${info?.can_view_archive && !compact ? '' : 'ml-auto '}inline-flex items-center gap-1.5 text-[11px] text-fg-muted`} role="status">
             <span className={`w-2 h-2 rounded-full ${chip.cls}`} />{chip.label}
           </span>
         )}

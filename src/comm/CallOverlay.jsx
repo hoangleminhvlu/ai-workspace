@@ -40,7 +40,7 @@ function IncomingCall({ call, actions }) {
   const video = call.media === 'video';
   return (
     <div role="alertdialog" aria-label={`Cuộc gọi đến từ ${call.peerName}`}
-      className="fixed z-[100] top-4 inset-x-4 sm:inset-x-auto sm:right-4 sm:w-80 rounded-2xl bg-slate-900 text-white shadow-2xl border border-white/10 p-4">
+      className="fixed z-[100] top-[calc(1rem+var(--safe-top))] inset-x-4 sm:inset-x-auto sm:right-4 sm:w-80 rounded-2xl bg-slate-900 text-white shadow-2xl border border-white/10 p-4">
       <div className="flex items-center gap-3">
         <span className="rounded-full ring-4 ring-emerald-500/40 animate-pulse"><Avatar name={call.peerName} /></span>
         <div className="min-w-0">

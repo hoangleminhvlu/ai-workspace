@@ -7,6 +7,7 @@ import { dataMetaAPI } from '../services/api';
 import { formatDateTime } from './constants';
 import { formatDuration } from './fileKinds';
 import useLatestCallback from '../hooks/useLatestCallback';
+import useCompactUI from '../mobile/compactUI';
 
 const inputClass = 'w-full bg-elevated border border-line text-xs rounded-lg px-2.5 py-1.5 text-fg focus:outline-none focus:ring-2 focus:ring-blue-500/40 disabled:opacity-60';
 
@@ -54,6 +55,8 @@ export default function MetadataPanel({ domain, file, onChanged, defaultOpen = t
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [templates, setTemplates] = useState([]);
+  // Giao diện gọn (điện thoại): Kho chỉ đọc, xem metadata nhưng không thêm / sửa / xóa
+  const { compact } = useCompactUI();
   const [info, setInfo] = useState(null);       // { permission, metadata, technical, default_template }
   const [draft, setDraft] = useState(null);     // { template, values, extra } khi đang sửa
   const [busy, setBusy] = useState(false);
@@ -83,7 +86,7 @@ export default function MetadataPanel({ domain, file, onChanged, defaultOpen = t
     );
   }
 
-  const canManage = info?.permission === 'manage';
+  const canManage = info?.permission === 'manage' && !compact;   // giao diện gọn: chỉ xem
   const meta = info?.metadata;
   const current = templates.find(t => t.key === (draft?.template || meta?.template?.key || info?.default_template));
 
