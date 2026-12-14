@@ -120,7 +120,10 @@ jobs:
           restore-keys: macos-cargo-
       - run: npm ci
       - name: Build .app và .dmg universal (Apple Silicon + Intel)
-        run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+        # Cache src-tauri/target (restore-keys) có thể còn gói của phiên bản trước: xóa để out/ chỉ nhận đúng một tệp
+        run: |
+          rm -rf src-tauri/target/universal-apple-darwin/release/bundle
+          npx tauri build --target universal-apple-darwin --bundles app,dmg
       - name: Thu thập bản build
         run: |
           V=$(node -p 'require("./package.json").version')

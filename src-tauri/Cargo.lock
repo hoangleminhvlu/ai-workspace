@@ -19,7 +19,7 @@ dependencies = [
 
 [[package]]
 name = "ai-workspace"
-version = "6.12.14"
+version = "6.12.15"
 dependencies = [
  "log",
  "serde",
