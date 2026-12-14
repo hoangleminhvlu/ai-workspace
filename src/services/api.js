@@ -176,7 +176,7 @@ export const iThunderAPI = {
   // --- CHUẨN HÓA LẠI ĐỊNH DẠNG JSON BODY ĐỂ TRÁNH LỖI 422 ---
   getCode: async (email) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/auth/get-code`, {
+      const response = await authFetch(`${gatewayUrl()}/api/auth/get-code`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json" // Chuyển đổi định dạng nhận dữ liệu JSON
@@ -194,7 +194,7 @@ export const iThunderAPI = {
   // GỬI YÊU CẦU ĐĂNG KÝ THÀNH VIÊN MỚI (CHUẨN HÓA CẤU TRÚC JSON BODY) ---
   registerUser: async (email, fullName) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/auth/register`, {
+      const response = await authFetch(`${gatewayUrl()}/api/auth/register`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json" // Chuyển sang JSON để triệt tiêu lỗi 422
@@ -222,7 +222,7 @@ export const iThunderAPI = {
   // Người dùng đồng ý => Backend gửi liên kết xác nhận trở thành Khách (visitor) tới Email đăng ký của tài khoản.
   requestJoin: async (joinToken) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/auth/join-request`, {
+      const response = await authFetch(`${gatewayUrl()}/api/auth/join-request`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ join_token: joinToken })
@@ -272,7 +272,7 @@ export const iThunderAPI = {
   // (vd. chat_history_enabled, chat_history_roles, org_id, org_name) để giao diện không phải tự khai báo lại
   getCurrentUser: async () => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/auth/me`, {
+      const response = await authFetch(`${gatewayUrl()}/api/auth/me`, {
         method: "GET",
         headers: getAuthHeaders()
       });
@@ -286,7 +286,7 @@ export const iThunderAPI = {
   // Lấy danh sách các luồng hội thoại cũ của user theo domain phân vùng
   getChatThreads: async (domain = "Personal") => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/chat/threads?domain=${encodeURIComponent(domain)}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/chat/threads?domain=${encodeURIComponent(domain)}`, {
         method: "GET",
         headers: getAuthHeaders()
       });
@@ -301,7 +301,7 @@ export const iThunderAPI = {
   getAllThreads: async (q = "", domain = "", limit = 200) => {
     try {
       const params = new URLSearchParams({ q, domain, limit: String(limit) });
-      const response = await fetch(`${gatewayUrl()}/api/chat/threads/all?${params}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/chat/threads/all?${params}`, {
         method: "GET",
         headers: getAuthHeaders()
       });
@@ -315,7 +315,7 @@ export const iThunderAPI = {
   // Trích xuất chi tiết nội dung tin nhắn cũ bên trong một Thread
   getChatHistory: async (threadId) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/chat/history?thread_id=${encodeURIComponent(threadId)}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/chat/history?thread_id=${encodeURIComponent(threadId)}`, {
         method: "GET",
         headers: getAuthHeaders()
       });
@@ -329,7 +329,7 @@ export const iThunderAPI = {
   // Xóa vĩnh viễn một luồng chat và các tin nhắn liên quan ( PostgreSQL Transaction )
   deleteThread: async (threadId) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/chat/delete-thread?thread_id=${encodeURIComponent(threadId)}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/chat/delete-thread?thread_id=${encodeURIComponent(threadId)}`, {
         method: "DELETE",
         headers: getAuthHeaders()
       });
@@ -343,7 +343,7 @@ export const iThunderAPI = {
   // Đăng xuất an toàn: Backend xác định chính chủ phiên qua JWT để hủy PassTime trên OpenLDAP
   logout: async () => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/logout`, {
+      const response = await authFetch(`${gatewayUrl()}/api/logout`, {
         method: "GET",
         headers: getAuthHeaders()
       });
@@ -366,7 +366,7 @@ export const iThunderAPI = {
     try {
       const opened = getOpenedClouds();
       const qs = opened.length ? `?open=${encodeURIComponent(opened.join(","))}` : "";
-      const response = await fetch(`${gatewayUrl()}/api/rag/collections${qs}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/rag/collections${qs}`, {
         method: "GET",
         headers: getAuthHeaders()
       });
@@ -390,7 +390,7 @@ export const iThunderAPI = {
     if (q) query.set("q", q);
     if (includePrivate) query.set("include_private", "true");
     const qs = query.toString();
-    const response = await fetch(`${gatewayUrl()}/api/rag/public-clouds${qs ? `?${qs}` : ""}`, {
+    const response = await authFetch(`${gatewayUrl()}/api/rag/public-clouds${qs ? `?${qs}` : ""}`, {
       method: "GET",
       headers: getAuthHeaders()
     });
@@ -400,7 +400,7 @@ export const iThunderAPI = {
   // Trích xuất danh sách file độc bản trong một phân vùng cụ thể
   getCollectionFiles: async (collectionName) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/rag/collection/files?collection_name=${encodeURIComponent(collectionName)}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/rag/collection/files?collection_name=${encodeURIComponent(collectionName)}`, {
         method: "GET",
         headers: getAuthHeaders()
       });
@@ -419,7 +419,7 @@ export const iThunderAPI = {
       formData.append("domain", domain);
 
       const token = localStorage.getItem("tara_token") || "";
-      const response = await fetch(`${gatewayUrl()}/api/rag/upload`, {
+      const response = await authFetch(`${gatewayUrl()}/api/rag/upload`, {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${token}`
@@ -437,7 +437,7 @@ export const iThunderAPI = {
   // Xóa vĩnh viễn tệp tin và giải phóng các đoạn vector đặc trưng
   deleteFile: async (collectionName, fileName) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/rag/collection/delete-file?collection_name=${encodeURIComponent(collectionName)}&file_name=${encodeURIComponent(fileName)}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/rag/collection/delete-file?collection_name=${encodeURIComponent(collectionName)}&file_name=${encodeURIComponent(fileName)}`, {
         method: "DELETE",
         headers: getAuthHeaders()
       });
@@ -453,7 +453,7 @@ export const iThunderAPI = {
   // Kho của phân vùng (Dự án, Thực tập, Hội đồng) sửa tại Quản trị Định danh > Phân vùng.
   updateStoreInfo: async (storageKey, displayName, description = "") => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/rag/store-info`, {
+      const response = await authFetch(`${gatewayUrl()}/api/rag/store-info`, {
         method: "PUT",
         headers: getAuthHeaders(),
         body: JSON.stringify({ storage_key: storageKey, display_name: displayName, description })
@@ -477,7 +477,7 @@ export const iThunderAPI = {
       if (subdir) formData.append("subdir", subdir);
       if (force) formData.append("force", "true");
 
-      const response = await fetch(`${gatewayUrl()}/api/rag/sync-directory`, {
+      const response = await authFetch(`${gatewayUrl()}/api/rag/sync-directory`, {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -501,7 +501,7 @@ export const iThunderAPI = {
   // Người dùng bấm vào một thư mục con thì gọi lại với subdir = folder.path.
   listDataFiles: async (domain, subdir = "") => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/data/files?domain=${encodeURIComponent(domain)}&subdir=${encodeURIComponent(subdir)}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/data/files?domain=${encodeURIComponent(domain)}&subdir=${encodeURIComponent(subdir)}`, {
         method: "GET",
         headers: getAuthHeaders()
       });
@@ -515,7 +515,7 @@ export const iThunderAPI = {
   // Nội dung văn bản của tập tin (PDF/DOCX được bóc tách văn bản tại Backend)
   getDataFileText: async (domain, path) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/data/file/text?domain=${encodeURIComponent(domain)}&path=${encodeURIComponent(path)}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/data/file/text?domain=${encodeURIComponent(domain)}&path=${encodeURIComponent(path)}`, {
         method: "GET",
         headers: getAuthHeaders()
       });
@@ -529,7 +529,7 @@ export const iThunderAPI = {
   // Tệp gốc dạng Blob (hiển thị PDF trong khung xem hoặc tải về máy)
   getDataFileBlob: async (domain, path) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/data/file/raw?domain=${encodeURIComponent(domain)}&path=${encodeURIComponent(path)}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/data/file/raw?domain=${encodeURIComponent(domain)}&path=${encodeURIComponent(path)}`, {
         method: "GET",
         headers: { "Authorization": `Bearer ${localStorage.getItem("tara_token") || ""}` }
       });
@@ -544,7 +544,7 @@ export const iThunderAPI = {
   // Lưu một câu trả lời của khung AI Chat/Work thành tập tin DOCX (AI Gateway dựng từ Markdown); tên tập tin do Gateway đặt
   exportChatDocx: async (content, title = "") => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/chat/export-docx`, {
+      const response = await authFetch(`${gatewayUrl()}/api/chat/export-docx`, {
         method: "POST",
         headers: getAuthHeaders(),
         body: JSON.stringify({ content, title })
@@ -569,7 +569,7 @@ export const iThunderAPI = {
       formData.append("subdir", subdir);
       formData.append("overwrite", overwrite ? "true" : "false");
       formData.append("sync", sync ? "true" : "false");
-      const response = await fetch(`${gatewayUrl()}/api/data/upload`, {
+      const response = await authFetch(`${gatewayUrl()}/api/data/upload`, {
         method: "POST",
         headers: { "Authorization": `Bearer ${localStorage.getItem("tara_token") || ""}` },
         body: formData
@@ -586,7 +586,7 @@ export const iThunderAPI = {
   // ragId: "rag_id" của tệp trong Kho Dữ liệu hoặc "id" của mục rag_only do listDataFiles trả về
   deleteRagChunks: async (domain, ragId) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/data/rag-chunks?domain=${encodeURIComponent(domain)}&id=${encodeURIComponent(ragId)}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/data/rag-chunks?domain=${encodeURIComponent(domain)}&id=${encodeURIComponent(ragId)}`, {
         method: "DELETE",
         headers: getAuthHeaders()
       });
@@ -599,7 +599,7 @@ export const iThunderAPI = {
 
   deleteDataFile: async (domain, path) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/data/file?domain=${encodeURIComponent(domain)}&path=${encodeURIComponent(path)}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/data/file?domain=${encodeURIComponent(domain)}&path=${encodeURIComponent(path)}`, {
         method: "DELETE",
         headers: getAuthHeaders()
       });
@@ -616,7 +616,7 @@ export const iThunderAPI = {
       const formData = new URLSearchParams();
       formData.append("domain", domain);
       formData.append("path", path);
-      const response = await fetch(`${gatewayUrl()}/api/data/sync-file`, {
+      const response = await authFetch(`${gatewayUrl()}/api/data/sync-file`, {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${localStorage.getItem("tara_token") || ""}`,
@@ -638,7 +638,7 @@ export const iThunderAPI = {
   // cho Trao đổi trực tuyến, nơi danh sách theo vai trò cao nhất của nhóm (conversation.ai.onclouds)
   getModels: async ({ all = false } = {}) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/models${all ? '?all=true' : ''}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/models${all ? '?all=true' : ''}`, {
         method: "GET",
         headers: getAuthHeaders()
       });
@@ -652,7 +652,7 @@ export const iThunderAPI = {
   // Thống kê nhanh số lượng tài liệu phục vụ kết xuất Sidebar
   getSidebarSummary: async () => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/sidebar/rag-summary`, {
+      const response = await authFetch(`${gatewayUrl()}/api/sidebar/rag-summary`, {
         method: "GET",
         headers: getAuthHeaders()
       });
@@ -671,7 +671,7 @@ export const iThunderAPI = {
  */
 const identityGet = async (path, label) => {
   try {
-    const response = await fetch(`${gatewayUrl()}/api/identity${path}`, {
+    const response = await authFetch(`${gatewayUrl()}/api/identity${path}`, {
       method: "GET",
       headers: getAuthHeaders()
     });
@@ -689,36 +689,51 @@ const identityGet = async (path, label) => {
  */
 const STEP_UP_HEADER = "X-Identity-Step-Up";
 let stepUpToken = null;          // { token, expiresAt (ms) }
-let stepUpHandler = null;        // async (message) => boolean
+let stepUpHandler = null;        // async (message) => boolean: hộp thoại của trang đang mở
+let defaultStepUpHandler = null; // hộp thoại dùng chung (StepUpHost) cho mọi trang khác
 
 export const setStepUpHandler = (handler) => { stepUpHandler = handler; };
+export const setDefaultStepUpHandler = (handler) => { defaultStepUpHandler = handler; };
 export const clearStepUp = () => { stepUpToken = null; };
 const currentStepUp = () => (stepUpToken && stepUpToken.expiresAt > Date.now() ? stepUpToken.token : null);
+
+/**
+ * fetch tới AI Gateway kèm mã step-up còn hạn. Thao tác nhạy cảm trả 428 STEP_UP_REQUIRED (Quản trị Định danh, khóa API On-Clouds...,
+ * và mọi thao tác quan trọng khi đăng nhập bằng thiết bị tin cậy, không quét FaceID): hỏi PassCode một lần rồi gửi lại.
+ * Người dùng hủy => trả về phản hồi 428 để nơi gọi báo lỗi như thường.
+ */
+export const authFetch = async (url, init = {}) => {
+  const send = () => {
+    const headers = { ...(init.headers || {}) };
+    const token = currentStepUp();
+    if (token && headers.Authorization) headers[STEP_UP_HEADER] = token;
+    return fetch(url, { ...init, headers });
+  };
+  let response = await send();
+  const handler = stepUpHandler || defaultStepUpHandler;
+  if (response.status !== 428 || !handler) return response;
+  const data = await response.clone().json().catch(() => ({}));
+  if (data?.detail?.code !== "STEP_UP_REQUIRED") return response;
+  stepUpToken = null;
+  if (!(await handler(data.detail.message || "Hãy nhập lại PassCode để xác nhận thao tác.", data.detail))) return response;
+  return send();
+};
 
 // Thao tác ghi: trả { status: "SUCCESS", message, changes, user } hoặc { status: "FAIL", detail, httpStatus }.
 // options.form: gửi FormData (multipart); options.raw: trả về Response gốc (tải tệp) khi thành công.
 // Dùng chung cho Quản trị Định danh (/api/identity) và khóa API dịch vụ AI On-Clouds (/api/cloud-ai).
 const stepUpSend = async (url, method, body, label, options = {}) => {
-  const send = () => {
+  try {
     const headers = getAuthHeaders();
     if (options.form) delete headers["Content-Type"];   // để trình duyệt tự đặt multipart boundary
-    const token = currentStepUp();
-    if (token) headers[STEP_UP_HEADER] = token;
-    return fetch(`${gatewayUrl()}${url}`, {
+    const response = await authFetch(`${gatewayUrl()}${url}`, {
       method,
       headers,
       body: body === undefined ? undefined : (options.form ? body : JSON.stringify(body))
     });
-  };
-  try {
-    let response = await send();
-    if (response.status === 428 && stepUpHandler) {
+    if (response.status === 428) {
       const data = await response.json().catch(() => ({}));
-      stepUpToken = null;
-      if (!(await stepUpHandler(data?.detail?.message || "Hãy nhập lại PassCode để xác nhận thao tác."))) {
-        return { status: "FAIL", detail: "Thao tác đã hủy: chưa xác nhận PassCode.", httpStatus: 428 };
-      }
-      response = await send();
+      return { status: "FAIL", detail: "Thao tác đã hủy: chưa xác nhận PassCode.", httpStatus: 428, code: data?.detail?.code };
     }
     if (options.raw && response.ok) return response;
     return await parseResponse(response);
@@ -819,6 +834,9 @@ export const identityAPI = {
   setUserFaceDevice: (uidNumber, id, revoked) => identitySend("POST", `${uidPath(uidNumber)}/faceid/devices/${encodeURIComponent(id)}`, { revoked }, "cập nhật thiết bị FaceID"),
   getMyFaceDevices: () => identityGet("/me/faceid/devices", "truy vấn thiết bị FaceID của bạn"),
   setMyFaceDevice: (id, revoked) => identitySend("POST", `/me/faceid/devices/${encodeURIComponent(id)}`, { revoked }, "cập nhật thiết bị FaceID của bạn"),
+  // Bỏ tin cậy điện thoại (lần đăng nhập sau phải quét FaceID): người dùng tự bỏ không cần PassCode, Quản trị viên cần step-up
+  untrustMyFaceDevice: (id) => identitySend("POST", `/me/faceid/devices/${encodeURIComponent(id)}/untrust`, undefined, "bỏ tin cậy thiết bị"),
+  untrustUserFaceDevice: (uidNumber, id) => identitySend("POST", `${uidPath(uidNumber)}/faceid/devices/${encodeURIComponent(id)}/untrust`, undefined, "bỏ tin cậy thiết bị"),
   getMyFacePhotos: () => identityGet("/me/faceid/photos", "truy vấn ảnh FaceID của bạn"),
   deleteMyFacePhotos: (ids) => identitySend("POST", "/me/faceid/photos/delete", { ids }, "xóa ảnh FaceID của bạn"),
   recycleUser: (uidNumber, confirmOwnerId) => identitySend("POST", `${uidPath(uidNumber)}/recycle`, { confirm_owner_id: confirmOwnerId }, "thu hồi tài khoản"),
@@ -877,7 +895,7 @@ export const identityAPI = {
  */
 const mcpRequest = async (method, path, body, label) => {
   try {
-    const response = await fetch(`${gatewayUrl()}/api/mcp${path}`, {
+    const response = await authFetch(`${gatewayUrl()}/api/mcp${path}`, {
       method,
       headers: getAuthHeaders(),
       body: body === undefined ? undefined : JSON.stringify(body)
@@ -913,7 +931,7 @@ export const mcpAPI = {
  */
 const commRequest = async (method, path, body, label) => {
   try {
-    const response = await fetch(`${gatewayUrl()}/api/comm${path}`, {
+    const response = await authFetch(`${gatewayUrl()}/api/comm${path}`, {
       method,
       headers: getAuthHeaders(),
       body: body === undefined ? undefined : JSON.stringify(body)
@@ -930,7 +948,7 @@ const convPath = (convId) => `/conversations/${encodeURIComponent(convId)}`;
 // Tải tệp (DOCX, tệp đính kèm) từ /api/comm: { status: 'SUCCESS', blob, filename } hoặc lỗi { status, detail }
 const commDownload = async (path, label) => {
   try {
-    const response = await fetch(`${gatewayUrl()}/api/comm${path}`, { headers: getAuthHeaders() });
+    const response = await authFetch(`${gatewayUrl()}/api/comm${path}`, { headers: getAuthHeaders() });
     if (!response.ok) return await parseResponse(response);
     const disposition = response.headers.get("Content-Disposition") || "";
     const named = /filename\*=UTF-8''([^;]+)/i.exec(disposition) || /filename="?([^";]+)"?/i.exec(disposition);
@@ -979,7 +997,7 @@ export const commAPI = {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      const response = await fetch(`${gatewayUrl()}/api/comm${convPath(convId)}/attachments`, {
+      const response = await authFetch(`${gatewayUrl()}/api/comm${convPath(convId)}/attachments`, {
         method: "POST",
         headers: { "Authorization": `Bearer ${localStorage.getItem("tara_token") || ""}` },
         body: formData
@@ -1007,7 +1025,7 @@ export const commAPI = {
 
   downloadAttachment: async (convId, attachmentId) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/comm${convPath(convId)}/attachments/${encodeURIComponent(attachmentId)}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/comm${convPath(convId)}/attachments/${encodeURIComponent(attachmentId)}`, {
         headers: { "Authorization": `Bearer ${localStorage.getItem("tara_token") || ""}` }
       });
       if (!response.ok) return await parseResponse(response);
@@ -1029,7 +1047,7 @@ const usageQuery = (params) => new URLSearchParams(Object.entries(params).filter
 
 const systemGet = async (path, label) => {
   try {
-    const response = await fetch(`${gatewayUrl()}/api/system${path}`, {
+    const response = await authFetch(`${gatewayUrl()}/api/system${path}`, {
       method: "GET",
       headers: getAuthHeaders()
     });
@@ -1096,7 +1114,7 @@ export const systemAPI = {
   // Tải CSV chi tiết (kỳ, người dùng, mô hình, nơi chạy): trả { blob, filename } hoặc { status: "FAIL", detail }
   downloadAiUsageCsv: async (params = {}) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/system/ai-usage.csv?${usageQuery(params)}`, { headers: getAuthHeaders() });
+      const response = await authFetch(`${gatewayUrl()}/api/system/ai-usage.csv?${usageQuery(params)}`, { headers: getAuthHeaders() });
       if (!response.ok) return await parseResponse(response);
       const name = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") || "")?.[1] || "ai_tokens.csv";
       return { status: "SUCCESS", blob: await response.blob(), filename: name };
@@ -1422,7 +1440,7 @@ export const eduAPI = {
 const metaQuery = (params) => new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString();
 const metaSend = async (method, path, body, label) => {
   try {
-    const response = await fetch(`${gatewayUrl()}/api/data/metadata${path}`, {
+    const response = await authFetch(`${gatewayUrl()}/api/data/metadata${path}`, {
       method,
       headers: getAuthHeaders(),
       body: body === undefined ? undefined : JSON.stringify(body)
@@ -1453,7 +1471,7 @@ export const dataMetaAPI = {
   // Dublin Core XML => { status: "SUCCESS", blob } hoặc lỗi
   exportDublinCore: async (domain, path) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/data/metadata/export?${metaQuery({ domain, path })}`, {
+      const response = await authFetch(`${gatewayUrl()}/api/data/metadata/export?${metaQuery({ domain, path })}`, {
         headers: { "Authorization": `Bearer ${localStorage.getItem("tara_token") || ""}` }
       });
       if (!response.ok) return await parseResponse(response);

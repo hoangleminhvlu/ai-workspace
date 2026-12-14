@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import iThunderAPI, { handleUnauthorized, describeError, getStoragePermission, identityAPI, openCloud, closeCloud, takePendingDomain, takePendingThread, getGatewayConfig, notifyAuthChanged, clientKind, gatewayAPI } from './services/api';
+import iThunderAPI, { authFetch, handleUnauthorized, describeError, getStoragePermission, identityAPI, openCloud, closeCloud, takePendingDomain, takePendingThread, getGatewayConfig, notifyAuthChanged, clientKind, gatewayAPI } from './services/api';
 import PublicCloudsDialog from './pages/PublicCloudsDialog';
 import useLatestCallback from './hooks/useLatestCallback';
 import { GUEST_USER, newThreadId, PERSONAL_STORE, MAX_FACE_ATTEMPTS, FACE_SCAN_TIMEOUT_MS, FACE_FRAME_INTERVAL_MS, FACE_FRAME_SIZE, UNKNOWN_HISTORY_POLICY, SLASH_COMMANDS, formatDateTime } from './workspace/constants';
@@ -246,6 +246,9 @@ export default function App() {
   const [deviceConfirm, setDeviceConfirm] = useState(null);      // thiết bị mới chờ mã gửi qua Email: { message, resendIn, receivedAt }
   const [deviceConfirmBusy, setDeviceConfirmBusy] = useState(false);
   const deviceProofRef = useRef(null);      // chứng minh khóa thiết bị trên kênh /ws/auth hiện tại
+  const deviceOkRef = useRef(false);        // AI Platform đã nhận khóa thiết bị trên kênh hiện tại (DEVICE_OK)
+  const trustPendingRef = useRef(false);    // đang chờ kết quả đăng nhập bằng thiết bị tin cậy (trusted_login)
+  const statusBeforeTrustRef = useRef('');
   const faceFailCountRef = useRef(0);      // Số khung hình thất bại liên tiếp
   const faceSucceededRef = useRef(false);  // Lượt quét hiện tại đã xác thực thành công
   const [faceScanStopped, setFaceScanStopped] = useState(false);
@@ -401,7 +404,11 @@ export default function App() {
     socket.onopen = () => {
       wsRef.current = socket;
       // Ứng dụng Desktop / Mobile chứng minh khóa thiết bị trước khi quét; không được thì AI Platform kiểm tra người thật như Web
-      deviceProofRef.current = createDeviceProof(socket, clientKind(), () => { if (wsRef.current === socket && onOpenCallback) onOpenCallback(); });
+      deviceOkRef.current = false;
+      deviceProofRef.current = createDeviceProof(socket, clientKind(), (proven) => {
+        deviceOkRef.current = proven;
+        if (wsRef.current === socket && onOpenCallback) onOpenCallback();
+      });
       deviceProofRef.current.start();
     };
 
@@ -409,6 +416,23 @@ export default function App() {
       try {
         const res = JSON.parse(event.data);
         if (deviceProofRef.current?.handle(res)) return;   // bước chứng minh khóa thiết bị, không phải kết quả quét
+        if (trustPendingRef.current) {
+          trustPendingRef.current = false;
+          const stop = ['BAD_PASSCODE', 'ACCOUNT_SUSPENDED', 'JOIN_REQUIRED', 'LOGIN_RATE_LIMITED'].includes(res.code) || res.status === 'ERROR';
+          if (stop) {
+            setIsLoading(false);
+            setErrorMessage(res.message);
+            setFaceScanStopped(true);
+            return;
+          }
+          if (res.status !== 'SUCCESS' && res.status !== 'JOIN_REQUIRED') {
+            // TRUST_NONE (chưa tin cậy, hết hạn, đã bỏ tin cậy) hoặc AI Gateway bản cũ: quét FaceID như thường
+            setIsLoading(false);
+            setStatusMessage(statusBeforeTrustRef.current);
+            setTimeout(() => startWebcamHardware(), 300);
+            return;
+          }
+        }
         setIsLoading(false);
         faceAwaitingRef.current = false; // Kết quả khung hình trước đã về: cho phép gửi khung tiếp theo
         setDeviceConfirmBusy(false);
@@ -463,7 +487,11 @@ export default function App() {
             ownerId: res.owner_id || "",
             userName: res.user_name,
             userRole: res.user_role || "member",
-            userOrg: res.user_org
+            userOrg: res.user_org,
+            // Điện thoại tin cậy: trustedDevice = phiên này không quét FaceID (thao tác quan trọng phải nhập lại PassCode);
+            // trustedUntil = hạn tin cậy vừa gia hạn sau lần quét FaceID này
+            ...(res.trusted_device ? { trustedDevice: true } : {}),
+            ...(res.trusted_until ? { trustedUntil: res.trusted_until } : {})
           };
           localStorage.setItem("tara_user", JSON.stringify(sessionUser));
           notifyAuthChanged();
@@ -644,6 +672,15 @@ export default function App() {
         initWebSocketConnection(() => {
           // Bật ngầm luồng WebSocket để sẵn sàng hứng base64 camera gửi lên
           console.log("[iThunder Gateway] Đã kết nối kênh trắc sinh học FaceID.");
+          // Điện thoại đã chứng minh khóa: thử đăng nhập bằng thiết bị tin cậy trước, không được thì mới bật camera
+          if (deviceOkRef.current && clientKind() === 'mobile' && wsRef.current?.readyState === WebSocket.OPEN) {
+            trustPendingRef.current = true;
+            faceSucceededRef.current = false;
+            statusBeforeTrustRef.current = res.message;
+            setStatusMessage('Đang kiểm tra thiết bị tin cậy...');
+            wsRef.current.send(JSON.stringify({ action: 'trusted_login', passcode, client: clientKind() }));
+            return;
+          }
           setTimeout(() => startWebcamHardware(), 500);
         });
       } 
@@ -698,7 +735,8 @@ export default function App() {
       const token = localStorage.getItem("tara_token") || "";
       // Định danh/vai trò/IP do Backend lấy từ JWT. Câu hỏi gửi trong thân JSON (không nằm trên URL) để không bị ghi vào
       // nhật ký truy cập của máy chủ web và không bị giới hạn độ dài URL.
-      const response = await fetch(`${getGatewayConfig().httpUrl}/api/chat/rag-stream`, {
+      // authFetch: đăng nhập bằng thiết bị tin cậy thì hỏi mô hình On-Clouds với dữ liệu Kho nội bộ phải nhập lại PassCode (HTTP 428)
+      const response = await authFetch(`${getGatewayConfig().httpUrl}/api/chat/rag-stream`, {
         method: "POST",
         headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({

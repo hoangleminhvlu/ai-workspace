@@ -20,6 +20,7 @@ const EduManager = React.lazy(() => import('./pages/EduManager')); // Lớp Họ
 const EduClassPage = React.lazy(() => import('./pages/edu/ClassPage')); // Một Lớp HP – Bài tập, chấm AI, Bảng điểm
 import CommProvider from './comm/CommProvider'; // Kết nối /ws/comm dùng chung: cuộc gọi đến đổ chuông ở mọi trang
 import CompactTabBar from './mobile/CompactTabBar'; // Giao diện gọn (điện thoại): thanh tab dưới cùng
+import StepUpHost from './auth/StepUpHost';   // hộp thoại nhập lại PassCode dùng chung (HTTP 428)
 import DesktopOnlyRoute from './mobile/DesktopOnly'; // Trang quản trị: thẻ "dùng trên máy tính" trong giao diện gọn
 
 // --- RÀO CHẮN BẢO MẬT PHÂN QUYỀN (ROUTER GUARD) ---
@@ -166,6 +167,7 @@ export default function AppRoutes() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     <CompactTabBar />
+    <StepUpHost />
     </CommProvider>
   );
 }

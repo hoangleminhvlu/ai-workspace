@@ -57,13 +57,17 @@ export const deviceName = (ua = navigator.userAgent) => {
  * Chứng minh khóa thiết bị trên một kênh WebSocket. onDone gọi đúng một lần, kể cả khi không chứng minh được.
  * handle(res) trả true nếu phản hồi thuộc bước này (không chuyển cho xử lý kết quả quét).
  */
+// Mã thiết bị (SHA-256 khóa công khai) của lần chứng minh gần nhất: tab Tôi đánh dấu "Thiết bị này" trong danh sách Thiết bị FaceID
+const DEVICE_ID_KEY = 'tara_device_id';
+export const currentDeviceId = () => { try { return localStorage.getItem(DEVICE_ID_KEY) || ''; } catch { return ''; } };
+
 export function createDeviceProof(socket, kind, onDone) {
-  let pending = false, timer = null;
+  let pending = false, timer = null, proven = false;
   const finish = () => {
     if (!pending) return;
     pending = false;
     clearTimeout(timer);
-    onDone();
+    onDone(proven);      // true: AI Platform đã nhận khóa thiết bị trên kênh này (DEVICE_OK)
   };
   const sign = async ({ nonce, org_id: orgId }) => {
     try {
@@ -88,7 +92,12 @@ export function createDeviceProof(socket, kind, onDone) {
     },
     handle(res) {
       if (res.status === 'DEVICE_CHALLENGE') { if (pending) sign(res); return true; }
-      if (res.status === 'DEVICE_OK' || res.status === 'DEVICE_REJECTED') { finish(); return true; }
+      if (res.status === 'DEVICE_OK' || res.status === 'DEVICE_REJECTED') {
+        proven = res.status === 'DEVICE_OK';
+        if (proven && res.device_id) { try { localStorage.setItem(DEVICE_ID_KEY, res.device_id); } catch { /* bộ nhớ đầy */ } }
+        finish();
+        return true;
+      }
       if (!pending) return false;
       finish();          // AI Gateway bản cũ trả FAIL "không hỗ trợ thao tác": quét như trước
       return true;
