@@ -56,7 +56,10 @@ jobs:
           restore-keys: linux-cargo-
       - run: npm ci
       - name: Build AppImage và .deb
-        run: npx tauri build --bundles appimage,deb
+        # Cache src-tauri/target (restore-keys) có thể còn gói của phiên bản trước: xóa để out/ chỉ nhận đúng một tệp mỗi loại
+        run: |
+          rm -rf src-tauri/target/release/bundle
+          npx tauri build --bundles appimage,deb
       - name: Thu thập bản build
         run: |
           V=$(node -p 'require("./package.json").version')
