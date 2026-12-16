@@ -20,7 +20,8 @@ export default function useOrgGateway({ onGatewayChange }) {
     if (res?.status === 'SUCCESS' && res.org_id) {
       setOrgInfo({
         status: 'ok', orgId: res.org_id, orgName: res.org_name || res.org_id, orgUrl: res.org_url || '', location: res.location || '',
-        network: res.network || '', switchEnabled: !!res.switch_enabled, organizations: Array.isArray(res.organizations) ? res.organizations : []
+        network: res.network || '', edition: res.edition || '', switchEnabled: !!res.switch_enabled,
+        organizations: Array.isArray(res.organizations) ? res.organizations : []
       });
       return true;
     }

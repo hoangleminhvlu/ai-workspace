@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { normalizeGatewayUrl } from '../services/api';
 import { OTHER_ORG_HINT, ONPREM_ORG_HINT, isSafeWorkspaceUrl } from './gatewayUtils';
+import { EDITION_LABEL } from './useGatewayFeatures';
 
 // Chọn Tổ chức khác rồi chuyển sang AI Workspace của Tổ chức đó (AI Gateway chạy trên Internet)
 const OrgSwitcher = ({ organizations, onSwitch }) => {
@@ -73,11 +74,17 @@ export const GatewayOrgCard = ({ org, onRetry, onSwitch, onManual, client = fals
     <div className="w-full bg-cyan-950/40 border border-cyan-500/50 rounded-xl py-3 px-4 mt-4 text-left shadow-sm">
       <div className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5"><Building2 size={12} /> AI Workspace của Tổ chức</span>
-        {!client && org.network && (
-          <span className={`px-1.5 py-0.5 rounded border text-[9px] ${org.network === 'internet' ? 'border-cyan-500/50 text-cyan-300' : 'border-slate-500/60 text-slate-300'}`}>
-            {org.network === 'internet' ? 'Internet' : 'Mạng nội bộ'}
-          </span>
-        )}
+        <span className="flex items-center gap-1">
+          {/* Bản của AI Platform (AI Workspace dùng chung cho bản Doanh nghiệp và bản Giáo dục); 6.12.x chưa trả edition */}
+          {EDITION_LABEL[org.edition] && (
+            <span className="px-1.5 py-0.5 rounded border border-violet-400/50 text-violet-200 text-[9px]">{EDITION_LABEL[org.edition]}</span>
+          )}
+          {!client && org.network && (
+            <span className={`px-1.5 py-0.5 rounded border text-[9px] ${org.network === 'internet' ? 'border-cyan-500/50 text-cyan-300' : 'border-slate-500/60 text-slate-300'}`}>
+              {org.network === 'internet' ? 'Internet' : 'Mạng nội bộ'}
+            </span>
+          )}
+        </span>
       </div>
       <div className="text-sm font-extrabold text-white mt-1 leading-snug">{org.orgName}</div>
       <div className="text-[11px] text-cyan-200/80 mt-0.5 font-mono">
