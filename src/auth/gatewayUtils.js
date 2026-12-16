@@ -3,7 +3,8 @@ import { gatewayAPI } from '../services/api';
 
 // Tổ chức sở hữu AI Gateway (Backend /api/org/info): status 'loading' | 'ok' | 'error'
 // network: 'internet' | 'onpremise'; switchEnabled + organizations: chọn Tổ chức khác (chỉ AI Gateway chạy trên Internet)
-export const ORG_LOADING = { status: 'loading', orgId: '', orgName: '', orgUrl: '', location: '', network: '', switchEnabled: false, organizations: [] };
+// edition: 'edu' | 'enterprise' | '' (AI Platform 6.12.x chưa trả edition)
+export const ORG_LOADING = { status: 'loading', orgId: '', orgName: '', orgUrl: '', location: '', network: '', edition: '', switchEnabled: false, organizations: [] };
 export const OTHER_ORG_HINT = 'Không phải Tổ chức của bạn? Hãy đăng nhập tại AI Gateway của Tổ chức mình (địa chỉ do Quản trị viên Tổ chức cung cấp).';
 export const ONPREM_ORG_HINT = 'AI Gateway nội bộ (On-Premise): chỉ phục vụ mạng của Tổ chức này. Không phải Tổ chức của bạn? Hãy dùng AI Gateway do Quản trị viên Tổ chức mình cung cấp.';
 

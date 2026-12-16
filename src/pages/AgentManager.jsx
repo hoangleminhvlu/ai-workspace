@@ -10,6 +10,7 @@ import { agentAPI } from '../services/api';
 import { Button, Field, Modal, Notice, Section, controlCls, inputCls } from './identity/shared';
 import { formatDateTime } from './identity/utils';
 import { CLIENT_APP } from '../auth/gatewayUtils';
+import { loadGatewayFeatures } from '../auth/useGatewayFeatures';
 
 // Trang Trợ lý AI lập trình:
 // - Mọi vai trò được dùng (AGENT_API_ROLES): tạo / thu hồi khóa của mình, xem hạn mức hôm nay, chép cấu hình mẫu
@@ -333,12 +334,21 @@ export default function AgentManager() {
   const [notice, setNotice] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [secret, setSecret] = useState('');     // khóa vừa tạo, chỉ giữ trong bộ nhớ khi trang còn mở
+  const [absent, setAbsent] = useState(false);   // AI Platform của Tổ chức không có chức năng này (bản Doanh nghiệp 6.12.x)
 
   useEffect(() => {
-    agentAPI.getConfig().then(res => {
-      if (res?.status === 'SUCCESS') setConfig(res);
-      else setNotice({ type: 'error', text: res?.detail || 'Không tải được cấu hình Trợ lý AI lập trình.' });
+    let alive = true;
+    loadGatewayFeatures().then(f => {
+      if (!alive) return;
+      if (f.agent === 'absent') { setAbsent(true); return; }
+      agentAPI.getConfig().then(res => {
+        if (!alive) return;
+        if (res?.status === 'SUCCESS') setConfig(res);
+        else if (res?.httpStatus === 404) setAbsent(true);
+        else setNotice({ type: 'error', text: res?.detail || 'Không tải được cấu hình Trợ lý AI lập trình.' });
+      });
     });
+    return () => { alive = false; };
   }, []);
   const changed = () => setRefreshKey(k => k + 1);
 
@@ -354,6 +364,9 @@ export default function AgentManager() {
       </header>
       <main className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
         <Notice notice={notice} onClose={() => setNotice(null)} />
+        {absent && (
+          <Notice notice={{ type: 'info', text: 'AI Gateway của Tổ chức chưa có chức năng Trợ lý AI lập trình (chỉ có ở AI Platform bản Giáo dục). Liên hệ Quản trị viên Tổ chức nếu cần.' }} />
+        )}
         {config && !config.enabled && (
           <Notice notice={{ type: 'info', text: 'Tổ chức chưa bật AI Gateway cho Trợ lý AI lập trình (AGENT_API_ENABLED). Liên hệ Quản trị viên Tổ chức.' }} />
         )}

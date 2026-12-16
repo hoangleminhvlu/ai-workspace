@@ -932,7 +932,7 @@ export const mcpAPI = {
  */
 const agentRequest = async (method, path, body, label) => {
   try {
-    const response = await fetch(`${gatewayUrl()}/api/agent${path}`, {
+    const response = await authFetch(`${gatewayUrl()}/api/agent${path}`, {
       method,
       headers: getAuthHeaders(),
       body: body === undefined ? undefined : JSON.stringify(body)

@@ -1,7 +1,7 @@
 // Thanh bên trái của AI Workspace: người dùng và Đăng xuất (ngay dưới Logo), chức năng, Kho Tri thức (RAG) và Kho Dữ liệu, Định danh.
 // Tách từ App.jsx: trạng thái và xử lý vẫn nằm ở App, thành phần này chỉ hiển thị và gọi lại qua props.
 import {
-  LogOut, Database, Eye, X, Users, UserCircle, MessagesSquare, FolderKanban, FolderOpen, Globe, History, Activity, GraduationCap
+  LogOut, Database, Eye, X, Users, UserCircle, MessagesSquare, FolderKanban, FolderOpen, Globe, History, Activity, GraduationCap, Bot
 } from 'lucide-react';
 import { getStoragePermission } from '../services/api';
 import { STORE_GROUPS, storeGroup, storeLabel, storeDescription, ROLE_BADGE } from './constants';
@@ -9,9 +9,11 @@ import { CLIENT_APP } from '../auth/gatewayUtils';
 import ZoomControl from '../components/ZoomControl';
 import { zoomSupported } from '../services/appZoom';
 import useEduInfo from '../pages/edu/useEduInfo';
+import useGatewayFeatures from '../auth/useGatewayFeatures';
 
 export default function LeftSidebar({ activeDomain, activeOther, compact, handleClosePublicCloud, handleLogout, handleSelectDomain, identityPermissions, isLeftSidebarOpen, navigate, orgInfo, otherStores, personalStore, setShowPublicClouds, userData, workspaceOrgName }) {
   const edu = useEduInfo();   // Bản Giáo dục: chỉ hiện mục "Giáo dục" khi AI Platform bật EDITION=edu
+  const features = useGatewayFeatures();   // Trợ lý AI lập trình: chỉ hiện khi AI Platform có và Tổ chức đã bật
   return (
     <aside className={`h-app bg-panel border-r border-line flex flex-col justify-between transition-all duration-300 shrink-0 max-md:fixed max-md:top-(--safe-top) max-md:left-0 max-md:z-40 ${isLeftSidebarOpen ? 'w-64 opacity-100 visibility-visible' : 'w-0 opacity-0 pointer-events-none'}`}>
       {/* Dòng tiêu đề cao bằng thanh tiêu đề của cửa sổ AI Chat/Work (h-14). Tổ chức đang làm việc đã hiện ở cửa sổ AI Chat/Work;
@@ -65,6 +67,12 @@ export default function LeftSidebar({ activeDomain, activeOther, compact, handle
               <button onClick={() => navigate('/edu')} className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium hover:bg-hover text-fg-muted transition-all">
                 <GraduationCap size={13} className="text-fg-subtle" />
                 <span>Lớp Học phần</span>
+              </button>
+            )}
+            {features?.agent === 'enabled' && userData.userRole !== 'visitor' && (
+              <button onClick={() => navigate('/agents')} className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium hover:bg-hover text-fg-muted transition-all">
+                <Bot size={13} className="text-fg-subtle" />
+                <span>Trợ lý AI lập trình</span>
               </button>
             )}
             <button onClick={() => navigate('/history')} className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium hover:bg-hover text-fg-muted transition-all">

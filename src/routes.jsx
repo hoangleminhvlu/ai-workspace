@@ -111,7 +111,7 @@ export default function AppRoutes() {
         path="/agents"
         element={
           <ProtectedRoute>
-            <AgentManager />
+            <DesktopOnlyRoute><AgentManager /></DesktopOnlyRoute>
           </ProtectedRoute>
         }
       />

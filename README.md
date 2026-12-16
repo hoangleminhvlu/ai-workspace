@@ -9,7 +9,23 @@ AI Workspace (kho này) ──► AI Gateway (nginx) ──► AI Platform (Fast
    Web / Windows / Android      /api, /ws           Định danh, Kho Dữ liệu, Kho Tri thức, RAG, MCP, Trao đổi trực tuyến
 ```
 
-Phiên bản hiện tại: **6.12.9** (`package.json`). Tài liệu hướng dẫn sử dụng (TL1) và cài đặt, vận hành (TL2):
+### Một AI Workspace cho mọi AI Platform
+
+Từ 16/12/2026 chỉ phát triển và phát hành **một** AI Workspace (kho này, ứng dụng `vn.aitech.aiworkspace`) cho mọi AI
+Platform: bản Doanh nghiệp 6.12.x đã phát hành, bản Giáo dục (EDU) và các bản dành riêng cho từng lĩnh vực sau này. Kho
+`ai-workspace-edu` và ứng dụng iThunder AI Workspace EDU không còn phát triển; mọi chức năng của chúng đã nằm ở đây.
+
+- Người dùng nhập địa chỉ AI Gateway của Tổ chức; AI Workspace đọc **bản (`edition`) và chức năng có bật (`features`)** của
+  AI Platform qua `GET /api/org/info` (`src/auth/useGatewayFeatures.js`) rồi ẩn / hiện từng mục (Giáo dục, Trợ lý AI lập
+  trình...). AI Platform chưa trả `features` (vd. 6.12.x) thì AI Workspace dò từng API (`/api/edu/info`,
+  `/api/agent/config`); API không có thì mục tương ứng bị ẩn.
+- Quyền thật sự vẫn do AI Platform kiểm tra ở từng API; ẩn / hiện ở giao diện chỉ để thuận tiện.
+- Thêm chức năng đặc thù cho một lĩnh vực: AI Platform của lĩnh vực đó bật cờ trong `features`, AI Workspace hiện mục tương
+  ứng khi có cờ. Bản AI Workspace cũ vẫn dùng được (chỉ không có mục mới); nâng cấp AI Workspace để dùng thêm chức năng mới
+  khi Tổ chức cho phép.
+- Nhánh `release-6.12.11` giữ để sửa lỗi cho bản 6.12.x đã phát hành.
+
+Phiên bản hiện tại: **6.12.15** (`package.json`). Tài liệu hướng dẫn sử dụng (TL1) và cài đặt, vận hành (TL2):
 [hoangleminhvlu/ai-os-reference](https://github.com/hoangleminhvlu/ai-os-reference).
 
 ## Chức năng
@@ -23,7 +39,8 @@ Phiên bản hiện tại: **6.12.9** (`package.json`). Tài liệu hướng d�
 | Lịch sử Làm việc | `/history` | Phiên hội thoại của người dùng trên mọi Kho Tri thức |
 | Quản trị Định danh | `/identity` | Người dùng, vai trò, Đơn vị, Phân vùng, nhập CSV, nhật ký; hồ sơ cá nhân cho mọi thành viên |
 | Tích hợp MCP | `/mcp` | Kết nối Claude Desktop / Claude Code tới MCP Server của AI Platform; MCP Server bên ngoài (quản trị viên) |
-| Trợ lý AI lập trình | `/agents` | Đang phát triển: khóa Trợ lý AI cho OpenCode, Qwen Code, Claude Code gọi mô hình của Tổ chức qua AI Gateway, hạn mức AI Tokens hôm nay, cấu hình mẫu; khóa của Tổ chức (quản trị viên). Cần AI Platform bật `AGENT_API_ENABLED` |
+| Trợ lý AI lập trình | `/agents` | Đang phát triển: khóa Trợ lý AI cho OpenCode, Qwen Code, Claude Code gọi mô hình của Tổ chức qua AI Gateway, hạn mức AI Tokens hôm nay, cấu hình mẫu; khóa của Tổ chức (quản trị viên). Chỉ hiện khi AI Platform có chức năng này (bản Giáo dục) và bật `AGENT_API_ENABLED` |
+| Lớp Học phần | `/edu` | Học kỳ, Môn, Lớp Học phần, Thời khóa biểu, Bài tập, Thi, Tốt nghiệp, Thực tập. Chỉ hiện khi AI Platform bật `EDITION=edu` |
 | Giám sát Hệ thống | `/analytics` | Chỉ vai trò `admin`: tải GPU, Máy chủ AI, Trạng thái AI Platform (`?tab=platform`), khóa API AI On-Clouds của Tổ chức (`?tab=clouds`) |
 
 Các thao tác quản trị nhạy cảm (Quản trị Định danh, khóa API On-Clouds) yêu cầu xác thực bổ sung bằng PassCode. Quyền thật

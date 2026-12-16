@@ -24,6 +24,7 @@ import LoginScreen from './auth/LoginScreen';
 import AppRecommendScreen from './auth/AppRecommendScreen';
 import { dismissWebNotice, isWebClient, shouldShowWebNotice } from './auth/appDownload';
 import useOrgGateway from './auth/useOrgGateway';
+import useGatewayFeatures, { loadGatewayFeatures } from './auth/useGatewayFeatures';
 import FaceIdScreen from './auth/FaceIdScreen';
 import { createDeviceProof } from './auth/deviceKey';
 import useCompactUI, { setWorkspaceReady, COMPACT_SLASH_COMMANDS } from './mobile/compactUI';
@@ -233,7 +234,10 @@ export default function App() {
   const [filteredCommands, setFilteredCommands] = useState([]);
   const [selectedCmdIndex, setSelectedCmdIndex] = useState(0);
 
-  const slashCommands = compact ? SLASH_COMMANDS.filter(c => COMPACT_SLASH_COMMANDS.includes(c.cmd)) : SLASH_COMMANDS;
+  // Chức năng của AI Platform đang kết nối (bản Doanh nghiệp 6.12.x không có Trợ lý AI lập trình): ẩn lệnh nhanh tương ứng
+  const gatewayFeatures = useGatewayFeatures(viewState);
+  const slashCommands = (compact ? SLASH_COMMANDS.filter(c => COMPACT_SLASH_COMMANDS.includes(c.cmd)) : SLASH_COMMANDS)
+    .filter(c => c.cmd !== '/agents' || gatewayFeatures?.agent !== 'absent');
   const historyListRef = useRef([]);  // Danh sách thread của lần /history gần nhất, dùng cho /thread <số>
 
   // Tham chiếu phần cứng máy trạm
@@ -1099,8 +1103,14 @@ export default function App() {
         return;
 
       case '/agents':
-        replaceLastAssistant("🤖 Đang mở trang **Trợ lý AI lập trình**...");
-        navigate('/agents');
+        loadGatewayFeatures().then(f => {
+          if (f.agent === 'absent') {
+            replaceLastAssistant("🤖 AI Gateway của Tổ chức chưa có chức năng **Trợ lý AI lập trình** (chỉ có ở AI Platform bản Giáo dục). Liên hệ Quản trị viên Tổ chức nếu cần.");
+            return;
+          }
+          replaceLastAssistant("🤖 Đang mở trang **Trợ lý AI lập trình**...");
+          navigate('/agents');
+        });
         return;
 
       case '/comm':
