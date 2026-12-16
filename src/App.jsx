@@ -1098,6 +1098,11 @@ export default function App() {
         navigate('/mcp');
         return;
 
+      case '/agents':
+        replaceLastAssistant("🤖 Đang mở trang **Trợ lý AI lập trình**...");
+        navigate('/agents');
+        return;
+
       case '/comm':
         replaceLastAssistant("💬 Đang mở trang **Trao đổi trực tuyến**...");
         navigate('/comm');

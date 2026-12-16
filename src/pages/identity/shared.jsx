@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { AlertCircle, CheckCircle, Info, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle, Info, X } from 'lucide-react';
 import { ROLE_COLORS, STATUS_INFO } from './utils';
 
 // Thành phần (component) giao diện dùng chung của trang Quản trị Định danh;
@@ -35,8 +35,10 @@ export const Notice = ({ notice, onClose }) => {
     error: 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400',
     success: 'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/40 text-emerald-700 dark:text-emerald-400',
     info: 'bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900/40 text-blue-600 dark:text-blue-400',
+    warning: 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/40 text-amber-700 dark:text-amber-400',
   };
-  const Icon = notice.type === 'error' ? AlertCircle : notice.type === 'success' ? CheckCircle : Info;
+  const Icon = notice.type === 'error' ? AlertCircle : notice.type === 'success' ? CheckCircle
+    : notice.type === 'warning' ? AlertTriangle : Info;
   return (
     <div role={notice.type === 'error' ? 'alert' : 'status'} className={`p-3 rounded-xl border text-xs flex items-start gap-2 ${styles[notice.type] || styles.info}`}>
       <Icon size={14} className="shrink-0 mt-px" />
