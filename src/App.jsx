@@ -31,7 +31,7 @@ import useCompactUI, { setWorkspaceReady, COMPACT_SLASH_COMMANDS } from './mobil
 
 export default function App() {
   const navigate = useNavigate();
-  // Giao diện gọn (điện thoại): Kho chỉ đọc, ẩn lệnh nhanh mở trang quản trị; thanh tab dưới cùng ở mobile/CompactTabBar.jsx
+  // Giao diện gọn (điện thoại): Kho chỉ xem và tải lên (không xóa, không RAG thủ công), ẩn lệnh nhanh mở trang quản trị; thanh tab dưới cùng ở mobile/CompactTabBar.jsx
   const { compact } = useCompactUI();
   // Điều hướng phân cảnh giao diện: 'LOGIN' | 'FACEID' | 'GET_CODE' | 'REGISTER' | 'WORKSPACE'
   const [viewState, setViewState] = useState('LOGIN');
@@ -873,7 +873,7 @@ export default function App() {
     if (!file) return;
 
     const targetDomain = activeDomain;
-    if (!canManageActive) {
+    if (!canUploadActive) {
       setMessages(prev => [...prev, {
         role: "assistant",
         content: "⛔ **[Không đủ quyền]:** Vai trò `" + userData.userRole + "` chỉ được khai thác (không được nạp tài liệu) vào phân vùng `" + targetDomain + "`."
@@ -1120,7 +1120,7 @@ export default function App() {
 
       case '/rag-sync': {
         if (compact) {
-          replaceLastAssistant("📱 **[Giao diện gọn]:** Trên điện thoại Kho chỉ dùng để tra cứu. Hãy đồng bộ RAG trên máy tính hoặc máy tính bảng.");
+          replaceLastAssistant("📱 **[Giao diện gọn]:** Trên điện thoại bạn tải tài liệu lên Kho (tự nạp vào Kho Tri thức). Hãy đồng bộ RAG cả Kho trên máy tính hoặc máy tính bảng.");
           return;
         }
         if (!canManageActive) {
@@ -1155,8 +1155,10 @@ export default function App() {
   // Quyền trên kho đang làm việc (activeDomain): 'manage' = xem, tải dữ liệu, đồng bộ RAG; 'read' = chỉ khai thác hội thoại
   const activeCollection = collections.find(c => c.storage_key === activeDomain);
   const activePermission = getStoragePermission(activeCollection, userData.userRole);
-  // Giao diện gọn: Kho chỉ đọc (không nạp tài liệu, không đồng bộ RAG); quản trị Kho làm trên máy tính / máy tính bảng
-  const canManageActive = activePermission === 'manage' && !compact;
+  // Giao diện gọn (điện thoại, Mobile App): vẫn tải tài liệu lên Kho (lưu vào Kho Dữ liệu và nạp vào Kho Tri thức);
+  // đồng bộ RAG thủ công, xóa tập tin, sửa Metadata làm trên máy tính / máy tính bảng
+  const canUploadActive = activePermission === 'manage';
+  const canManageActive = canUploadActive && !compact;
 
   // Mở thanh bên và đưa con trỏ tới danh sách chọn Kho Tri thức (từ dòng trạng thái / thông báo chào mừng)
   const focusStorePicker = () => {
@@ -1295,7 +1297,7 @@ export default function App() {
           <div className="w-full min-w-0 flex flex-col gap-4">
 
             <StoreIntroCard
-              activeCollection={activeCollection} canManageActive={canManageActive} focusStorePicker={focusStorePicker}
+              activeCollection={activeCollection} canManageActive={canUploadActive} focusStorePicker={focusStorePicker}
               openDataStore={() => navigate('/data?store=' + encodeURIComponent(activeDomain))} storeList={storeList} workspaceOrgName={workspaceOrgName} />
 
             <ChatMessages
@@ -1304,7 +1306,7 @@ export default function App() {
         </div>
 
         <Composer
-          canManageActive={canManageActive} compact={compact} fileInputRef={fileInputRef} filteredCommands={filteredCommands}
+          canUploadActive={canUploadActive} compact={compact} fileInputRef={fileInputRef} filteredCommands={filteredCommands}
           handleFileUpload={handleFileUpload} handleInputChange={handleInputChange} handleInputKeyDown={handleInputKeyDown}
           handleSendPrompt={handleSendPrompt} inputPrompt={inputPrompt} promptInputRef={promptInputRef}
           selectCommand={selectCommand} selectedCmdIndex={selectedCmdIndex} showSlashMenu={showSlashMenu} />

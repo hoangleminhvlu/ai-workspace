@@ -27,14 +27,18 @@ export const dismissWebNotice = () => {
   try { sessionStorage.setItem(NOTICE_KEY, '1'); } catch { /* trình duyệt chặn lưu trữ: nhắc lại khi tải lại trang */ }
 };
 
-// 'windows' | 'linux' | 'android' | 'ios' | 'other': chọn ứng dụng phù hợp với thiết bị đang mở (gợi ý hiển thị, không dùng để phân quyền)
+// 'windows' | 'linux' | 'android' | 'ios' | 'mac' | 'other': chọn ứng dụng phù hợp với thiết bị đang mở (gợi ý hiển thị, không dùng để phân quyền)
 export const devicePlatform = () => {
   const ua = navigator.userAgent || '';
   if (/Android/i.test(ua)) return 'android';
   // iPadOS tự nhận là Macintosh nhưng có màn hình cảm ứng
   if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Macintosh|Mac OS X/i.test(ua)) return 'mac';
   if (/Windows NT/i.test(ua)) return 'windows';
   // Sau Android (UA Android cũng chứa "Linux"); ChromeOS (CrOS) không chạy được gói .deb / AppImage
   if (/Linux/i.test(ua) && !/CrOS/i.test(ua)) return 'linux';
   return 'other';
 };
+
+// iPhone, iPad, máy Mac: ứng dụng đang phát triển, người dùng đăng ký cài đặt qua email (AppleInstallRequest.jsx)
+export const isApplePlatform = (platform = devicePlatform()) => platform === 'ios' || platform === 'mac';

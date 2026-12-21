@@ -2,7 +2,9 @@
 // Ứng dụng Desktop / Mobile không bao giờ thấy màn hình này (xem appDownload.js).
 import { Camera, Download, ExternalLink, KeyRound, Monitor, ShieldAlert, Smartphone } from 'lucide-react';
 import { GatewayOrgLine } from './GatewayWidgets';
-import { GUIDE_URL, RELEASE_URL, devicePlatform } from './appDownload';
+import { gatewayAPI } from '../services/api';
+import { GUIDE_URL, RELEASE_URL, devicePlatform, isApplePlatform } from './appDownload';
+import AppleInstallRequest from './AppleInstallRequest';
 
 const APPS = [
   { id: 'windows', icon: Monitor, name: 'Windows Desktop', device: 'Máy tính Windows 11 (64-bit)', file: '…-Windows.zip' },
@@ -50,12 +52,15 @@ export default function AppRecommendScreen({ onContinue, orgInfo }) {
 
         {!supported && (
           <p className="mt-4 text-sm text-slate-300 leading-relaxed">
-            {platform === 'ios' ? 'Chưa có ứng dụng cho iPhone, iPad' : 'Chưa có ứng dụng cho hệ điều hành của thiết bị này'}: hãy tiếp tục bằng Web App, hoặc cài ứng dụng trên máy Windows 11, máy Linux hay thiết bị Android khác của bạn.
+            {isApplePlatform(platform)
+              ? 'Ứng dụng cho iPhone, iPad, máy Mac đang trong giai đoạn phát triển: bấm thẻ iPhone, iPad, máy Mac để đăng ký cài đặt, hoặc tiếp tục bằng Web App.'
+              : 'Chưa có ứng dụng cho hệ điều hành của thiết bị này: hãy tiếp tục bằng Web App, hoặc cài ứng dụng trên máy Windows 11, máy Linux hay thiết bị Android khác của bạn.'}
           </p>
         )}
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {apps.map(({ id, icon, name, device, file }) => {
+          {isApplePlatform(platform) && <AppleInstallRequest org={orgInfo} gateway={gatewayAPI.current() || window.location.origin} highlight />}
+            {apps.map(({ id, icon, name, device, file }) => {
             const Icon = icon;
             const suggested = id === platform;
             return (
@@ -70,6 +75,7 @@ export default function AppRecommendScreen({ onContinue, orgInfo }) {
               </a>
             );
           })}
+          {!isApplePlatform(platform) && <AppleInstallRequest org={orgInfo} gateway={gatewayAPI.current() || window.location.origin} />}
         </div>
 
         <p className="mt-3 text-xs text-slate-400 leading-relaxed">

@@ -4,7 +4,7 @@ import {
   Send, Paperclip
 } from 'lucide-react';
 
-export default function Composer({ canManageActive, compact, fileInputRef, filteredCommands, handleFileUpload, handleInputChange, handleInputKeyDown, handleSendPrompt, inputPrompt, promptInputRef, selectCommand, selectedCmdIndex, showSlashMenu }) {
+export default function Composer({ canUploadActive, compact, fileInputRef, filteredCommands, handleFileUpload, handleInputChange, handleInputKeyDown, handleSendPrompt, inputPrompt, promptInputRef, selectCommand, selectedCmdIndex, showSlashMenu }) {
   return (
     <div className={`p-3 sm:p-4 ${compact ? '' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'} border-t border-line bg-app flex flex-col items-center shrink-0`}>
       <div className="w-full min-w-0 relative">
@@ -37,16 +37,17 @@ export default function Composer({ canManageActive, compact, fileInputRef, filte
           />
           <div className="flex items-center justify-between px-2 pt-1 border-t border-line">
             <div className="flex items-center gap-1">
-              {/* Giao diện gọn (điện thoại): Kho chỉ đọc, không có nút nạp tài liệu RAG */}
-              {!compact && <button
+              {/* Nạp tài liệu vào Kho đang chọn (Cá nhân / Tổ chức): có cả trong giao diện gọn (điện thoại, Mobile App) */}
+              <button
                 type="button"
                 onClick={() => fileInputRef.current.click()}
-                disabled={!canManageActive}
-                className={`p-1.5 rounded-lg transition-all ${canManageActive ? 'text-fg-muted hover:text-fg-strong hover:bg-hover' : 'text-fg-subtle opacity-40 cursor-not-allowed'}`}
-                title={canManageActive ? "Đính kèm tài liệu RAG" : "Bạn chỉ có quyền khai thác (không được nạp tài liệu) ở kho này"}
+                disabled={!canUploadActive}
+                aria-label="Tải tài liệu lên Kho Dữ liệu – Tri thức"
+                className={`${compact ? 'p-2' : 'p-1.5'} rounded-lg transition-all ${canUploadActive ? 'text-fg-muted hover:text-fg-strong hover:bg-hover' : 'text-fg-subtle opacity-40 cursor-not-allowed'}`}
+                title={canUploadActive ? "Tải tài liệu lên Kho Dữ liệu và nạp vào Kho Tri thức đang chọn" : "Bạn chỉ có quyền khai thác (không được nạp tài liệu) ở kho này"}
               >
-                <Paperclip size={14} />
-              </button>}
+                <Paperclip size={compact ? 18 : 14} />
+              </button>
               <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".pdf,.txt,.md,.docx" className="hidden" />
               <span className="hidden sm:inline text-[12px] text-fg-subtle font-medium">Enter để gửi · Shift+Enter để xuống hàng</span>
             </div>

@@ -37,7 +37,8 @@ export default function DataStoreManager() {
   const [collections, setCollections] = useState(null);   // null: đang tải
   const [loadError, setLoadError] = useState('');
   const requested = searchParams.get('store') || '';
-  // Giao diện gọn (điện thoại): Kho chỉ đọc – xem thư mục, tập tin, Metadata; nạp, xóa, RAG làm trên máy tính / máy tính bảng
+  // Giao diện gọn (điện thoại, Mobile App): xem thư mục, tập tin, Metadata và TẢI LÊN (tự RAG tệp văn bản);
+  // xóa, RAG thủ công, sửa Metadata làm trên máy tính / máy tính bảng
   const { compact } = useCompactUI();
 
   const refreshCollections = async () => {
@@ -57,7 +58,8 @@ export default function DataStoreManager() {
   const active = list.find(c => c.storage_key === requested) || list.find(c => c.storage_key === PERSONAL_STORE) || list[0] || null;
   const activeDomain = active?.storage_key || null;
   const permission = getStoragePermission(active, sessionRole());
-  const canManage = permission === 'manage' && !compact;
+  const canUpload = permission === 'manage';
+  const canManage = canUpload && !compact;
 
   const data = useDataStore({
     activeDomain, viewState: activeDomain ? 'WORKSPACE' : 'LOADING',
@@ -132,7 +134,7 @@ export default function DataStoreManager() {
             </select>
             <div className="flex flex-wrap items-center gap-2 ml-auto">
               <Button icon={RefreshCw} onClick={() => { refreshCollections(); data.refreshDataFiles(); }} disabled={!activeDomain}>Làm mới</Button>
-              {canManage && (
+              {canUpload && (
                 <Button icon={Upload} busy={data.dataBusyPath === '__upload__'} onClick={() => data.dataFileInputRef.current?.click()}
                   title={data.dataSubdir ? `Tải tập tin lên thư mục ${data.dataSubdir}` : 'Tải tập tin lên thư mục gốc của Kho Dữ liệu'}>Tải lên</Button>
               )}
@@ -159,7 +161,7 @@ export default function DataStoreManager() {
               <Stat icon={Database} label="Đoạn (Chunks)" value={`${active.chunk_count} đoạn`} cls="text-emerald-600 dark:text-emerald-400" />
               <Stat icon={HardDrive} label="Dung lượng" value={active.storage_size} cls="text-cyan-600 dark:text-cyan-400" />
               <Stat icon={ShieldCheck} label="Quyền của bạn" value={permission === 'manage' ? 'Quản trị' : permission === 'read' ? 'Chỉ khai thác' : 'Không truy cập'}
-                cls={canManage ? 'text-emerald-600 dark:text-emerald-400 font-sans' : 'text-amber-600 dark:text-amber-400 font-sans'} />
+                cls={canUpload ? 'text-emerald-600 dark:text-emerald-400 font-sans' : 'text-amber-600 dark:text-amber-400 font-sans'} />
             </div>
             {canManage && (
               <div className="flex flex-wrap gap-x-5 gap-y-1">
@@ -174,7 +176,7 @@ export default function DataStoreManager() {
               </div>
             )}
             {compact && permission === 'manage' && (
-              <p className="text-[11px] text-fg-muted">Trên điện thoại Kho chỉ để tra cứu. Nạp, xóa tập tin và đồng bộ RAG trên máy tính hoặc máy tính bảng.</p>
+              <p className="text-[11px] text-fg-muted">Trên điện thoại: tải tập tin lên Kho (tệp PDF, DOCX, TXT, MD tự nạp vào Kho Tri thức). Xóa tập tin, đồng bộ RAG và sửa Metadata trên máy tính hoặc máy tính bảng.</p>
             )}
             {permission === 'read' && (
               <p className="text-[11px] text-amber-700 dark:text-amber-300">

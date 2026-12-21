@@ -2,7 +2,7 @@
  * Giao diện gọn của AI Workspace cho điện thoại (GĐ1, 6.12.14).
  *
  * Điện thoại (khung nhìn hẹp hơn 768px, kể cả ứng dụng Android / iOS và Web mở trên điện thoại) luôn dùng giao diện gọn:
- * thanh tab dưới cùng AI | Trao đổi | Tra cứu | Lớp học (Bản Giáo dục) | Tôi, Kho chỉ đọc, ẩn các trang quản trị.
+ * thanh tab dưới cùng AI | Trao đổi | Tra cứu | Lớp học (Bản Giáo dục) | Tôi, Kho chỉ xem và tải lên, ẩn các trang quản trị.
  * Máy tính bảng và máy tính (từ 768px) dùng giao diện đầy đủ, Admin / Manager quản trị như trên Desktop; người dùng có thể
  * tự bật "Giao diện gọn" ở tab Tôi (ghi nhớ trên máy trạm).
  *
