@@ -24,7 +24,7 @@ import LoginScreen from './auth/LoginScreen';
 import AppRecommendScreen from './auth/AppRecommendScreen';
 import { dismissWebNotice, isWebClient, shouldShowWebNotice } from './auth/appDownload';
 import useOrgGateway from './auth/useOrgGateway';
-import useGatewayFeatures, { loadGatewayFeatures } from './auth/useGatewayFeatures';
+import useGatewayFeatures, { loadGatewayFeatures, OCR_IMAGE_EXTENSIONS } from './auth/useGatewayFeatures';
 import FaceIdScreen from './auth/FaceIdScreen';
 import { createDeviceProof } from './auth/deviceKey';
 import useCompactUI, { setWorkspaceReady, COMPACT_SLASH_COMMANDS } from './mobile/compactUI';
@@ -866,6 +866,9 @@ export default function App() {
     }
   };
 
+  // Ảnh và PDF (có thể là bản quét) cần OCR khi AI Platform có OCR: báo trước là sẽ lâu hơn
+  const needsOcr = (name) => !!gatewayFeatures?.ocr && [...OCR_IMAGE_EXTENSIONS, '.pdf'].some(ext => name.toLowerCase().endsWith(ext));
+
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
     // Xóa giá trị input để có thể chọn lại cùng một tệp ở lần sau
@@ -885,7 +888,8 @@ export default function App() {
     setMessages(prev => [
       ...prev,
       { role: "user", content: "📎 Đính kèm tệp tin tài liệu: `" + file.name + "`", at: new Date().toISOString() },
-      { role: "assistant", content: "⏳ Đang lưu tệp vào Kho Dữ liệu và nạp vào Kho Tri thức `" + targetDomain + "`...", at: new Date().toISOString(), system: true }
+      { role: "assistant", content: "⏳ Đang lưu tệp vào Kho Dữ liệu và nạp vào Kho Tri thức `" + targetDomain + "`..." +
+          (needsOcr(file.name) ? " Ảnh, PDF quét được nhận dạng chữ (OCR) nên có thể mất vài phút." : ""), at: new Date().toISOString(), system: true }
     ]);
 
     const setUploadResult = (content) => {
@@ -1306,7 +1310,7 @@ export default function App() {
         </div>
 
         <Composer
-          canUploadActive={canUploadActive} compact={compact} fileInputRef={fileInputRef} filteredCommands={filteredCommands}
+          canUploadActive={canUploadActive} compact={compact} ocrEnabled={!!gatewayFeatures?.ocr} fileInputRef={fileInputRef} filteredCommands={filteredCommands}
           handleFileUpload={handleFileUpload} handleInputChange={handleInputChange} handleInputKeyDown={handleInputKeyDown}
           handleSendPrompt={handleSendPrompt} inputPrompt={inputPrompt} promptInputRef={promptInputRef}
           selectCommand={selectCommand} selectedCmdIndex={selectedCmdIndex} showSlashMenu={showSlashMenu} />

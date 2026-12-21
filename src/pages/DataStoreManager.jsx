@@ -17,6 +17,7 @@ import { PERSONAL_STORE, STORE_GROUPS, storeGroup, storeLabel, storeDescription 
 import { Button, Notice, controlCls } from './identity/shared';
 import useCompactUI from '../mobile/compactUI';
 import LookupSwitch from '../mobile/LookupSwitch';
+import useGatewayFeatures from '../auth/useGatewayFeatures';
 
 const sessionRole = () => {
   try { return JSON.parse(localStorage.getItem('tara_user') || 'null')?.userRole || ''; } catch { return ''; }
@@ -40,6 +41,8 @@ export default function DataStoreManager() {
   // Giao diện gọn (điện thoại, Mobile App): xem thư mục, tập tin, Metadata và TẢI LÊN (tự RAG tệp văn bản);
   // xóa, RAG thủ công, sửa Metadata làm trên máy tính / máy tính bảng
   const { compact } = useCompactUI();
+  const ocr = !!useGatewayFeatures()?.ocr;   // AI Platform có OCR: ảnh, PDF quét cũng RAG được
+  const ragKinds = ocr ? 'PDF, DOCX, TXT, MD, ảnh và PDF quét qua OCR' : 'PDF, DOCX, TXT, MD';
 
   const refreshCollections = async () => {
     try {
@@ -167,7 +170,7 @@ export default function DataStoreManager() {
               <div className="flex flex-wrap gap-x-5 gap-y-1">
                 <label className="flex items-center gap-1.5 text-[11px] text-fg-muted cursor-pointer select-none">
                   <input type="checkbox" checked={data.autoSyncUpload} onChange={(e) => data.setAutoSyncUpload(e.target.checked)} className="accent-blue-600" />
-                  Tự động RAG tệp văn bản (PDF, DOCX, TXT, MD) khi tải lên
+                  Tự động RAG tệp văn bản ({ragKinds}) khi tải lên
                 </label>
                 <label className="flex items-center gap-1.5 text-[11px] text-fg-muted cursor-pointer select-none">
                   <input type="checkbox" checked={data.syncForce} onChange={(e) => data.setSyncForce(e.target.checked)} disabled={data.syncRunning} className="accent-blue-600" />
@@ -176,7 +179,7 @@ export default function DataStoreManager() {
               </div>
             )}
             {compact && permission === 'manage' && (
-              <p className="text-[11px] text-fg-muted">Trên điện thoại: tải tập tin lên Kho (tệp PDF, DOCX, TXT, MD tự nạp vào Kho Tri thức). Xóa tập tin, đồng bộ RAG và sửa Metadata trên máy tính hoặc máy tính bảng.</p>
+              <p className="text-[11px] text-fg-muted">Trên điện thoại: tải tập tin lên Kho (tệp {ragKinds} tự nạp vào Kho Tri thức). Xóa tập tin, đồng bộ RAG và sửa Metadata trên máy tính hoặc máy tính bảng.</p>
             )}
             {permission === 'read' && (
               <p className="text-[11px] text-amber-700 dark:text-amber-300">

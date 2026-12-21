@@ -7,10 +7,14 @@ import { useEffect, useState } from 'react';
 import iThunderAPI, { agentAPI, gatewayAPI } from '../services/api';
 import { loadEduInfo } from '../pages/edu/useEduInfo';
 
+// Ảnh RAG được khi AI Platform có OCR (khớp Config.OCR_IMAGE_EXTENSIONS của AI Platform)
+export const OCR_IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp', '.webp'];
+
 export const EDITION_LABEL = { edu: 'Bản Giáo dục', enterprise: 'Bản Doanh nghiệp' };
 
 // agent: 'enabled' | 'disabled' (AI Platform có nhưng Tổ chức chưa bật) | 'absent' (AI Platform không có) | 'unknown'
-const UNKNOWN = { source: 'none', edition: '', edu: false, agent: 'unknown', comm: true, mcpServer: true };
+// ocr: AI Platform đọc được ảnh, PDF quét (OCR) khi RAG; AI Platform cũ không báo => false (chỉ nhận PDF có chữ, DOCX, TXT, MD)
+const UNKNOWN = { source: 'none', edition: '', edu: false, agent: 'unknown', comm: true, mcpServer: true, ocr: false };
 
 let cached = { key: null, promise: null };
 
@@ -21,14 +25,14 @@ async function detect(token) {
   const f = org?.status === 'SUCCESS' && org.features && typeof org.features === 'object' ? org.features : null;
   if (f) {
     return { source: 'org', edition: String(org.edition || ''), edu: !!f.edu, agent: f.agent_api ? 'enabled' : 'disabled',
-      comm: f.comm !== false, mcpServer: f.mcp_server !== false };
+      comm: f.comm !== false, mcpServer: f.mcp_server !== false, ocr: !!f.ocr };
   }
   if (!token) return UNKNOWN;   // chưa đăng nhập: chưa dò được các API cần mã truy cập
   const [edu, agent] = await Promise.all([loadEduInfo(), agentAPI.getConfig()]);
   const agentState = agent?.status === 'SUCCESS' ? (agent.enabled ? 'enabled' : 'disabled')
     : agent?.httpStatus === 404 ? 'absent' : 'unknown';
   return { source: 'probe', edition: edu?.edition || (edu?.enabled ? 'edu' : 'enterprise'), edu: !!edu?.enabled,
-    agent: agentState, comm: true, mcpServer: true };
+    agent: agentState, comm: true, mcpServer: true, ocr: false };
 }
 
 export const loadGatewayFeatures = () => {

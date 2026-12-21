@@ -3,8 +3,11 @@
 import {
   Send, Paperclip
 } from 'lucide-react';
+import { OCR_IMAGE_EXTENSIONS } from '../auth/useGatewayFeatures';
 
-export default function Composer({ canUploadActive, compact, fileInputRef, filteredCommands, handleFileUpload, handleInputChange, handleInputKeyDown, handleSendPrompt, inputPrompt, promptInputRef, selectCommand, selectedCmdIndex, showSlashMenu }) {
+const DOC_EXTENSIONS = ['.pdf', '.txt', '.md', '.docx'];
+
+export default function Composer({ canUploadActive, compact, ocrEnabled = false, fileInputRef, filteredCommands, handleFileUpload, handleInputChange, handleInputKeyDown, handleSendPrompt, inputPrompt, promptInputRef, selectCommand, selectedCmdIndex, showSlashMenu }) {
   return (
     <div className={`p-3 sm:p-4 ${compact ? '' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'} border-t border-line bg-app flex flex-col items-center shrink-0`}>
       <div className="w-full min-w-0 relative">
@@ -44,11 +47,13 @@ export default function Composer({ canUploadActive, compact, fileInputRef, filte
                 disabled={!canUploadActive}
                 aria-label="Tải tài liệu lên Kho Dữ liệu – Tri thức"
                 className={`${compact ? 'p-2' : 'p-1.5'} rounded-lg transition-all ${canUploadActive ? 'text-fg-muted hover:text-fg-strong hover:bg-hover' : 'text-fg-subtle opacity-40 cursor-not-allowed'}`}
-                title={canUploadActive ? "Tải tài liệu lên Kho Dữ liệu và nạp vào Kho Tri thức đang chọn" : "Bạn chỉ có quyền khai thác (không được nạp tài liệu) ở kho này"}
+                title={canUploadActive
+                  ? `Tải tài liệu lên Kho Dữ liệu và nạp vào Kho Tri thức đang chọn (PDF, DOCX, TXT, MD${ocrEnabled ? '; ảnh, PDF quét được OCR' : ''})`
+                  : "Bạn chỉ có quyền khai thác (không được nạp tài liệu) ở kho này"}
               >
                 <Paperclip size={compact ? 18 : 14} />
               </button>
-              <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".pdf,.txt,.md,.docx" className="hidden" />
+              <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept={(ocrEnabled ? [...DOC_EXTENSIONS, ...OCR_IMAGE_EXTENSIONS] : DOC_EXTENSIONS).join(',')} className="hidden" />
               <span className="hidden sm:inline text-[12px] text-fg-subtle font-medium">Enter để gửi · Shift+Enter để xuống hàng</span>
             </div>
 
