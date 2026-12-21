@@ -16,8 +16,8 @@ android {
         applicationId "vn.aitech.aiworkspace"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 61216
-        versionName "6.12.16"
+        versionCode 61221
+        versionName "6.12.21"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

@@ -25,7 +25,7 @@ Platform: bản Doanh nghiệp 6.12.x đã phát hành, bản Giáo dục (EDU) 
   khi Tổ chức cho phép.
 - Nhánh `release-6.12.11` giữ để sửa lỗi cho bản 6.12.x đã phát hành.
 
-Phiên bản hiện tại: **6.12.16** (`package.json`). Tài liệu hướng dẫn sử dụng (TL1) và cài đặt, vận hành (TL2):
+Phiên bản hiện tại: **6.12.21** (`package.json`). Tài liệu hướng dẫn sử dụng (TL1) và cài đặt, vận hành (TL2):
 [hoangleminhvlu/ai-os-reference](https://github.com/hoangleminhvlu/ai-os-reference).
 
 ## Chức năng
