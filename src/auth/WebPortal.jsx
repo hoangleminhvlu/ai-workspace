@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import { gatewayAPI, iThunderAPI } from '../services/api';
 import { copyText } from '../components/clipboard';
-import { DOCS_URL, GUIDE_URL, RELEASE_URL, TL1_PDF_URL, devicePlatform } from './appDownload';
+import { DOCS_URL, GUIDE_URL, RELEASE_URL, TL1_PDF_URL, devicePlatform, isApplePlatform } from './appDownload';
+import AppleInstallRequest from './AppleInstallRequest';
 
 const CONTACT_EMAIL = 'ai-tech.center@vlu.edu.vn';
 
@@ -113,6 +114,7 @@ export default function WebPortal() {
 
         <Section title="Tải ứng dụng" icon={Download}>
           <div className="grid gap-3 sm:grid-cols-2">
+            {isApplePlatform(platform) && <AppleInstallRequest org={org} gateway={gateway} highlight />}
             {apps.map(({ id, icon, name, badge, device, file, text }) => {
               const Icon = icon;
               const primary = id === 'windows';
@@ -129,10 +131,17 @@ export default function WebPortal() {
                 </a>
               );
             })}
+            {!isApplePlatform(platform) && <AppleInstallRequest org={org} gateway={gateway} />}
           </div>
-          {(platform === 'ios' || platform === 'other') && (
+          {isApplePlatform(platform) && (
             <p className="mt-3 text-sm text-amber-200 leading-relaxed">
-              {platform === 'ios' ? 'Chưa có ứng dụng cho iPhone, iPad' : 'Chưa có ứng dụng cho hệ điều hành của thiết bị này'}: hãy cài ứng dụng trên máy Windows 11, máy Linux hoặc thiết bị Android của bạn.
+              Ứng dụng cho iPhone, iPad, máy Mac đang trong giai đoạn phát triển, hoàn thiện: bấm thẻ <b>iPhone, iPad, máy Mac</b> để
+              đăng ký cài đặt, hoặc cài ứng dụng trên máy Windows 11, máy Linux hay thiết bị Android của bạn.
+            </p>
+          )}
+          {platform === 'other' && (
+            <p className="mt-3 text-sm text-amber-200 leading-relaxed">
+              Chưa có ứng dụng cho hệ điều hành của thiết bị này: hãy cài ứng dụng trên máy Windows 11, máy Linux hoặc thiết bị Android của bạn.
             </p>
           )}
           <p className="mt-3 text-xs text-slate-400 leading-relaxed">
