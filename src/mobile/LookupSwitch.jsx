@@ -1,4 +1,4 @@
-// Tab "Tra cứu" của giao diện gọn: chuyển giữa Lịch sử Làm việc và Kho Dữ liệu (chỉ đọc) ngay trên thanh tiêu đề.
+// Tab "Tra cứu" của giao diện gọn: chuyển giữa Lịch sử Làm việc và Kho Dữ liệu (xem và tải lên) ngay trên thanh tiêu đề.
 import { useNavigate } from 'react-router-dom';
 
 const ITEMS = [

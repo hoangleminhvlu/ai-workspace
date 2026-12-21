@@ -28,7 +28,7 @@ export default function CompactSettings() {
       </h3>
       {narrow ? (
         <p className="text-xs text-fg-muted leading-relaxed">
-          Điện thoại dùng giao diện gọn: AI Cá nhân, Trao đổi trực tuyến, Tra cứu (chỉ đọc) và Hồ sơ.
+          Điện thoại dùng giao diện gọn: AI Cá nhân, Trao đổi trực tuyến, Tra cứu (Lịch sử, Kho Dữ liệu: xem và tải lên) và Hồ sơ.
           Các chức năng quản trị dùng trên máy tính hoặc máy tính bảng.
         </p>
       ) : (
