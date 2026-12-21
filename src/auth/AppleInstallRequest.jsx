@@ -5,6 +5,7 @@
 // Email gửi từ ứng dụng thư của chính người dùng (mailto:), nên địa chỉ người gửi là bằng chứng chủ tài khoản; AI Workspace
 // không gửi thư thay và không cần AI Platform hỗ trợ. Không bao giờ đưa PassCode vào nội dung thư.
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Apple, Check, CircleAlert, Copy, Mail, Send, X } from 'lucide-react';
 import { copyText } from '../components/clipboard';
 import { devicePlatform } from './appDownload';
@@ -96,7 +97,9 @@ function RequestDialog({ org, gateway, onClose }) {
     }
   };
 
-  return (
+  // Gắn thẳng vào <body>: khung trang chứa thẻ (WebPortal, AppRecommendScreen) có backdrop-blur, làm "fixed" bám theo khung
+  // thay vì màn hình; trên điện thoại khung dài hơn màn hình nên hộp thoại hiện ở giữa trang, ngoài vùng đang xem.
+  return createPortal(
     <div role="dialog" aria-modal="true" aria-labelledby="apple-request-title"
       className="fixed inset-0 z-50 flex justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm" onClick={onClose}>
       <form onSubmit={send} onClick={e => e.stopPropagation()}
@@ -175,7 +178,8 @@ function RequestDialog({ org, gateway, onClose }) {
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
