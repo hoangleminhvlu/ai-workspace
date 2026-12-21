@@ -36,7 +36,7 @@ export default function CompactSettings() {
           <input type="checkbox" className="accent-blue-600 mt-1" checked={preferred} onChange={e => setCompactPreference(e.target.checked)} />
           <span>
             Giao diện gọn
-            <span className="block text-xs text-fg-muted">Thanh tab dưới cùng, ẩn các trang quản trị, Kho chỉ đọc. Ghi nhớ trên máy này.</span>
+            <span className="block text-xs text-fg-muted">Thanh tab dưới cùng, ẩn các trang quản trị, Kho chỉ xem và tải lên. Ghi nhớ trên máy này.</span>
           </span>
         </label>
       )}
