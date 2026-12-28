@@ -3,7 +3,7 @@ import { useState } from 'react';
 import {
   Loader2, Building2, Eye, EyeOff, ShieldCheck
 } from 'lucide-react';
-import { normalizeGatewayUrl } from '../services/api';
+import { gatewayAPI, normalizeGatewayUrl } from '../services/api';
 import { useChannelActive } from '../services/channelState';
 import { OTHER_ORG_HINT, ONPREM_ORG_HINT, isSafeWorkspaceUrl } from './gatewayUtils';
 import { EDITION_LABEL } from './useGatewayFeatures';
@@ -55,7 +55,7 @@ const ClientGatewayChange = ({ onManual, disabled }) => onManual && (
 // Khối "Tổ chức" trên trang Đăng nhập: người dùng biết mình đang vào AI Workspace của Tổ chức nào trước khi nhập PassCode.
 // client: ứng dụng máy trạm (đổi Tổ chức bằng cách nhập địa chỉ AI Gateway khác, không hiện mạng Internet / nội bộ).
 export const GatewayOrgCard = ({ org, onRetry, onSwitch, onManual, client = false, disabled = false }) => {
-  const secureChannel = useChannelActive();
+  const secureChannel = useChannelActive(gatewayAPI.current());
   if (org.status === 'none') return null;   // ứng dụng máy trạm chưa có AI Gateway: chỉ hiện ô nhập địa chỉ
   if (org.status === 'loading') {
     return (

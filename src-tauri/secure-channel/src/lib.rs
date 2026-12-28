@@ -14,6 +14,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::task::{Context, Waker};
 use std::time::{Duration, Instant};
 use store::{Record, Store};
@@ -67,6 +68,8 @@ pub enum Stage {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Status {
+    /// Tăng dần: giao diện nhận trạng thái qua hai đường (kết quả lệnh, sự kiện), bản có số nhỏ hơn bản đã nhận là bản cũ
+    pub seq: u64,
     /// Địa chỉ AI Gateway đang phục vụ, "" khi không chạy
     pub gateway: String,
     /// Địa chỉ nội bộ thay cho `gateway`
@@ -74,9 +77,20 @@ pub struct Status {
     pub up: bool,
     pub stage: Option<Stage>,
     pub contact_point: String,
-    /// Cần xin chứng thư mới: chứng thư làm việc đã hết hạn hoặc còn dưới một phần ba thời hạn
+    /// Người được cấp chứng thư đang dùng
+    pub user: String,
+    /// Cần xin chứng thư mới: chứng thư làm việc đã hết hạn, còn dưới một phần ba thời hạn, hoặc bị Contact Point từ chối
     pub renew: bool,
     pub error: String,
+}
+
+static SEQ: AtomicU64 = AtomicU64::new(1);
+impl Status {
+    /// Gọi khi đang giữ khóa của trạng thái vừa chép, để số thứ tự đúng với thứ tự thay đổi
+    fn stamped(mut self) -> Self {
+        self.seq = SEQ.fetch_add(1, Ordering::SeqCst);
+        self
+    }
 }
 
 #[derive(Serialize)]
@@ -94,7 +108,14 @@ struct Live {
     /// Đường HTTPS đã bắt tay xong, chờ yêu cầu kế tiếp: mở mới tốn nhiều lượt đi về qua Contact Point
     warm: Vec<(Instant, Upstream)>,
     filling: usize,
+    /// Lần gần nhất biết chắc Contact Point còn trả lời
+    heard: Instant,
 }
+
+/// Máy vừa ngủ dậy hoặc đổi mạng: kênh đã chết mà hệ điều hành chưa báo. Im lặng quá QUIET thì hỏi lại trước khi giao yêu cầu
+const QUIET: Duration = Duration::from_secs(3);
+const PING_WAIT: Duration = Duration::from_secs(3);
+const DIAL_WAIT: Duration = Duration::from_secs(6);
 
 /// nginx đóng đường chờ sau 60 giây
 const WARM: usize = 4;
@@ -114,6 +135,7 @@ struct State {
     /// Dùng lại giữa các kết nối (nối lại nhanh phiên HTTPS), dựng lại khi có chứng chỉ mới
     tls: Option<TlsConnector>,
     status: Status,
+    rejected: bool,
 }
 
 pub(crate) struct Inner {
@@ -133,9 +155,12 @@ pub(crate) struct Inner {
 struct Running {
     inner: Arc<Inner>,
     tasks: Vec<JoinHandle<()>>,
+    /// Đóng đường SSH cần tokio, mà lệnh của giao diện chạy ở luồng chính (ngoài tokio): thiếu thì panic, ứng dụng tắt đột ngột
+    runtime: tokio::runtime::Handle,
 }
 impl Drop for Running {
     fn drop(&mut self) {
+        let _tokio = self.runtime.enter();
         self.tasks.iter().for_each(|t| t.abort());
         self.inner.lock().live = None;
     }
@@ -171,7 +196,7 @@ impl Connector {
     }
 
     pub fn status(&self) -> Status {
-        self.running().as_ref().map(|r| r.inner.status()).unwrap_or_default()
+        self.running().as_ref().map(|r| r.inner.status()).unwrap_or_else(|| Status::default().stamped())
     }
 
     /// Khóa công khai của kênh cho AI Gateway này, sinh ở lần gọi đầu.
@@ -194,18 +219,21 @@ impl Connector {
     }
 
     /// Lưu chứng thư vừa được cấp; kênh đang chạy dùng ngay.
-    pub fn save(&self, gateway: &str, certs: Certificates) -> Result<()> {
+    pub fn save(&self, gateway: &str, user: &str, certs: Certificates) -> Result<()> {
         let mut rec = self.store.load(gateway).ok_or_else(|| Error::new("Chưa có khóa kênh"))?;
         rec.accept(certs)?;
+        rec.user = user.into();
         self.store.save(&rec)?;
         if let Some(r) = self.running().as_ref().filter(|r| r.inner.status().gateway == gateway) {
+            let _tokio = r.runtime.enter();
             let mut st = r.inner.lock();
-            (st.record, st.tls) = (Some(rec), None);
+            (st.record, st.tls, st.rejected) = (Some(rec), None, false);
             if let Some(live) = st.live.as_mut() {
                 live.warm.clear(); // chứng chỉ HTTPS cũ
             }
             drop(st);
             r.inner.renewed.notify_one();
+            (self.on_change)(r.inner.status());
         }
         Ok(())
     }
@@ -213,7 +241,7 @@ impl Connector {
     pub fn stop(&self) {
         let running = self.running().take();
         if running.is_some() {
-            (self.on_change)(Status::default());
+            (self.on_change)(Status::default().stamped());
         }
     }
 
@@ -232,8 +260,8 @@ impl Connector {
             return Ok(current);
         }
         self.stop();
-        let Some((name, host)) = https_host(gateway) else { return Ok(Status::default()) };
-        let Some(record) = self.store.load(gateway).filter(|r| r.certs.is_some()) else { return Ok(Status::default()) };
+        let Some((name, host)) = https_host(gateway) else { return Ok(self.status()) };
+        let Some(record) = self.store.load(gateway).filter(|r| r.certs.is_some()) else { return Ok(self.status()) };
         let listener = TcpListener::bind(("127.0.0.1", 0)).await.map_err(Error::io)?;
         let port = listener.local_addr().map_err(Error::io)?.port();
         let mut secret = [0u8; 32];
@@ -254,7 +282,7 @@ impl Connector {
         });
         let tasks = vec![tokio::spawn(accept(inner.clone(), listener, format!("127.0.0.1:{port}"))), tokio::spawn(keep(inner.clone()))];
         let mut slot = self.running();
-        *slot = Some(Running { inner: inner.clone(), tasks });
+        *slot = Some(Running { inner: inner.clone(), tasks, runtime: tokio::runtime::Handle::current() });
         drop(slot);
         Ok(inner.status())
     }
@@ -268,16 +296,17 @@ impl Inner {
     fn status(&self) -> Status {
         let st = self.lock();
         let work = st.record.as_ref().and_then(|r| store::certificate(&r.certs.as_ref()?.ssh_work).ok());
-        let renew = work.is_none_or(|c| c.valid_before().saturating_sub(now()) < c.valid_before().saturating_sub(c.valid_after()) / 3);
-        Status { renew, ..st.status.clone() }
+        let renew = st.rejected || work.is_none_or(|c| c.valid_before().saturating_sub(now()) < c.valid_before().saturating_sub(c.valid_after()) / 3);
+        let user = st.record.as_ref().map(|r| r.user.clone()).unwrap_or_default();
+        Status { renew, user, ..st.status.clone() }.stamped()
     }
 
     fn report(&self, change: impl FnOnce(&mut State)) {
         let changed = {
             let mut st = self.lock();
-            let before = st.status.clone();
+            let before = (st.status.clone(), st.rejected);
             change(&mut st);
-            st.status != before
+            (&st.status, st.rejected) != (&before.0, before.1)
         };
         if changed {
             (self.on_change)(self.status());
@@ -286,6 +315,29 @@ impl Inner {
 
     /// Mở một đường HTTPS đầu cuối tới AI Gateway trong kênh SSH đang có.
     async fn open(self: &Arc<Self>) -> Result<Upstream> {
+        let session = self.lock().live.as_ref().map(|l| l.session.clone());
+        let opened = tokio::time::timeout(DIAL_WAIT, self.open_now()).await.unwrap_or_else(|_| Err(Error::new("Kênh không trả lời")));
+        // Kênh đã được thay trong lúc chờ thì không báo hỏng: lỗi là của kênh cũ
+        let current = self.lock().live.as_ref().map(|l| l.session.clone());
+        if let (Err(_), Some(a), Some(b)) = (&opened, &session, &current) && Arc::ptr_eq(a, b) {
+            self.broken.notify_one();
+        }
+        opened
+    }
+
+    async fn open_now(self: &Arc<Self>) -> Result<Upstream> {
+        let quiet = {
+            let st = self.lock();
+            let live = st.live.as_ref().ok_or_else(|| Error::new("Kênh chưa nối"))?;
+            (live.heard.elapsed() > QUIET).then(|| live.session.clone())
+        };
+        if let Some(session) = quiet {
+            let answered = tokio::time::timeout(PING_WAIT, session.send_ping()).await;
+            if !matches!(answered, Ok(Ok(()))) || session.is_closed() {
+                return Err(Error::new("Kênh không trả lời"));
+            }
+            self.heard(&session);
+        }
         let (session, port, ready) = {
             let mut st = self.lock();
             let live = st.live.as_mut().filter(|l| !l.session.is_closed()).ok_or_else(|| Error::new("Kênh chưa nối"))?;
@@ -306,11 +358,15 @@ impl Inner {
             return Ok(up);
         }
         let tls = self.shared_tls(&mut self.lock())?;
-        let opened = self.dial(&session, port, tls).await;
-        if opened.is_err() {
-            self.broken.notify_one();
+        let up = self.dial(&session, port, tls).await?;
+        self.heard(&session);
+        Ok(up)
+    }
+
+    fn heard(&self, session: &Arc<ssh::Session>) {
+        if let Some(live) = self.lock().live.as_mut().filter(|l| Arc::ptr_eq(&l.session, session)) {
+            live.heard = Instant::now();
         }
-        opened
     }
 
     async fn fill(self: Arc<Self>, session: Arc<ssh::Session>, port: u16) {
@@ -401,7 +457,8 @@ async fn keep(inner: Arc<Inner>) {
                 let session = Arc::new(c.session);
                 let name = c.contact_point;
                 inner.report(|st| {
-                    st.live = Some(Live { session: session.clone(), port, warm: vec![], filling: 0 });
+                    st.live = Some(Live { session: session.clone(), port, warm: vec![], filling: 0, heard: Instant::now() });
+                    st.rejected = false;
                     st.status.up = true;
                     st.status.stage = Some(stage);
                     st.status.contact_point = name;
@@ -425,7 +482,7 @@ async fn keep(inner: Arc<Inner>) {
                 }
             }
             Err(e) => {
-                inner.report(|st| { st.live = None; st.status.up = false; st.status.error = e.to_string(); });
+                inner.report(|st| { st.live = None; st.status.up = false; st.status.error = e.to_string(); st.rejected = st.status.error == ssh::REJECTED; });
                 tokio::select! {
                     _ = tokio::time::sleep(Duration::from_secs(wait)) => {}
                     _ = inner.renewed.notified() => {}

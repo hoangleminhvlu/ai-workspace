@@ -1,10 +1,10 @@
 // Xin và gia hạn chứng thư kết nối bảo mật (AI Platform: /api/channel). Khóa kênh do bộ kết nối giữ, giao diện chỉ chuyển chữ ký.
 // Điều kiện: AI Platform bật secure_channel, đã đăng nhập, thiết bị đã đăng ký FaceID. Thiếu điều kiện nào thì vẫn dùng HTTPS như trước.
 import iThunderAPI, { gatewayAPI, gatewayKind } from '../services/api';
-import { channelAddress, channelFetch, channelStatus, channelSupported, forgetChannel, invokeChannel, startChannel, stopChannel } from '../services/channelState';
+import { channelAddress, channelFetch, channelStatus, channelSupported, currentUser, forgetChannel, invokeChannel, onChannelChange, startChannel, stopChannel } from '../services/channelState';
 import { signWithDeviceKey } from './deviceKey';
 
-const CHECK_MS = 10 * 60 * 1000, BOOT_WAIT_MS = 4000;
+const CHECK_MS = 10 * 60 * 1000, BOOT_WAIT_MS = 4000, RETRY_MS = 2 * 60 * 1000;
 let running = null;
 let declined = '';   // phiên đăng nhập mà AI Platform đã trả lời là thiết bị chưa đủ điều kiện: không hỏi lại
 
@@ -31,7 +31,7 @@ async function requestCertificate(gateway, token) {
   }, token);
   if (!res.ok) return res.code || 'ERROR';
   if (gatewayAPI.current() !== gateway || currentToken() !== token) return 'CHANGED';   // vừa đổi AI Gateway hoặc đăng xuất
-  await invokeChannel('channel_save', { gateway, certificates: res.data });
+  await invokeChannel('channel_save', { gateway, user: String(user), certificates: res.data });
   return '';
 }
 
@@ -41,8 +41,9 @@ async function check() {
   const org = await iThunderAPI.getOrgInfo();
   if (org?.status !== 'SUCCESS') return;
   if (org.features?.secure_channel !== true) { await stopChannel(); return; }
-  if (channelStatus().gateway !== gateway) await startChannel(gateway);
-  if (channelStatus().gateway === gateway && !channelStatus().renew) return;
+  await startChannel(gateway);      // đang chạy thì chỉ đọc lại trạng thái: thời hạn trôi qua không tạo sự kiện
+  const { gateway: active, renew, user } = channelStatus();
+  if (active === gateway && !renew && user === currentUser()) return;
   let problem = await requestCertificate(gateway, token);
   if (problem === 'CHANNEL_REVOKED') {          // khóa cũ đã thu hồi mà thiết bị còn hiệu lực: xin bằng khóa mới
     await forgetChannel(gateway);
@@ -55,11 +56,21 @@ async function check() {
 
 const ensure = () => (running ||= check().catch(error => console.warn('[Secure Channel]', error)).finally(() => { running = null; }));
 
+// Kênh vừa cần chứng thư mới (hết hạn lúc máy ngủ, bị Contact Point từ chối, vừa bị thu hồi): xin ngay, không chờ lượt định kỳ
+let needed = false, lastTry = 0;
+function onChange() {
+  const { gateway, renew } = channelStatus();
+  const now = Boolean(gateway) && renew;
+  if (now && !needed && Date.now() - lastTry > RETRY_MS) { lastTry = Date.now(); ensure(); }
+  needed = now;
+}
+
 /** Gọi một lần khi mở ứng dụng, trước khi vẽ giao diện: chờ ngắn để các yêu cầu đầu tiên đi qua kênh. */
 export async function initSecureChannel() {
   if (!channelSupported() || !gatewayAPI.isClientApp()) return;
   window.addEventListener('tara:auth', ensure);
   window.addEventListener('online', ensure);
+  onChannelChange(onChange);
   setInterval(ensure, CHECK_MS);
   if (gatewayAPI.saved()) await startChannel(gatewayAPI.saved(), BOOT_WAIT_MS);
   ensure();

@@ -46,8 +46,8 @@ pub fn channel_sign(connector: State<'_, Connector>, gateway: String, org: Strin
 }
 
 #[tauri::command]
-pub fn channel_save(connector: State<'_, Connector>, gateway: String, certificates: Certificates) -> Reply<()> {
-  connector.save(&gateway, certificates).map_err(|e| e.to_string())
+pub fn channel_save(connector: State<'_, Connector>, gateway: String, user: String, certificates: Certificates) -> Reply<()> {
+  connector.save(&gateway, &user, certificates).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

@@ -5,7 +5,7 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Ban, Loader2, Monitor, RefreshCw, RotateCcw, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
-import { handleUnauthorized, identityAPI } from '../../services/api';
+import { gatewayAPI, handleUnauthorized, identityAPI } from '../../services/api';
 import { currentDeviceId } from '../../auth/deviceKey';
 import { useChannelActive } from '../../services/channelState';
 import { Button, Notice, Section } from './shared';
@@ -16,7 +16,7 @@ const trustedSession = () => { try { return Boolean(JSON.parse(localStorage.getI
 const formatDate = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('vi-VN'); };
 
 export default function FaceDevicesPanel({ mode = 'self', uid }) {
-  const secureChannel = useChannelActive();
+  const secureChannel = useChannelActive(gatewayAPI.current());
   const [devices, setDevices] = useState(null);
   const [current, setCurrent] = useState('');      // mã thiết bị đang dùng (chỉ ở Hồ sơ của tôi)
   const [trustedDays, setTrustedDays] = useState(30);

@@ -135,7 +135,7 @@ pub async fn connect(rec: &Record, cert_text: &str, port_inside: u16, inner: &In
     let pem = p256::pkcs8::EncodePrivateKey::to_pkcs8_pem(&secret, Default::default()).map_err(|e| Error::new(e.to_string()))?;
     let key: Arc<PrivateKey> = Arc::new(russh::keys::decode_secret_key(&pem, None).map_err(|e| Error::new(format!("Khóa kênh: {e}")))?);
     let cert = certificate(cert_text)?;
-    let (config, mut why) = (Arc::new(config()), Error::new("Không tới được Contact Point nào"));
+    let (config, mut why, mut rejected) = (Arc::new(config()), Error::new("Không tới được Contact Point nào"), false);
     for Target { port, host, ips, .. } in &list {
         for ip in ips {
             let Ok(Ok(tcp)) = timeout(TCP_WAIT, tokio::net::TcpStream::connect((*ip, *port))).await else { continue };
@@ -152,12 +152,13 @@ pub async fn connect(rec: &Record, cert_text: &str, port_inside: u16, inner: &In
                     Ok(Err(e)) => why = Error::new(format!("{host}: chưa tới được AI Gateway ({e})")),
                     Err(_) => why = Error::new(format!("{host}: AI Gateway trả lời quá chậm")),
                 },
-                Ok(Ok((_, false))) => why = Error::new(REJECTED),
+                Ok(Ok((_, false))) => rejected = true,
                 Ok(Err(russh::Error::UnknownKey)) => why = Error::new(format!("{host} không có chứng thư hợp lệ, có thể là máy giả")),
                 Ok(Err(e)) => why = Error::new(format!("{host}: {e}")),
                 Err(_) => why = Error::new(format!("{host} trả lời quá chậm")),
             }
         }
     }
-    Err(why)
+    // Một điểm từ chối, điểm kia không tới được: vẫn là bị từ chối, để giao diện xin chứng thư mới
+    Err(if rejected { Error::new(REJECTED) } else { why })
 }

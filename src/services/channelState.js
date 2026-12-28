@@ -5,10 +5,11 @@
  */
 import { useSyncExternalStore } from "react";
 
-const PROBE_MS = 8000, RETRY_PROBE_MS = 60000;
-const IDLE = { gateway: "", url: "", up: false, stage: null, contact_point: "", renew: true, error: "" };
+const PROBE_MS = 8000, RETRY_PROBE_MS = 60000, FAILED_PROBE_MS = 5000;
+const IDLE = { gateway: "", url: "", up: false, stage: null, contact_point: "", user: "", renew: true, error: "" };
 
 let status = IDLE;
+let lastSeq = 0;             // số thứ tự lớn nhất đã nhận từ bộ kết nối
 let usable = false;          // đã gọi thử được AI Gateway qua kênh hiện tại
 let probing = 0;
 let retryTimer = null;
@@ -19,30 +20,36 @@ export const channelSupported = () => typeof window !== "undefined" && Boolean(w
 export const invokeChannel = async (command, args) => (await import("@tauri-apps/api/core")).invoke(command, args);
 
 const hasToken = () => { try { return Boolean(localStorage.getItem("tara_token")); } catch { return false; } };
+// Người đang đăng nhập (App.jsx ghi tara_user cùng lúc với tara_token)
+export const currentUser = () => { try { return String(JSON.parse(localStorage.getItem("tara_user") || "null")?.userId ?? ""); } catch { return ""; } };
 const notify = () => listeners.forEach(fn => fn());
 export const onChannelChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 export const channelStatus = () => status;
 
 // Địa chỉ của kênh cho AI Gateway này khi kênh đã gọi thử được, '' khi phải đi HTTPS thẳng
 export const channelAddress = (gateway) => (usable && status.up && gateway && status.gateway === gateway ? status.url : "");
-// Dùng cho mọi API. Chặng đăng nhập chỉ tới được các API trước khi đăng nhập: đã có phiên thì đi thẳng cho tới khi gia hạn xong
-export const channelUrl = (gateway) => (status.stage === "work" || !hasToken() ? channelAddress(gateway) : "");
+// Dùng cho mọi API. Đã có phiên đăng nhập thì chỉ dùng chặng làm việc với chứng thư của chính người đó (máy dùng chung), chưa có thì đi
+// HTTPS thẳng tới khi xin xong. Chặng đăng nhập chỉ tới được các API trước khi đăng nhập.
+export const channelUrl = (gateway) => (!hasToken() || (status.stage === "work" && status.user === currentUser()) ? channelAddress(gateway) : "");
 
-// Nhãn "Kết nối bảo mật": các yêu cầu đang thật sự đi qua Contact Point
-export const useChannelActive = () => useSyncExternalStore(onChannelChange, () => Boolean(channelUrl(status.gateway)));
+// Nhãn "Kết nối bảo mật": các yêu cầu tới AI Gateway đang hiển thị thật sự đi qua Contact Point (kênh có thể còn mở tới AI Gateway trước đó)
+export const useChannelActive = (gateway) => useSyncExternalStore(onChannelChange, () => Boolean(channelUrl(gateway)));
 
 // Kênh nối được chưa chắc dùng được: nginx của AI Gateway tắt, chứng chỉ HTTPS lạ, hoặc WebView chặn gọi 127.0.0.1
 async function probe() {
   const run = ++probing, { url, gateway } = status;
   clearTimeout(retryTimer);
-  let ok = false;
+  let ok = false, revoked = false;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PROBE_MS);
   try {
     const r = await fetch(`${url}/api/org/info`, { signal: controller.signal });
-    ok = r.ok && Boolean((await r.json())?.org_id);
+    const data = await r.json();
+    ok = r.ok && Boolean(data?.org_id);
+    revoked = r.status === 403 && data?.code === "CHANNEL_REVOKED";
   } catch { /* đi HTTPS thẳng */ } finally { clearTimeout(timer); }
   if (run !== probing || !status.up || status.gateway !== gateway) return;
+  if (revoked) { await forgetChannel(gateway); return; }   // secureChannel.js xin khóa mới khi đang có phiên đăng nhập
   usable = ok;
   if (!ok) {
     console.warn("[Secure Channel] Kênh đã nối nhưng chưa gọi được AI Gateway, dùng HTTPS.");
@@ -52,6 +59,10 @@ async function probe() {
 }
 
 export function applyChannelStatus(next) {
+  if (next.seq) {
+    if (next.seq < lastSeq) return;      // kết quả lệnh và sự kiện tới bằng hai đường: bỏ bản cũ
+    lastSeq = next.seq;
+  }
   const before = status;
   status = { ...IDLE, ...next };
   const same = before.up && status.up && before.url === status.url && before.stage === status.stage && before.contact_point === status.contact_point;
@@ -76,10 +87,12 @@ export async function startChannel(gateway, waitMs = 0) {
     console.warn("[Secure Channel] Không mở được bộ kết nối:", error);
     return;
   }
-  if (!waitMs || !status.url || channelAddress(gateway)) return;
+  // Hết việc phải chờ: dùng được rồi, chưa có chứng thư, hoặc đã thử hết các Contact Point mà không nối được
+  const settled = () => channelAddress(gateway) || !status.url || (!status.up && status.error);
+  if (!waitMs || settled()) return;
   await new Promise(resolve => {
     const done = () => { off(); clearTimeout(timer); resolve(); };
-    const off = onChannelChange(() => { if (channelAddress(gateway)) done(); });
+    const off = onChannelChange(() => { if (settled()) done(); });
     const timer = setTimeout(done, waitMs);
   });
 }
@@ -105,7 +118,15 @@ export async function channelFetch(url, init, onRevoked) {
   if (!base || !String(url).startsWith(`${base}/`)) return fetch(url, init);
   const direct = gateway + String(url).slice(base.length);
   const response = await fetch(url, init);
-  if (response.status === 502 && response.headers.get("X-Sgw-Local") === "down") return fetch(direct, init);
+  if (response.status === 502 && response.headers.get("X-Sgw-Local") === "down") {
+    if (usable && status.url === base) {      // yêu cầu và WebSocket kế tiếp đi HTTPS ngay, không chờ kênh hỏng thêm lần nữa
+      usable = false;
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => { if (status.up) probe(); }, FAILED_PROBE_MS);
+      notify();
+    }
+    return fetch(direct, init);
+  }
   if (response.status === 403) {
     const data = await response.clone().json().catch(() => null);
     if (data?.code === "CHANNEL_REVOKED") {

@@ -44,6 +44,9 @@ pub struct Record {
     key: String, // PKCS#8 DER, base64
     #[serde(default)]
     pub certs: Option<Certificates>,
+    /// Người được cấp chứng thư: máy dùng chung thì người khác đăng nhập phải xin lại
+    #[serde(default)]
+    pub user: String,
     /// Dùng khi DNS lỗi
     #[serde(default)]
     pub targets: Vec<Target>,
@@ -59,7 +62,7 @@ impl Record {
             }
         };
         let der = key.to_pkcs8_der().map_err(|e| Error::new(e.to_string()))?;
-        Ok(Self { gateway: gateway.into(), key: B64.encode(der.as_bytes()), certs: None, targets: vec![] })
+        Ok(Self { gateway: gateway.into(), key: B64.encode(der.as_bytes()), certs: None, user: String::new(), targets: vec![] })
     }
 
     pub fn key_der(&self) -> Result<Vec<u8>> {

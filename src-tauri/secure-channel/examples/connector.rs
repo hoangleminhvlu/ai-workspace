@@ -1,5 +1,5 @@
 //! Chạy bộ kết nối ngoài ứng dụng để thử. Mỗi dòng nhập là một lệnh, mỗi lệnh in một dòng JSON:
-//!   key | sign <tổ chức> <người dùng> <nonce> | save <tệp JSON> | start | status | stop | forget
+//!   key | sign <tổ chức> <người dùng> <nonce> | save <tệp JSON> [người dùng] | start | status | stop | forget
 //! connector <thư mục khóa> <https://ai-gateway> [CA thử .pem] [DNS thử IP:cổng]
 use secure_channel::{Connector, Options};
 use tokio::io::{AsyncBufReadExt, BufReader, stdin};
@@ -9,6 +9,11 @@ fn show<T: serde::Serialize>(r: secure_channel::Result<T>) {
         Ok(v) => serde_json::to_string(&v).unwrap(),
         Err(e) => serde_json::json!({ "error": e.to_string() }).to_string(),
     });
+}
+
+/// Ứng dụng gọi các lệnh này từ luồng chính, ngoài tokio: thử đúng như vậy
+fn outside<T: Send>(f: impl FnOnce() -> T + Send) -> T {
+    std::thread::scope(|s| s.spawn(f).join().unwrap())
 }
 
 #[tokio::main]
@@ -27,11 +32,11 @@ async fn main() {
         match w.as_slice() {
             ["key"] => show(c.key(gateway)),
             ["sign", org, user, nonce] => show(c.sign(gateway, org, user, nonce)),
-            ["save", file] => show(c.save(gateway, serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap())),
+            ["save", file, user @ ..] => show(outside(|| c.save(gateway, user.first().unwrap_or(&""), serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap()))),
             ["start"] => show(c.start(gateway).await),
             ["status"] => show(Ok(c.status())),
-            ["stop"] => { c.stop(); show(Ok(())) }
-            ["forget"] => show(c.forget(gateway)),
+            ["stop"] => { outside(|| c.stop()); show(Ok(())) }
+            ["forget"] => show(outside(|| c.forget(gateway))),
             _ => println!("?"),
         }
     }
