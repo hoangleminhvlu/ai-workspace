@@ -4,12 +4,12 @@
 // hướng dẫn. Ứng dụng Desktop / Mobile không có bước này (đã chứng minh khóa thiết bị, xem deviceKey.js): chỉ cần nhìn thẳng.
 // Ảnh xem trước được lật gương nên "quay sang trái của bạn" cũng là sang trái trên màn hình.
 import {
-  ArrowLeft, ArrowRight, Camera, CircleX, Eye, ScanFace, ShieldCheck
+  ArrowLeft, ArrowRight, Camera, CircleX, Eye, Laugh, ScanFace, ShieldCheck
 } from 'lucide-react';
 import { GatewayOrgLine } from './GatewayWidgets';
 import DeviceConfirmForm from './DeviceConfirmForm';
 
-const CHALLENGE_ICON = { TURN_LEFT: ArrowLeft, TURN_RIGHT: ArrowRight, BLINK: Eye, FINAL: ScanFace };
+const CHALLENGE_ICON = { TURN_LEFT: ArrowLeft, TURN_RIGHT: ArrowRight, OPEN_MOUTH: Laugh, BLINK: Eye, FINAL: ScanFace };
 
 function LivenessPrompt({ liveness }) {
   if (!liveness) {

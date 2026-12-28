@@ -13,7 +13,7 @@ const APPS = [
 ];
 
 const BENEFITS = [
-  { icon: Camera, title: 'Tiện lợi hơn', text: 'Quét FaceID chỉ cần nhìn thẳng vào camera, không phải quay mặt hay nhắm mắt theo hướng dẫn.' },
+  { icon: Camera, title: 'Tiện lợi hơn', text: 'Quét FaceID chỉ cần nhìn thẳng vào camera, không phải quay mặt hay há miệng theo hướng dẫn.' },
   { icon: KeyRound, title: 'An toàn hơn', text: 'Mỗi thiết bị có khóa riêng; thiết bị mới phải xác nhận một lần bằng mã gửi tới Email của bạn và có thể thu hồi trong Hồ sơ cá nhân.' },
 ];
 
@@ -35,7 +35,7 @@ export default function AppRecommendScreen({ onContinue, orgInfo }) {
 
         <div role="note" className="mt-4 p-3.5 bg-amber-950/40 border border-amber-500/60 text-amber-100 text-sm rounded-xl flex items-start gap-2.5 leading-relaxed">
           <ShieldAlert size={18} className="shrink-0 mt-0.5 text-amber-400" />
-          <p>Bạn đang mở <b>phiên bản Web</b>. Khi cần quét FaceID, bản Web bắt buộc kiểm tra người thật (Liveness): quay mặt, nhắm mắt theo hướng dẫn trước camera, nên mất nhiều bước hơn ứng dụng.</p>
+          <p>Bạn đang mở <b>phiên bản Web</b>. Khi cần quét FaceID, bản Web bắt buộc kiểm tra người thật (Liveness): quay mặt, há miệng theo hướng dẫn trước camera, nên mất nhiều bước hơn ứng dụng.</p>
         </div>
 
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
