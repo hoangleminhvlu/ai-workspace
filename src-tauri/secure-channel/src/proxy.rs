@@ -1,7 +1,8 @@
 //! Cổng 127.0.0.1 cho giao diện. Mỗi kết nối phục vụ một yêu cầu HTTP hoặc một WebSocket, rồi đi HTTPS đầu cuối tới AI Gateway trong kênh SSH.
 //! Chương trình khác trên máy không dùng ké được: đường dẫn phải bắt đầu bằng mã bí mật của lần chạy này, và Origin phải là ứng dụng.
-use crate::{Error, Inner, Result};
+use crate::{Error, Inner, Pulse, Result, WINDOW};
 use std::sync::Arc;
+use std::sync::atomic::Ordering::Relaxed;
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, copy};
 use tokio::net::TcpStream;
@@ -115,7 +116,7 @@ pub(crate) async fn serve(inner: Arc<Inner>, mut client: TcpStream, local: Strin
         let text = format!("HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: {}\r\n{allow}Access-Control-Max-Age: 600\r\nVary: Origin\r\nConnection: close\r\n\r\n", head.origin);
         return finish(&mut client, &text).await;
     }
-    let Ok(Ok(mut upstream)) = timeout(OPEN_WAIT, inner.open()).await else {
+    let Ok(Ok((mut upstream, pulse))) = timeout(OPEN_WAIT, inner.open()).await else {
         return refuse(&mut client, 502, Some(&head.origin)).await;
     };
     // Không gửi lại được sau dòng này: AI Gateway có thể đã nhận
@@ -125,17 +126,39 @@ pub(crate) async fn serve(inner: Arc<Inner>, mut client: TcpStream, local: Strin
         upstream.flush().await
     };
     if sent.await.is_ok() {
-        relay(client, upstream).await;
+        relay(client, upstream, &pulse).await;
+    }
+}
+
+/// Chép từng khối, gọi `moved` sau mỗi khối.
+async fn pump(from: &mut (impl AsyncRead + Unpin), to: &mut (impl AsyncWrite + Unpin), mut moved: impl FnMut(usize)) -> std::io::Result<()> {
+    let mut buf = vec![0u8; 16 << 10];
+    loop {
+        let n = from.read(&mut buf).await?;
+        if n == 0 {
+            return Ok(());
+        }
+        to.write_all(&buf[..n]).await?;
+        to.flush().await?;
+        moved(n);
     }
 }
 
 /// Dừng khi một trong hai phía đóng: trình duyệt hủy yêu cầu thì AI Gateway cũng phải biết để ngừng trả lời.
-async fn relay(client: TcpStream, upstream: impl AsyncRead + AsyncWrite) {
+async fn relay(client: TcpStream, upstream: impl AsyncRead + AsyncWrite, pulse: &Pulse) {
     let (mut cr, mut cw) = client.into_split();
     let (mut ur, mut uw) = tokio::io::split(upstream);
+    let (mut total, waiting) = (0u64, std::sync::atomic::AtomicU64::new(0)); // waiting: đã gửi mà chưa có câu trả lời
     let answered = tokio::select! {
-        _ = copy(&mut ur, &mut cw) => true,
-        _ = copy(&mut cr, &mut uw) => false,
+        _ = pump(&mut ur, &mut cw, |_| pulse.answered(waiting.swap(0, Relaxed))) => true,
+        _ = pump(&mut cr, &mut uw, |n| {
+            pulse.sent(n);
+            waiting.fetch_add(n as u64, Relaxed);
+            total += n as u64;
+            if total > WINDOW {
+                pulse.flowed(); // Contact Point đã nhận bớt mới gửi tiếp được
+            }
+        }) => false,
     };
     let _ = timeout(Duration::from_secs(2), async { let _ = tokio::join!(cw.shutdown(), uw.shutdown()); }).await;
     if answered {
