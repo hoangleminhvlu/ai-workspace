@@ -1,0 +1,29 @@
+[package]
+name = "secure-channel"
+version = "0.1.0"
+description = "Bộ kết nối Secure Gateway của iThunder AI Workspace: SSH tới Contact Point, HTTPS đầu cuối tới AI Gateway"
+authors = ["AI-TECH Center - Van Lang University"]
+license = "GPL-3.0-only"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+
+[dependencies]
+base64 = "0.22"
+getrandom = "0.3"
+hickory-resolver = { version = "0.26", default-features = false, features = ["system-config", "tokio"] }
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8", "pem"] }
+# Không bật RSA, SHA1, CBC: Contact Point chỉ dùng Ed25519 và ECDSA
+russh = { version = "0.67.1", default-features = false, features = ["ring", "kex-ecdh", "kex-mlkem", "key-ecdsa", "cipher-aes-ctr", "cipher-aes-gcm"] }
+rustls-platform-verifier = "0.7"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "sync", "time"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }

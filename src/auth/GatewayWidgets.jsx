@@ -1,9 +1,10 @@
 // Khối chọn AI Gateway và hiển thị Tổ chức trên các màn hình xác thực (tách từ App.jsx)
 import { useState } from 'react';
 import {
-  Loader2, Building2, Eye, EyeOff
+  Loader2, Building2, Eye, EyeOff, ShieldCheck
 } from 'lucide-react';
-import { normalizeGatewayUrl } from '../services/api';
+import { gatewayAPI, normalizeGatewayUrl } from '../services/api';
+import { useChannelActive } from '../services/channelState';
 import { OTHER_ORG_HINT, ONPREM_ORG_HINT, isSafeWorkspaceUrl } from './gatewayUtils';
 import { EDITION_LABEL } from './useGatewayFeatures';
 
@@ -54,6 +55,7 @@ const ClientGatewayChange = ({ onManual, disabled }) => onManual && (
 // Khối "Tổ chức" trên trang Đăng nhập: người dùng biết mình đang vào AI Workspace của Tổ chức nào trước khi nhập PassCode.
 // client: ứng dụng máy trạm (đổi Tổ chức bằng cách nhập địa chỉ AI Gateway khác, không hiện mạng Internet / nội bộ).
 export const GatewayOrgCard = ({ org, onRetry, onSwitch, onManual, client = false, disabled = false }) => {
+  const secureChannel = useChannelActive(gatewayAPI.current());
   if (org.status === 'none') return null;   // ứng dụng máy trạm chưa có AI Gateway: chỉ hiện ô nhập địa chỉ
   if (org.status === 'loading') {
     return (
@@ -78,6 +80,10 @@ export const GatewayOrgCard = ({ org, onRetry, onSwitch, onManual, client = fals
           {/* Bản của AI Platform (AI Workspace dùng chung cho bản Doanh nghiệp và bản Giáo dục); 6.12.x chưa trả edition */}
           {EDITION_LABEL[org.edition] && (
             <span className="px-1.5 py-0.5 rounded border border-violet-400/50 text-violet-200 text-[9px]">{EDITION_LABEL[org.edition]}</span>
+          )}
+          {client && secureChannel && (
+            <span title="Đang đi qua Contact Point, không gọi thẳng AI Gateway trên Internet"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-emerald-400/50 text-emerald-200 text-[9px]"><ShieldCheck size={10} /> Kết nối bảo mật</span>
           )}
           {!client && org.network && (
             <span className={`px-1.5 py-0.5 rounded border text-[9px] ${org.network === 'internet' ? 'border-cyan-500/50 text-cyan-300' : 'border-slate-500/60 text-slate-300'}`}>

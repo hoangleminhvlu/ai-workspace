@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import iThunderAPI, { authFetch, handleUnauthorized, describeError, getStoragePermission, identityAPI, openCloud, closeCloud, takePendingDomain, takePendingThread, getGatewayConfig, notifyAuthChanged, clientKind, gatewayAPI } from './services/api';
+import iThunderAPI, { authFetch, gatewayFetch, handleUnauthorized, describeError, getStoragePermission, identityAPI, openCloud, closeCloud, takePendingDomain, takePendingThread, getGatewayConfig, notifyAuthChanged, clientKind, gatewayAPI } from './services/api';
 import PublicCloudsDialog from './pages/PublicCloudsDialog';
 import useLatestCallback from './hooks/useLatestCallback';
 import { GUEST_USER, newThreadId, PERSONAL_STORE, MAX_FACE_ATTEMPTS, FACE_SCAN_TIMEOUT_MS, FACE_FRAME_INTERVAL_MS, FACE_FRAME_SIZE, UNKNOWN_HISTORY_POLICY, SLASH_COMMANDS, formatDateTime } from './workspace/constants';
@@ -638,7 +638,7 @@ export default function App() {
 
     try {
       // Cùng AI Gateway với mọi API khác (/api/org/info, /ws/auth...): đúng Backend của Tổ chức đang mở
-      const response = await fetch(`${getGatewayConfig().httpUrl}/api/auth/login`, {
+      const response = await gatewayFetch(`${getGatewayConfig().httpUrl}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ passcode: passcode, clientIp: clientIp })

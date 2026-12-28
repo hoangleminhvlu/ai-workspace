@@ -3,6 +3,7 @@
  * Managed by: AI-TECH Center - Vanlang University
  * Version 6.09.27
  */
+import { channelFetch, channelUrl } from "./channelState";
 
 // ── AI Gateway mà AI Workspace kết nối ───────────────────────────────────────────────────────────────────────────
 // 1. Web (https://<tên miền của Tổ chức>): AI Gateway là CHÍNH TÊN MIỀN đang mở AI Workspace — nginx của mỗi Tổ chức
@@ -79,6 +80,8 @@ export const normalizeGatewayUrl = (input) => {
   return { url: trimUrl(url.origin + url.pathname) };
 };
 
+// gateway: địa chỉ thật của AI Gateway (định danh, ghi nhớ, khóa thiết bị). httpUrl, wsUrl: địa chỉ để gọi, là 127.0.0.1 khi ứng dụng
+// Windows đang dùng kết nối bảo mật qua Contact Point (channelState.js).
 export const getGatewayConfig = () => {
   const config = window.TARA_CONFIG || {};
   const fixed = fixedGateway();
@@ -86,17 +89,22 @@ export const getGatewayConfig = () => {
   if (!httpUrl && isClientApp()) httpUrl = candidateGateway || readStorage(GATEWAY_KEY);
   if (!httpUrl && pageMayBeGateway()) httpUrl = window.location.origin;
   httpUrl = trimUrl(httpUrl);
+  const gateway = httpUrl;
+  httpUrl = (!fixed && channelUrl(gateway)) || gateway;
   const wsUrl = trimUrl((fixed && config.WS_GATEWAY_URL) || httpUrl.replace(/^http/, "ws"));
-  return { httpUrl, wsUrl };
+  return { gateway, httpUrl, wsUrl };
 };
 
 const gatewayUrl = () => getGatewayConfig().httpUrl;
+
+// fetch tới AI Gateway khi chưa cần step-up; tự lùi về HTTPS khi kết nối bảo mật vừa đứt
+export const gatewayFetch = (url, init) => channelFetch(url, init, (message) => handleUnauthorized(message));
 
 // Chọn / ghi nhớ AI Gateway của ứng dụng máy trạm (trang Đăng nhập)
 export const gatewayAPI = {
   isClientApp,
   // Địa chỉ đang dùng; '' khi ứng dụng máy trạm chưa chọn AI Gateway
-  current: () => gatewayUrl(),
+  current: () => getGatewayConfig().gateway,
   saved: () => readStorage(GATEWAY_KEY),
   // Thứ tự tự dò khi chưa ghi nhớ: chỉ chính địa chỉ đang mở khi đó có thể là AI Gateway (dev proxy của Vite). Ứng dụng
   // Desktop / Mobile không có danh sách AI Gateway sẵn: người dùng tự nhập địa chỉ do Quản trị viên của Tổ chức cung cấp.
@@ -105,7 +113,7 @@ export const gatewayAPI = {
   setCandidate: (url) => { candidateGateway = trimUrl(url); },
   // Đăng nhập thành công trọn vẹn (PassCode trong thời hạn PassTime, hoặc FaceID sau khi Tổ chức chấp nhận thiết bị): ghi
   // nhớ AI Gateway để lần sau mở ứng dụng vào thẳng. Chỉ nhớ MỘT địa chỉ; danh sách AI Gateway của bản 6.12.8 trở về trước bị xóa.
-  commit: (url = gatewayUrl()) => {
+  commit: (url = getGatewayConfig().gateway) => {
     const value = trimUrl(url);
     if (!isClientApp() || !value) return;
     try {
@@ -250,7 +258,7 @@ export const iThunderAPI = {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
     try {
-      const response = await fetch(`${base}/api/org/info`, { method: "GET", signal: controller.signal });
+      const response = await gatewayFetch(`${base}/api/org/info`, { method: "GET", signal: controller.signal });
       if (!response.ok) return { status: "FAIL", detail: `Địa chỉ này chưa phải AI Gateway của iThunder AI OS (HTTP ${response.status}).` };
       const data = await response.json().catch(() => null);
       if (data?.status !== "SUCCESS" || !data.org_id) return { status: "FAIL", detail: "Địa chỉ này chưa phải AI Gateway của iThunder AI OS." };
@@ -707,7 +715,7 @@ export const authFetch = async (url, init = {}) => {
     const headers = { ...(init.headers || {}) };
     const token = currentStepUp();
     if (token && headers.Authorization) headers[STEP_UP_HEADER] = token;
-    return fetch(url, { ...init, headers });
+    return gatewayFetch(url, { ...init, headers });
   };
   let response = await send();
   const handler = stepUpHandler || defaultStepUpHandler;
