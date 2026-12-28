@@ -42,7 +42,7 @@ Trung tâm AI-TECH (AI-TECH Center), Trường Đại học Văn Lang - đóng g
    Bước 4. Khi quét khuôn mặt (FaceID): nhìn thẳng vào camera, giữ khuôn mặt trong khung tròn ở nơi đủ sáng
            cho đến khi khớp. Lần quét đầu tiên trên thiết bị mới: nhập mã xác nhận 8 số gửi tới Email đăng ký
            của bạn (hiệu lực 10 phút), sau đó quét lại. Xem, thu hồi thiết bị ở "Hồ sơ của tôi", mục Thiết bị
-           FaceID. Nếu màn hình yêu cầu quay mặt, nhắm mắt, hãy làm theo hướng dẫn.
+           FaceID. Nếu màn hình yêu cầu quay mặt, há miệng, hãy làm theo hướng dẫn.
    - Địa chỉ AI Gateway được ghi nhớ sau lần đăng nhập thành công đầu tiên; muốn vào Tổ chức khác: bấm
      "Nhập địa chỉ AI Gateway khác".
    - AI Gateway trong mạng nội bộ (On-Premise): máy của bạn phải nối vào mạng của Tổ chức.

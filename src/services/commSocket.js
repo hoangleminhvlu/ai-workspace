@@ -36,7 +36,9 @@ export class CommSocket {
     ws.onmessage = (e) => {
       let frame;
       try { frame = JSON.parse(e.data); } catch { return; }
+      if (frame.code === 4401) this.endedReason = frame.detail;   // lý do ngắt phiên, vd. Quản trị viên bắt buộc Liveness
       if (frame.type === "ready") {
+        this.endedReason = undefined;
         this.ready = true;
         this.attempt = 0;
         this.onStatus?.("online");
@@ -59,7 +61,7 @@ export class CommSocket {
       this.onStatus?.("offline");
       if (e.code === 4401) {          // JWT hết hạn / không hợp lệ
         this.stopped = true;
-        handleUnauthorized();
+        handleUnauthorized(this.endedReason || undefined);
         return;
       }
       if (e.code === 4403) {          // vai trò không được dùng / Origin bị chặn: không thử lại

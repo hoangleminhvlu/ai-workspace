@@ -830,6 +830,8 @@ export const identityAPI = {
   //   face_px, sharpness, brightness, width, height }], photo_count, template_count, counts }
   getUserFacePhotos: (uidNumber) => identityGet(`${uidPath(uidNumber)}/faceid/photos`, "truy vấn ảnh FaceID"),
   deleteUserFacePhotos: (uidNumber, ids) => identitySend("POST", `${uidPath(uidNumber)}/faceid/photos/delete`, { ids }, "xóa ảnh FaceID"),
+  // Bắt buộc Xác thực FaceID bằng Liveness ở mọi lần đăng nhập => { liveness: { required, updated_by, updated_at }, message }
+  setUserFaceLiveness: (uidNumber, required) => identitySend("PUT", `${uidPath(uidNumber)}/faceid/liveness`, { required }, "cập nhật yêu cầu Liveness"),
   getUserFaceDevices: (uidNumber) => identityGet(`${uidPath(uidNumber)}/faceid/devices`, "truy vấn thiết bị FaceID"),
   setUserFaceDevice: (uidNumber, id, revoked) => identitySend("POST", `${uidPath(uidNumber)}/faceid/devices/${encodeURIComponent(id)}`, { revoked }, "cập nhật thiết bị FaceID"),
   getMyFaceDevices: () => identityGet("/me/faceid/devices", "truy vấn thiết bị FaceID của bạn"),

@@ -36,6 +36,8 @@ export const ACTION_LABELS = {
   'user.deactivate': 'Vô hiệu hóa',
   'user.passtime.set': 'Đặt PassTime',
   'user.faceid.reset': 'Xóa FaceID',
+  'user.faceid.liveness.require': 'Bật xác thực FaceID bằng Liveness',
+  'user.faceid.liveness.relax': 'Tắt xác thực FaceID bằng Liveness',
   'self.faceid.device.request': 'Yêu cầu xác nhận thiết bị FaceID',
   'self.faceid.device.register': 'Đăng ký thiết bị FaceID',
   'self.faceid.device.revoke': 'Tự thu hồi thiết bị FaceID',

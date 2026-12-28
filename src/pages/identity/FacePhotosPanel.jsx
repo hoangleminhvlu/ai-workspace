@@ -8,6 +8,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, ImageOff, Loader2, RefreshCw, ScanFace, Trash2, TriangleAlert } from 'lucide-react';
 import { identityAPI } from '../../services/api';
+import FaceLivenessPolicy from './FaceLivenessPolicy';
 import { Button, Notice, Section } from './shared';
 
 const QUALITY = {
@@ -100,6 +101,8 @@ export default function FacePhotosPanel({ mode = 'self', uid, onChanged }) {
         {isAdmin ? ' Xóa hết ảnh tương đương Xóa FaceID.' : ' Phải giữ lại ít nhất một ảnh dùng được; muốn đăng ký lại từ đầu, hãy liên hệ Quản trị viên.'}
         {' '}Xóa ảnh cần nhập lại PassCode.
       </p>
+      {data && <FaceLivenessPolicy key={uid || 'self'} policy={data.liveness} isAdmin={isAdmin} uid={uid} disabled={!!busy}
+        onChanged={liveness => setData(d => ({ ...d, liveness }))} />}
       {error && <Notice notice={{ type: 'error', text: error }} />}
       <Notice notice={notice} onClose={() => setNotice(null)} />
       {!data && !error && <div className="text-xs text-fg-subtle flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Đang tải và đánh giá ảnh...</div>}
