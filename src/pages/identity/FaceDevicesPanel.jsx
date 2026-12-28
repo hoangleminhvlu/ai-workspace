@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Ban, Loader2, Monitor, RefreshCw, RotateCcw, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
 import { handleUnauthorized, identityAPI } from '../../services/api';
 import { currentDeviceId } from '../../auth/deviceKey';
+import { useChannelActive } from '../../services/channelState';
 import { Button, Notice, Section } from './shared';
 import { formatDateTime } from './utils';
 
@@ -15,6 +16,7 @@ const trustedSession = () => { try { return Boolean(JSON.parse(localStorage.getI
 const formatDate = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('vi-VN'); };
 
 export default function FaceDevicesPanel({ mode = 'self', uid }) {
+  const secureChannel = useChannelActive();
   const [devices, setDevices] = useState(null);
   const [current, setCurrent] = useState('');      // mã thiết bị đang dùng (chỉ ở Hồ sơ của tôi)
   const [trustedDays, setTrustedDays] = useState(30);
@@ -87,6 +89,7 @@ export default function FaceDevicesPanel({ mode = 'self', uid }) {
                     <span className="font-mono text-[10px] text-fg-subtle">{d.device_id.slice(0, 8)}</span>
                     {d.revoked_at && <span className="px-1.5 py-0.5 rounded-full border text-[10px] font-semibold text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-900/40">Đã thu hồi</span>}
                     {!isAdmin && d.device_id === current && <span className="whitespace-nowrap px-1.5 py-0.5 rounded-full border text-[10px] font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900/40">Thiết bị này</span>}
+                    {!isAdmin && d.device_id === current && secureChannel && <span title="Phiên này đang đi qua Contact Point" className="whitespace-nowrap px-1.5 py-0.5 rounded-full border text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/40">Kết nối bảo mật</span>}
                     {d.trusted_until && !d.revoked_at && <span title={`Tin cậy đến ${formatDateTime(d.trusted_until)}`} className="inline-flex items-center gap-1 whitespace-nowrap px-1.5 py-0.5 rounded-full border text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/40"><ShieldCheck size={10} className="shrink-0" /> Tin cậy đến {formatDate(d.trusted_until)}</span>}
                   </div>
                   <div className="text-[10px] text-fg-subtle">

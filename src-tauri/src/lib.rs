@@ -1,6 +1,19 @@
+#[cfg(windows)]
+mod channel;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
+  let builder = tauri::Builder::default();
+  #[cfg(windows)]
+  let builder = builder.invoke_handler(tauri::generate_handler![
+    channel::channel_start,
+    channel::channel_stop,
+    channel::channel_key,
+    channel::channel_sign,
+    channel::channel_save,
+    channel::channel_forget
+  ]);
+  builder
     // Liên kết ngoài (src/services/externalLinks.js) mở bằng trình duyệt mặc định
     .plugin(tauri_plugin_opener::init())
     .setup(|app| {
@@ -11,6 +24,8 @@ pub fn run() {
             .build(),
         )?;
       }
+      #[cfg(windows)]
+      channel::setup(app)?;
       #[cfg(target_os = "linux")]
       linux_media::enable(app)?;
       Ok(())

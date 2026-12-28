@@ -12,6 +12,7 @@ import './index.css';
 import { initZoom } from './services/appZoom';
 import { initExternalLinks } from './services/externalLinks';
 import { isClientApp } from './services/api';
+import { initSecureChannel } from './auth/secureChannel';
 
 // Ứng dụng Windows: áp dụng mức phóng to đã lưu, phím tắt Ctrl + / Ctrl - / Ctrl 0
 initZoom();
@@ -34,7 +35,7 @@ const Root = webAppClosed()
   ? lazy(() => import('./auth/WebPortal'))
   : lazy(() => import('./routes'));
 
-ReactDOM.createRoot(document.getElementById('root')).render(
+const render = () => ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
       <Suspense fallback={null}>
@@ -43,3 +44,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>
 );
+
+// Ứng dụng Windows: mở kết nối bảo mật qua Contact Point trước (chờ tối đa 4 giây); nơi khác vẽ ngay
+initSecureChannel().catch(() => {}).finally(render);

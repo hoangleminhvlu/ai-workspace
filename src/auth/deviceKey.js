@@ -42,6 +42,15 @@ async function deviceKeyPair(gateway) {
 
 const toBase64 = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer)));
 
+// Ký bằng khóa thiết bị của AI Gateway này (xin chứng thư kết nối bảo mật); null khi không có WebCrypto / IndexedDB
+export async function signWithDeviceKey(gateway, message) {
+  if (!globalThis.crypto?.subtle || !globalThis.indexedDB) return null;
+  const pair = await deviceKeyPair(gateway);
+  if (!pair) return null;
+  const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, new TextEncoder().encode(message));
+  return { publicKey: toBase64(await crypto.subtle.exportKey('spki', pair.publicKey)), signature: toBase64(signature) };
+}
+
 // Tên gợi nhớ trong danh sách thiết bị, vd. "Windows", "Android 14, Pixel 7"
 export const deviceName = (ua = navigator.userAgent) => {
   const android = /Android ([\d.]+)(?:; ([^;)]+))?/.exec(ua);
@@ -71,7 +80,7 @@ export function createDeviceProof(socket, kind, onDone) {
   };
   const sign = async ({ nonce, org_id: orgId }) => {
     try {
-      const pair = await deviceKeyPair(getGatewayConfig().httpUrl);
+      const pair = await deviceKeyPair(getGatewayConfig().gateway);
       if (!pair) { finish(); return; }
       const message = new TextEncoder().encode(`iThunder-FaceID-Device:v1:${orgId}:${nonce}`);
       const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, message);

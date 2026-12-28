@@ -3,7 +3,7 @@
 import {
   ShieldCheck, Loader2, CircleAlert, KeyRound, CornerDownLeft
 } from 'lucide-react';
-import { getGatewayConfig } from '../services/api';
+import { gatewayFetch, getGatewayConfig } from '../services/api';
 import { GatewayOrgLine } from './GatewayWidgets';
 
 export default function GetCodeScreen({ email, errorMessage, isLoading, orgInfo, setEmail, setErrorMessage, setIsLoading, setStatusMessage, setViewState, statusMessage }) {
@@ -15,7 +15,7 @@ export default function GetCodeScreen({ email, errorMessage, isLoading, orgInfo,
 
     try {
       // Gọi trực tiếp Endpoint Backend xử lý trên cùng AI Gateway với các API khác
-      const response = await fetch(`${getGatewayConfig().httpUrl}/api/auth/get-code`, {
+      const response = await gatewayFetch(`${getGatewayConfig().httpUrl}/api/auth/get-code`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email })

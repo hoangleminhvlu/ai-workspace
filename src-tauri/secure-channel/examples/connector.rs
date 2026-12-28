@@ -1,0 +1,38 @@
+//! Chạy bộ kết nối ngoài ứng dụng để thử. Mỗi dòng nhập là một lệnh, mỗi lệnh in một dòng JSON:
+//!   key | sign <tổ chức> <người dùng> <nonce> | save <tệp JSON> | start | status | stop | forget
+//! connector <thư mục khóa> <https://ai-gateway> [CA thử .pem] [DNS thử IP:cổng]
+use secure_channel::{Connector, Options};
+use tokio::io::{AsyncBufReadExt, BufReader, stdin};
+
+fn show<T: serde::Serialize>(r: secure_channel::Result<T>) {
+    println!("{}", match r {
+        Ok(v) => serde_json::to_string(&v).unwrap(),
+        Err(e) => serde_json::json!({ "error": e.to_string() }).to_string(),
+    });
+}
+
+#[tokio::main]
+async fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let gateway = &a[2];
+    let c = Connector::new(Options {
+        dir: a[1].clone().into(),
+        origins: vec!["http://tauri.localhost".into()],
+        test_ca: a.get(3).map(|f| std::fs::read(f).unwrap()),
+        test_dns: a.get(4).map(|d| d.parse().unwrap()),
+    }, |s| eprintln!("{}", serde_json::to_string(&s).unwrap()));
+    let mut lines = BufReader::new(stdin()).lines();
+    while let Ok(Some(line)) = lines.next_line().await {
+        let w: Vec<&str> = line.split_whitespace().collect();
+        match w.as_slice() {
+            ["key"] => show(c.key(gateway)),
+            ["sign", org, user, nonce] => show(c.sign(gateway, org, user, nonce)),
+            ["save", file] => show(c.save(gateway, serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap())),
+            ["start"] => show(c.start(gateway).await),
+            ["status"] => show(Ok(c.status())),
+            ["stop"] => { c.stop(); show(Ok(())) }
+            ["forget"] => show(c.forget(gateway)),
+            _ => println!("?"),
+        }
+    }
+}

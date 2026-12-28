@@ -17,6 +17,10 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [build-dependencies]
 tauri-build = { version = "2.7.4", features = [] }
 
+[features]
+# Chỉ để thử LOCAL: nhận CA và DNS thử từ biến môi trường SGW_TEST_CA, SGW_TEST_DNS. Không bật ở bản phát hành.
+channel-test = []
+
 [dependencies]
 serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
@@ -24,6 +28,10 @@ log = "0.4"
 tauri = { version = "2.12.5", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-opener = "2"
+
+# Kết nối bảo mật qua Contact Point: Windows trước
+[target.'cfg(windows)'.dependencies]
+secure-channel = { path = "secure-channel" }
 
 # Linux (WebKitGTK): bật camera, micro, WebRTC cho FaceID và gọi thoại / video (src/lib.rs). Cùng phiên bản với Tauri dùng.
 [target.'cfg(target_os = "linux")'.dependencies]

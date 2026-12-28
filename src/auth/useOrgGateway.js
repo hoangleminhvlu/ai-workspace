@@ -3,6 +3,7 @@
 // Trả setOrgInfo để App bổ sung Tổ chức từ /api/auth/me khi AI Gateway chưa phản hồi /api/org/info.
 import { useEffect, useRef, useState } from 'react';
 import iThunderAPI, { gatewayAPI } from '../services/api';
+import { startChannel } from '../services/channelState';
 import useLatestCallback from '../hooks/useLatestCallback';
 import { ORG_LOADING, CLIENT_APP } from './gatewayUtils';
 
@@ -34,6 +35,7 @@ export default function useOrgGateway({ onGatewayChange }) {
     gatewayAPI.setCandidate(url);
     setActiveGateway(gatewayAPI.current());
     onGatewayChange();   // App: bỏ đề nghị trở thành Khách, thông báo lỗi và kênh FaceID của AI Gateway cũ
+    await startChannel(url, 4000);   // máy đã được cấp chứng thư cho AI Gateway này: đi qua kết nối bảo mật ngay từ đầu
     return loadOrgInfo({ fresh: true });
   };
 

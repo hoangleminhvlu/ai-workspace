@@ -1,0 +1,56 @@
+//! Lệnh cho giao diện dùng bộ kết nối Secure Gateway (src/services/channelState.js, src/auth/secureChannel.js).
+use secure_channel::{Certificates, ChannelKey, Connector, Options, Status};
+use tauri::{Emitter, Manager, State};
+
+type Reply<T> = Result<T, String>;
+
+pub fn setup(app: &mut tauri::App) -> tauri::Result<()> {
+  let mut options = Options {
+    dir: app.path().app_local_data_dir()?.join("secure-channel"),
+    origins: vec!["http://tauri.localhost".into(), "https://tauri.localhost".into()],
+    ..Default::default()
+  };
+  #[cfg(feature = "channel-test")]
+  {
+    options.test_ca = std::env::var("SGW_TEST_CA").ok().and_then(|f| std::fs::read(f).ok());
+    options.test_dns = std::env::var("SGW_TEST_DNS").ok().and_then(|a| a.parse().ok());
+  }
+  if cfg!(debug_assertions) {
+    options.origins.push("http://localhost:5173".into());
+  }
+  let handle = app.handle().clone();
+  app.manage(Connector::new(options, move |status| {
+    let _ = handle.emit("secure-channel", status);
+  }));
+  Ok(())
+}
+
+#[tauri::command]
+pub async fn channel_start(connector: State<'_, Connector>, gateway: String) -> Reply<Status> {
+  connector.start(&gateway).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn channel_stop(connector: State<'_, Connector>) {
+  connector.stop();
+}
+
+#[tauri::command]
+pub fn channel_key(connector: State<'_, Connector>, gateway: String) -> Reply<ChannelKey> {
+  connector.key(&gateway).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn channel_sign(connector: State<'_, Connector>, gateway: String, org: String, user: String, nonce: String) -> Reply<String> {
+  connector.sign(&gateway, &org, &user, &nonce).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn channel_save(connector: State<'_, Connector>, gateway: String, certificates: Certificates) -> Reply<()> {
+  connector.save(&gateway, certificates).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn channel_forget(connector: State<'_, Connector>, gateway: String) -> Reply<()> {
+  connector.forget(&gateway).map_err(|e| e.to_string())
+}
