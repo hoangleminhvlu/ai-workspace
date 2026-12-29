@@ -143,12 +143,33 @@ Developer ID (`src-tauri/Entitlements.plist`: camera, micro, mạng) và notariz
 - Thư viện build (sudo): `libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf file`.
   Người dùng cuối: gói .deb tự kéo `libwebkit2gtk-4.1-0`; AppImage cần `libfuse2` (Ubuntu 24.04: `libfuse2t64`).
 
+## Kết nối bảo mật qua Contact Point (Windows, Linux, Android)
+
+Lõi viết bằng Rust, dùng chung: `src-tauri/secure-channel`. Bộ kết nối mở một cổng chỉ nghe ở `127.0.0.1`, đưa yêu cầu của ứng dụng
+qua SSH tới Contact Point rồi tới AI Gateway; nội dung vẫn là HTTPS từ đầu đến cuối. Chỉ chạy khi AI Platform báo có; kênh ngắt thì ứng dụng
+gửi qua HTTPS như trước. macOS, iOS chưa có.
+
+| | Gọi từ giao diện | Nơi cất khóa thiết bị |
+|---|---|---|
+| Windows | lệnh Tauri (`src-tauri/src/channel.rs`) | DPAPI |
+| Linux | lệnh Tauri | Secret Service (GNOME Keyring, KWallet) |
+| Android | plugin Capacitor `SecureChannel`, JNI ở `src-tauri/secure-channel-android` | Android Keystore |
+
+- Máy không có nơi cất khóa thì không lưu khóa và không mở kênh, chỉ dùng HTTPS.
+- Thư viện Android build bằng `scripts/native/android-channel.sh` (`android-build.sh` tự gọi), ra `android/app/src/main/jniLibs` (không đưa
+  vào git). `ABIS=x86_64` để build nhanh cho trình giả lập. `CHANNEL_FEATURES=channel-test` chỉ để thử, không dùng cho bản phát hành.
+- `org.rustls:rustls-platform-verifier` trong `android/app/build.gradle` phải cùng phiên bản với `rustls-platform-verifier-android` trong
+  `src-tauri/secure-channel-android/Cargo.lock`.
+- `res/xml/network_security_config.xml` phải giữ: thư viện trên mang theo tệp cùng tên cấm http, thiếu tệp của ứng dụng thì mất cả AI Gateway
+  `http://IP-nội-bộ` lẫn cổng `127.0.0.1`.
+
 ## Toolchain trong WSL (thư mục nhà, không cần sudo)
 
 - Rust stable + target `x86_64-pc-windows-msvc`, `cargo-xwin` (`~/.cargo`). Lần build đầu, cargo-xwin tải
   MSVC CRT và Windows SDK về `~/.cache/cargo-xwin`; việc tải này nghĩa là chấp nhận giấy phép của Microsoft.
 - JDK 21 Temurin: `~/.local/opt/jdk-21`
-- Android SDK: `~/Android/Sdk` (cmdline-tools, platform-tools, platforms;android-36, build-tools;36.0.0)
+- Android SDK: `~/Android/Sdk` (cmdline-tools, platform-tools, platforms;android-36, build-tools;36.0.0, ndk;29.0.14206865)
+- Rust target Android: `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`
 - Biến môi trường nằm trong khối "iThunder AI Workspace native toolchain" ở `~/.bashrc`
 
 Cần cài bằng sudo cho bản Windows: `clang lld llvm nsis`.

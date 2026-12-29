@@ -1,0 +1,33 @@
+[package]
+name = "secure-channel-android"
+version = "0.1.0"
+description = "Bộ kết nối Secure Gateway cho ứng dụng Android (JNI, gọi từ SecureChannelPlugin.java)"
+authors = ["AI-TECH Center - Van Lang University"]
+license = "GPL-3.0-only"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+
+[lib]
+name = "secure_channel"
+crate-type = ["cdylib"]
+
+[features]
+# Chỉ để thử LOCAL trên trình giả lập: nhận địa chỉ DNS thử. Không bật ở bản phát hành.
+channel-test = []
+
+[dependencies]
+secure-channel = { path = "../secure-channel" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22"
+ndk-context = "0.1"
+rustls-platform-verifier = "0.7"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

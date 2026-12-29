@@ -1,8 +1,19 @@
 //! Chạy bộ kết nối ngoài ứng dụng để thử. Mỗi dòng nhập là một lệnh, mỗi lệnh in một dòng JSON:
 //!   key | sign <tổ chức> <người dùng> <nonce> | save <tệp JSON> [người dùng] | start | status | stop | forget
 //! connector <thư mục khóa> <https://ai-gateway> [CA thử .pem] [DNS thử IP:cổng]
-use secure_channel::{Connector, Options};
+use secure_channel::{Connector, Options, Vault};
 use tokio::io::{AsyncBufReadExt, BufReader, stdin};
+
+/// Máy thử không có kho khóa: tệp chỉ có quyền 0600. Đặt VAULT=system để dùng kho khóa thật.
+struct Plain;
+impl Vault for Plain {
+    fn seal(&self, data: &[u8]) -> Option<Vec<u8>> {
+        Some(data.to_vec())
+    }
+    fn open(&self, data: &[u8]) -> Option<Vec<u8>> {
+        Some(data.to_vec())
+    }
+}
 
 fn show<T: serde::Serialize>(r: secure_channel::Result<T>) {
     println!("{}", match r {
@@ -25,6 +36,7 @@ async fn main() {
         origins: vec!["http://tauri.localhost".into()],
         test_ca: a.get(3).map(|f| std::fs::read(f).unwrap()),
         test_dns: a.get(4).map(|d| d.parse().unwrap()),
+        vault: (std::env::var("VAULT").as_deref() != Ok("system")).then(|| std::sync::Arc::new(Plain) as _),
     }, |s| eprintln!("{}", serde_json::to_string(&s).unwrap()));
     let mut lines = BufReader::new(stdin()).lines();
     while let Ok(Some(line)) = lines.next_line().await {

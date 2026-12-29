@@ -1,5 +1,6 @@
-//! Khóa kênh và chứng thư của từng AI Gateway, mỗi nơi một tệp. Windows: mã hóa bằng DPAPI, chỉ tài khoản Windows này mở được.
+//! Khóa kênh và chứng thư của từng AI Gateway, mỗi nơi một tệp, mã hóa bằng nơi cất khóa của hệ điều hành (vault.rs).
 //! Khóa riêng không rời khỏi phần Rust, giao diện chỉ nhận khóa công khai và chữ ký.
+use crate::vault::Vault;
 use crate::{Error, Result, now};
 use base64::{Engine, engine::general_purpose::STANDARD as B64};
 use p256::ecdsa::{Signature, SigningKey, signature::Signer};
@@ -8,6 +9,7 @@ use russh::keys::ssh_key::{Certificate, PublicKey, public::KeyData};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// Phần `gateway` trong câu trả lời của /api/channel/certificate
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -135,11 +137,12 @@ fn host_ok(s: &str) -> bool {
 #[derive(Clone)]
 pub struct Store {
     dir: PathBuf,
+    vault: Arc<dyn Vault>,
 }
 
 impl Store {
-    pub fn new(dir: impl Into<PathBuf>) -> Self {
-        Self { dir: dir.into() }
+    pub fn new(dir: impl Into<PathBuf>, vault: Arc<dyn Vault>) -> Self {
+        Self { dir: dir.into(), vault }
     }
 
     fn path(&self, gateway: &str) -> PathBuf {
@@ -147,9 +150,9 @@ impl Store {
         self.dir.join(format!("{name}.key"))
     }
 
-    /// None khi chưa có. Tệp hỏng hoặc của tài khoản Windows khác thì cũng coi như chưa có: lần xin sau sinh khóa mới.
+    /// None khi chưa có. Tệp hỏng hoặc của tài khoản khác trên máy thì cũng coi như chưa có: lần xin sau sinh khóa mới.
     pub fn load(&self, gateway: &str) -> Option<Record> {
-        let raw = protect::open(&std::fs::read(self.path(gateway)).ok()?)?;
+        let raw = self.vault.open(&std::fs::read(self.path(gateway)).ok()?)?;
         let rec: Record = serde_json::from_slice(&raw).ok()?;
         (rec.gateway == gateway && rec.signing_key().is_ok()).then_some(rec)
     }
@@ -158,7 +161,7 @@ impl Store {
         let fail = |e: std::io::Error| Error::new(format!("Không lưu được khóa kênh: {e}"));
         std::fs::create_dir_all(&self.dir).map_err(fail)?;
         let raw = serde_json::to_vec(rec).map_err(|e| Error::new(e.to_string()))?;
-        let sealed = protect::seal(&raw).ok_or_else(|| Error::new("Windows không mã hóa được khóa kênh"))?;
+        let sealed = self.vault.seal(&raw).ok_or_else(|| Error::new("Máy không có nơi cất khóa để giữ khóa kênh"))?;
         let path = self.path(&rec.gateway);
         let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
         write_private(&tmp, &sealed).and_then(|_| std::fs::rename(&tmp, &path)).map_err(|e| {
@@ -184,48 +187,4 @@ fn write_private(path: &Path, data: &[u8]) -> std::io::Result<()> {
     let mut f = o.open(path)?;
     f.write_all(data)?;
     f.sync_all()
-}
-
-#[cfg(windows)]
-mod protect {
-    use windows_sys::Win32::Foundation::LocalFree;
-    use windows_sys::Win32::Security::Cryptography::{
-        CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData,
-    };
-
-    fn call(data: &[u8], seal: bool) -> Option<Vec<u8>> {
-        let input = CRYPT_INTEGER_BLOB { cbData: u32::try_from(data.len()).ok()?, pbData: data.as_ptr() as *mut u8 };
-        let mut out = CRYPT_INTEGER_BLOB { cbData: 0, pbData: std::ptr::null_mut() };
-        // SAFETY: input trỏ vào `data` còn sống suốt lời gọi; Windows cấp phát out, được chép ra rồi trả lại bằng LocalFree.
-        unsafe {
-            let ok = if seal {
-                CryptProtectData(&input, std::ptr::null(), std::ptr::null(), std::ptr::null(), std::ptr::null(), CRYPTPROTECT_UI_FORBIDDEN, &mut out)
-            } else {
-                CryptUnprotectData(&input, std::ptr::null_mut(), std::ptr::null(), std::ptr::null(), std::ptr::null(), CRYPTPROTECT_UI_FORBIDDEN, &mut out)
-            };
-            if ok == 0 || out.pbData.is_null() {
-                return None;
-            }
-            let copy = std::slice::from_raw_parts(out.pbData, out.cbData as usize).to_vec();
-            LocalFree(out.pbData.cast());
-            Some(copy)
-        }
-    }
-    pub fn seal(data: &[u8]) -> Option<Vec<u8>> {
-        call(data, true)
-    }
-    pub fn open(data: &[u8]) -> Option<Vec<u8>> {
-        call(data, false)
-    }
-}
-
-/// Ngoài Windows chỉ dùng để thử: tệp quyền 0600, không mã hóa.
-#[cfg(not(windows))]
-mod protect {
-    pub fn seal(data: &[u8]) -> Option<Vec<u8>> {
-        Some(data.to_vec())
-    }
-    pub fn open(data: &[u8]) -> Option<Vec<u8>> {
-        Some(data.to_vec())
-    }
 }

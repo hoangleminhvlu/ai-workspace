@@ -1,5 +1,5 @@
 /**
- * Kết nối bảo mật qua Contact Point (ứng dụng Windows): bộ kết nối nằm ở src-tauri/secure-channel, mở một địa chỉ http://127.0.0.1:<cổng>/<mã>
+ * Kết nối bảo mật qua Contact Point (ứng dụng Windows, Linux, Android): bộ kết nối nằm ở src-tauri/secure-channel, mở một địa chỉ http://127.0.0.1:<cổng>/<mã>
  * dùng thay cho địa chỉ AI Gateway. Tệp này chỉ giữ trạng thái; xin và gia hạn chứng thư ở auth/secureChannel.js.
  * Song song với HTTPS: kênh chưa nối, bị đứt hoặc không dùng được thì yêu cầu đi thẳng HTTPS như trước.
  */
@@ -16,8 +16,16 @@ let retryTimer = null;
 let listening = null;
 const listeners = new Set();
 
-export const channelSupported = () => typeof window !== "undefined" && Boolean(window.__TAURI_INTERNALS__) && /Windows/.test(navigator.userAgent);
-export const invokeChannel = async (command, args) => (await import("@tauri-apps/api/core")).invoke(command, args);
+const isAndroid = () => window.Capacitor?.getPlatform?.() === "android" && Boolean(window.Capacitor.isPluginAvailable?.("SecureChannel"));
+const isDesktop = () => Boolean(window.__TAURI_INTERNALS__) && /Windows|Linux/.test(navigator.userAgent);
+export const channelSupported = () => typeof window !== "undefined" && (isDesktop() || isAndroid());
+let plugin = null;           // Android: SecureChannelPlugin.java. Bọc trong mảng: đối tượng của Capacitor có "then" giả nên không await được
+const androidPlugin = async () => (plugin ||= [(await import("@capacitor/core")).registerPlugin("SecureChannel")]);
+export const invokeChannel = async (command, args) => {
+  if (!isAndroid()) return (await import("@tauri-apps/api/core")).invoke(command, args);
+  const [channel] = await androidPlugin();
+  return (await channel.call({ command, args: args || {} })).value;
+};
 
 const hasToken = () => { try { return Boolean(localStorage.getItem("tara_token")); } catch { return false; } };
 // Người đang đăng nhập (App.jsx ghi tara_user cùng lúc với tara_token)
@@ -75,25 +83,33 @@ export function applyChannelStatus(next) {
   notify();
 }
 
-const listen = () => (listening ||= import("@tauri-apps/api/event").then(({ listen }) => listen("secure-channel", (e) => applyChannelStatus(e.payload))));
+const listen = () => (listening ||= isAndroid()
+  ? androidPlugin().then(([channel]) => channel.addListener("status", applyChannelStatus))
+  : import("@tauri-apps/api/event").then(({ listen }) => listen("secure-channel", (e) => applyChannelStatus(e.payload))));
 
 /** Mở kênh cho AI Gateway này nếu máy đã được cấp chứng thư; chờ tối đa waitMs tới khi dùng được, không được thì đi HTTPS thẳng. */
 export async function startChannel(gateway, waitMs = 0) {
   if (!channelSupported() || !/^https:/i.test(gateway || "")) return;
-  try {
-    await listen();
-    applyChannelStatus(await invokeChannel("channel_start", { gateway }));
-  } catch (error) {
-    console.warn("[Secure Channel] Không mở được bộ kết nối:", error);
-    return;
-  }
+  const deadline = Date.now() + waitMs;
+  const opening = (async () => {
+    try {
+      await listen();
+      applyChannelStatus(await invokeChannel("channel_start", { gateway }));
+      return true;
+    } catch (error) {
+      console.warn("[Secure Channel] Không mở được bộ kết nối:", error);
+      return false;
+    }
+  })();
+  // Linux có thể đang hỏi mật khẩu kho khóa: không giữ màn hình mở ứng dụng lâu hơn waitMs
+  if (!(await (waitMs ? Promise.race([opening, new Promise(resolve => setTimeout(resolve, waitMs))]) : opening))) return;
   // Hết việc phải chờ: dùng được rồi, chưa có chứng thư, hoặc đã thử hết các Contact Point mà không nối được
   const settled = () => channelAddress(gateway) || !status.url || (!status.up && status.error);
   if (!waitMs || settled()) return;
   await new Promise(resolve => {
     const done = () => { off(); clearTimeout(timer); resolve(); };
     const off = onChannelChange(() => { if (settled()) done(); });
-    const timer = setTimeout(done, waitMs);
+    const timer = setTimeout(done, Math.max(0, deadline - Date.now()));
   });
 }
 

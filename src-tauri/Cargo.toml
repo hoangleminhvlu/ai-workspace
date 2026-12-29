@@ -29,8 +29,8 @@ tauri = { version = "2.12.5", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-opener = "2"
 
-# Kết nối bảo mật qua Contact Point: Windows trước
-[target.'cfg(windows)'.dependencies]
+# Kết nối bảo mật qua Contact Point (macOS chưa có)
+[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 secure-channel = { path = "secure-channel" }
 
 # Linux (WebKitGTK): bật camera, micro, WebRTC cho FaceID và gọi thoại / video (src/lib.rs). Cùng phiên bản với Tauri dùng.

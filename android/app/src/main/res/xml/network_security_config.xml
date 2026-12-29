@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thay tệp cùng tên của thư viện rustls-platform-verifier: bản đó cấm http, làm mất kết nối tới AI Gateway On-Premise (http://IP nội bộ)
+     và tới cổng 127.0.0.1 của kết nối bảo mật. Chứng chỉ: mặc định của Android, chỉ tin kho của hệ thống. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
