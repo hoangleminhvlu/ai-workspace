@@ -54,7 +54,16 @@ async function check() {
   if (channelStatus().gateway !== gateway) await startChannel(gateway);
 }
 
-const ensure = () => (running ||= check().catch(error => console.warn('[Secure Channel]', error)).finally(() => { running = null; }));
+// Được gọi khi lượt trước chưa xong (vd. người khác vừa đăng nhập): chạy thêm một lượt sau đó, lượt đang chạy là của phiên cũ
+let again = false;
+function ensure() {
+  if (running) { again = true; return running; }
+  running = check().catch(error => console.warn('[Secure Channel]', error)).finally(() => {
+    running = null;
+    if (again) { again = false; ensure(); }
+  });
+  return running;
+}
 
 // Kênh vừa cần chứng thư mới (hết hạn lúc máy ngủ, bị Contact Point từ chối, vừa bị thu hồi): xin ngay, không chờ lượt định kỳ
 let needed = false, lastTry = 0;

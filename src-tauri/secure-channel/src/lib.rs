@@ -108,14 +108,125 @@ struct Live {
     /// Đường HTTPS đã bắt tay xong, chờ yêu cầu kế tiếp: mở mới tốn nhiều lượt đi về qua Contact Point
     warm: Vec<(Instant, Upstream)>,
     filling: usize,
-    /// Lần gần nhất biết chắc Contact Point còn trả lời
-    heard: Instant,
+    pulse: Arc<Pulse>,
 }
 
 /// Máy vừa ngủ dậy hoặc đổi mạng: kênh đã chết mà hệ điều hành chưa báo. Im lặng quá QUIET thì hỏi lại trước khi giao yêu cầu
 const QUIET: Duration = Duration::from_secs(3);
 const PING_WAIT: Duration = Duration::from_secs(3);
 const DIAL_WAIT: Duration = Duration::from_secs(6);
+
+/// Contact Point (OpenSSH) nhận tối đa chừng này của một đường khi chưa trả lời, nên dữ liệu còn xếp hàng không nhiều hơn
+pub(crate) const WINDOW: u64 = 2 << 20;
+/// Tốc độ gửi thấp nhất còn chờ được, byte mỗi giây (0,8 Mbit/s)
+const SLOWEST: u64 = 100_000;
+
+/// Dấu hiệu sống của một kênh. Trên mạng chậm, câu hỏi phải xếp hàng sau dữ liệu của tệp đang gửi: chỉ đếm 3 giây thì kênh tốt bị
+/// coi là treo. Dữ liệu nhận về, hoặc gửi được quá WINDOW trên một đường, là bằng chứng kênh còn sống; dữ liệu gửi đi mà chưa có câu trả lời nào sau đó thì được chờ thêm.
+pub(crate) struct Pulse(Mutex<Beat>);
+
+struct Beat {
+    /// Lần gần nhất Contact Point trả lời câu hỏi hoặc mở được đường
+    heard: Instant,
+    /// Lần gần nhất dữ liệu của một yêu cầu cho thấy phía kia còn nhận, còn gửi
+    flowed: Option<Instant>,
+    /// Số byte đã gửi kể từ câu trả lời gần nhất
+    unproven: u64,
+}
+
+impl Pulse {
+    fn new() -> Arc<Self> {
+        Arc::new(Self(Mutex::new(Beat { heard: Instant::now(), flowed: None, unproven: 0 })))
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, Beat> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn beat(&self) {
+        self.lock().heard = Instant::now();
+    }
+
+    pub(crate) fn flowed(&self) {
+        self.lock().flowed = Some(Instant::now());
+    }
+
+    /// Có câu trả lời của một yêu cầu: phần thân `sent` byte của yêu cầu đó đã tới nơi, không còn xếp hàng
+    pub(crate) fn answered(&self, sent: u64) {
+        let mut b = self.lock();
+        (b.flowed, b.unproven) = (Some(Instant::now()), b.unproven.saturating_sub(sent));
+    }
+
+    pub(crate) fn sent(&self, bytes: usize) {
+        let mut b = self.lock();
+        b.unproven = (b.unproven + bytes as u64).min(WINDOW);
+    }
+
+    fn flowing(&self) -> bool {
+        self.lock().flowed.is_some_and(|t| t.elapsed() < QUIET)
+    }
+
+    fn quiet(&self) -> bool {
+        !self.flowing() && self.lock().heard.elapsed() > QUIET
+    }
+
+    /// Thời gian để phần đã gửi đi hết trên mạng chậm
+    fn queued(&self) -> Duration {
+        Duration::from_millis(self.lock().unproven * 1000 / SLOWEST)
+    }
+
+    /// Kênh im lặng thì hỏi Contact Point; nhận được dữ liệu trong lúc chờ cũng tính là trả lời.
+    async fn check(&self, session: &ssh::Session) -> Result<()> {
+        if !self.quiet() {
+            return Ok(());
+        }
+        let (start, ask) = (Instant::now(), session.send_ping());
+        tokio::pin!(ask);
+        loop {
+            tokio::select! {
+                r = &mut ask => {
+                    if r.is_err() || session.is_closed() {
+                        break;
+                    }
+                    let mut b = self.lock();
+                    (b.heard, b.unproven) = (Instant::now(), 0); // SSH giữ thứ tự: phần gửi trước câu hỏi đã tới nơi
+                    return Ok(());
+                }
+                _ = tokio::time::sleep(Duration::from_millis(100)) => {
+                    if self.flowing() {
+                        return Ok(());
+                    }
+                    if start.elapsed() > PING_WAIT + self.queued() {
+                        break;
+                    }
+                }
+            }
+        }
+        Err(Error::new("Kênh không trả lời"))
+    }
+
+    /// Chỉ xong khi kênh đã chết
+    async fn lost(&self, session: &ssh::Session) -> Error {
+        loop {
+            if let Err(e) = self.check(session).await {
+                return e;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    }
+
+    /// Contact Point còn trả lời mà mãi không mở được đường tới AI Gateway. Dữ liệu đang chạy hoặc còn xếp hàng thì chỉ là mạng chậm.
+    async fn stuck(&self) -> Error {
+        let mut since = Instant::now();
+        while since.elapsed() < DIAL_WAIT {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            if self.flowing() || self.queued() > Duration::from_secs(1) {
+                since = Instant::now();
+            }
+        }
+        Error::new("Không mở được đường tới AI Gateway")
+    }
+}
 
 /// nginx đóng đường chờ sau 60 giây
 const WARM: usize = 4;
@@ -314,33 +425,31 @@ impl Inner {
     }
 
     /// Mở một đường HTTPS đầu cuối tới AI Gateway trong kênh SSH đang có.
-    async fn open(self: &Arc<Self>) -> Result<Upstream> {
-        let session = self.lock().live.as_ref().map(|l| l.session.clone());
-        let opened = tokio::time::timeout(DIAL_WAIT, self.open_now()).await.unwrap_or_else(|_| Err(Error::new("Kênh không trả lời")));
-        // Kênh đã được thay trong lúc chờ thì không báo hỏng: lỗi là của kênh cũ
-        let current = self.lock().live.as_ref().map(|l| l.session.clone());
-        if let (Err(_), Some(a), Some(b)) = (&opened, &session, &current) && Arc::ptr_eq(a, b) {
-            self.broken.notify_one();
+    async fn open(self: &Arc<Self>) -> Result<(Upstream, Arc<Pulse>)> {
+        let (session, pulse) = {
+            let st = self.lock();
+            let live = st.live.as_ref().filter(|l| !l.session.is_closed()).ok_or_else(|| Error::new("Kênh chưa nối"))?;
+            (live.session.clone(), live.pulse.clone())
+        };
+        let opened = tokio::select! {
+            r = self.open_on(&session, &pulse) => r,
+            e = pulse.lost(&session) => Err(e),
+            e = pulse.stuck() => Err(e),
+        };
+        if opened.is_err() {
+            // Kênh đã được thay trong lúc chờ thì không báo hỏng: lỗi là của kênh cũ
+            let current = self.lock().live.as_ref().is_some_and(|l| Arc::ptr_eq(&l.session, &session));
+            if current {
+                self.broken.notify_one();
+            }
         }
-        opened
+        opened.map(|up| (up, pulse))
     }
 
-    async fn open_now(self: &Arc<Self>) -> Result<Upstream> {
-        let quiet = {
-            let st = self.lock();
-            let live = st.live.as_ref().ok_or_else(|| Error::new("Kênh chưa nối"))?;
-            (live.heard.elapsed() > QUIET).then(|| live.session.clone())
-        };
-        if let Some(session) = quiet {
-            let answered = tokio::time::timeout(PING_WAIT, session.send_ping()).await;
-            if !matches!(answered, Ok(Ok(()))) || session.is_closed() {
-                return Err(Error::new("Kênh không trả lời"));
-            }
-            self.heard(&session);
-        }
-        let (session, port, ready) = {
+    async fn open_on(self: &Arc<Self>, session: &Arc<ssh::Session>, pulse: &Pulse) -> Result<Upstream> {
+        let (port, ready) = {
             let mut st = self.lock();
-            let live = st.live.as_mut().filter(|l| !l.session.is_closed()).ok_or_else(|| Error::new("Kênh chưa nối"))?;
+            let live = st.live.as_mut().filter(|l| Arc::ptr_eq(&l.session, session)).ok_or_else(|| Error::new("Kênh vừa được thay"))?;
             let mut ready = None;
             while let Some((since, mut up)) = live.warm.pop() {
                 if since.elapsed() < WARM_AGE && idle(&mut up) {
@@ -352,21 +461,17 @@ impl Inner {
                 live.filling += 1;
                 tokio::spawn(self.clone().fill(live.session.clone(), live.port));
             }
-            (live.session.clone(), live.port, ready)
+            (live.port, ready)
         };
         if let Some(up) = ready {
+            // Yêu cầu đã ghi vào đường này thì không gửi lại được: phải biết chắc kênh còn sống trước
+            pulse.check(session).await?;
             return Ok(up);
         }
         let tls = self.shared_tls(&mut self.lock())?;
-        let up = self.dial(&session, port, tls).await?;
-        self.heard(&session);
+        let up = self.dial(session, port, tls).await?;
+        pulse.beat();
         Ok(up)
-    }
-
-    fn heard(&self, session: &Arc<ssh::Session>) {
-        if let Some(live) = self.lock().live.as_mut().filter(|l| Arc::ptr_eq(&l.session, session)) {
-            live.heard = Instant::now();
-        }
     }
 
     async fn fill(self: Arc<Self>, session: Arc<ssh::Session>, port: u16) {
@@ -457,7 +562,7 @@ async fn keep(inner: Arc<Inner>) {
                 let session = Arc::new(c.session);
                 let name = c.contact_point;
                 inner.report(|st| {
-                    st.live = Some(Live { session: session.clone(), port, warm: vec![], filling: 0, heard: Instant::now() });
+                    st.live = Some(Live { session: session.clone(), port, warm: vec![], filling: 0, pulse: Pulse::new() });
                     st.rejected = false;
                     st.status.up = true;
                     st.status.stage = Some(stage);
