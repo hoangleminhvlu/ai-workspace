@@ -1,9 +1,11 @@
 /**
  * Kết nối bảo mật qua Contact Point (ứng dụng Windows, Linux, Android): bộ kết nối nằm ở src-tauri/secure-channel, mở một địa chỉ http://127.0.0.1:<cổng>/<mã>
  * dùng thay cho địa chỉ AI Gateway. Tệp này chỉ giữ trạng thái; xin và gia hạn chứng thư ở auth/secureChannel.js.
- * Song song với HTTPS: kênh chưa nối, bị đứt hoặc không dùng được thì yêu cầu đi thẳng HTTPS như trước.
+ * Song song với HTTPS: kênh chưa nối, bị đứt hoặc không dùng được thì yêu cầu đi thẳng HTTPS như trước. Riêng thao tác quản trị khi Tổ chức
+ * đặt chế độ Tăng cường thì không: xem gatewayMode.js.
  */
 import { useSyncExternalStore } from "react";
+import { refuseDirect } from "./gatewayMode";
 
 const PROBE_MS = 8000, RETRY_PROBE_MS = 60000, FAILED_PROBE_MS = 5000;
 const IDLE = { gateway: "", url: "", up: false, stage: null, contact_point: "", user: "", renew: true, error: "" };
@@ -125,13 +127,16 @@ export async function forgetChannel(gateway) {
   await invokeChannel("channel_forget", { gateway }).catch(() => {});
 }
 
+// Mọi yêu cầu đi thẳng HTTPS đều qua đây
+const sendDirect = async (gateway, url, init) => (await refuseDirect(gateway, url, init, channelSupported())) || fetch(url, init);
+
 /**
  * fetch qua kênh có đường lùi. X-Sgw-Local: bộ kết nối chưa gửi gì tới AI Gateway nên gửi lại qua HTTPS không bị làm hai lần.
- * onRevoked(message): thiết bị đã bị thu hồi khi đang có phiên đăng nhập.
+ * onRevoked(message): thiết bị đã bị thu hồi khi đang có phiên đăng nhập. target: AI Gateway đang dùng, khi url có thể là địa chỉ HTTPS của nó.
  */
-export async function channelFetch(url, init, onRevoked) {
+export async function channelFetch(url, init, onRevoked, target) {
   const { url: base, gateway } = status;
-  if (!base || !String(url).startsWith(`${base}/`)) return fetch(url, init);
+  if (!base || !String(url).startsWith(`${base}/`)) return sendDirect(target, url, init);
   const direct = gateway + String(url).slice(base.length);
   const response = await fetch(url, init);
   if (response.status === 502 && response.headers.get("X-Sgw-Local") === "down") {
@@ -141,13 +146,13 @@ export async function channelFetch(url, init, onRevoked) {
       retryTimer = setTimeout(() => { if (status.up) probe(); }, FAILED_PROBE_MS);
       notify();
     }
-    return fetch(direct, init);
+    return sendDirect(gateway, direct, init);
   }
   if (response.status === 403) {
     const data = await response.clone().json().catch(() => null);
     if (data?.code === "CHANNEL_REVOKED") {
       await forgetChannel(gateway);
-      if (!hasToken()) return fetch(direct, init);
+      if (!hasToken()) return sendDirect(gateway, direct, init);
       onRevoked?.(data.message);
     }
   }
