@@ -149,6 +149,9 @@ Lõi viết bằng Rust, dùng chung: `src-tauri/secure-channel`. Bộ kết n�
 qua SSH tới Contact Point rồi tới AI Gateway; nội dung vẫn là HTTPS từ đầu đến cuối. Chỉ chạy khi AI Platform báo có; kênh ngắt thì ứng dụng
 gửi qua HTTPS như trước. macOS, iOS chưa có.
 
+Tổ chức đặt chế độ Tăng cường thì riêng thao tác quản trị không tự chuyển sang HTTPS: ứng dụng dừng lại và báo lý do, trừ khi đang ở mạng nội bộ
+của Tổ chức (`src/services/gatewayMode.js`).
+
 | | Gọi từ giao diện | Nơi cất khóa thiết bị |
 |---|---|---|
 | Windows | lệnh Tauri (`src-tauri/src/channel.rs`) | DPAPI |
