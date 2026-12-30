@@ -8,6 +8,7 @@ mod store;
 mod vault;
 
 pub use store::{Certificates, Route};
+use store::Invite;
 pub use vault::Vault;
 
 use rustls_platform_verifier::Verifier;
@@ -101,6 +102,14 @@ impl Status {
 pub struct ChannelKey {
     pub channel_key: String,
     pub channel_id: String,
+}
+
+/// Nội dung tệp mời mà giao diện cần: hỏi người dùng rồi nối tới địa chỉ này
+#[derive(Serialize)]
+pub struct Invited {
+    pub gateway: String,
+    pub org_id: String,
+    pub org_name: String,
 }
 
 type Upstream = tokio_rustls::client::TlsStream<russh::ChannelStream<russh::client::Msg>>;
@@ -319,7 +328,12 @@ impl Connector {
     pub fn key(&self, gateway: &str) -> Result<ChannelKey> {
         https_host(gateway).ok_or_else(|| Error::new("Kết nối bảo mật chỉ dùng với địa chỉ https://"))?;
         let rec = match self.store.load(gateway) {
-            Some(r) => r,
+            Some(mut r) => {
+                if r.ensure_own()? {
+                    self.store.save(&r)?;
+                }
+                r
+            }
             None => {
                 let r = Record::new(gateway)?;
                 self.store.save(&r)?;
@@ -328,6 +342,26 @@ impl Connector {
         };
         let (channel_key, channel_id) = rec.public()?;
         Ok(ChannelKey { channel_key, channel_id })
+    }
+
+    /// Nhập tệp mời: máy chưa có chứng thư vào được cổng đăng nhập của AI Gateway ghi trong tệp. `apply` false: chỉ đọc và kiểm, để hỏi trước.
+    pub fn invite(&self, text: &str, apply: bool) -> Result<Invited> {
+        let invite = Invite::parse(text)?;
+        https_host(&invite.gateway).ok_or_else(|| Error::new("Địa chỉ AI Gateway trong tệp mời không hợp lệ"))?;
+        let info = Invited { gateway: invite.gateway.clone(), org_id: invite.org_id.clone(), org_name: invite.org_name.clone() };
+        let (saved, rec) = (self.store.load(&info.gateway), Record::from_invite(invite));
+        let known = |r: &Record| r.id().and_then(|_| rec.as_ref().map_err(|e| e.clone())?.id()).is_ok_and(|id| id == r.used_invite || r.id().is_ok_and(|i| i == id));
+        if saved.as_ref().is_some_and(known) {
+            return Ok(info); // chính tệp này đã nhập, hoặc đã đổi được chứng thư của máy
+        }
+        let rec = rec?;
+        if apply {
+            if self.status().gateway == info.gateway {
+                self.stop();
+            }
+            self.store.save(&rec)?;
+        }
+        Ok(info)
     }
 
     pub fn sign(&self, gateway: &str, org: &str, user: &str, nonce: &str) -> Result<String> {
@@ -568,8 +602,9 @@ async fn keep(inner: Arc<Inner>) {
             Ok(c) => {
                 wait = 1;
                 if c.targets != rec.targets {
-                    let saved = { let mut st = inner.lock(); st.record.as_mut().map(|r| { r.targets = c.targets; r.clone() }) };
-                    if let Some(r) = saved { let _ = inner.store.save(&r); }
+                    if let Some(r) = inner.lock().record.as_mut() { r.targets = c.targets.clone(); }
+                    // Đọc lại trước khi ghi: khóa đang xin chứng thư (tệp mời) chỉ có trong tệp
+                    if let Some(mut r) = inner.store.load(&rec.gateway) { r.targets = c.targets; let _ = inner.store.save(&r); }
                 }
                 let session = Arc::new(c.session);
                 let name = c.contact_point;

@@ -622,7 +622,7 @@ export default function App() {
     setErrorMessage('');
     const res = await iThunderAPI.requestJoin(joinOffer.token);
     setIsLoading(false);
-    if (res.status === "SUCCESS") setJoinOffer({ ...joinOffer, sent: true, message: res.message });
+    if (res.status === "SUCCESS") setJoinOffer({ ...joinOffer, sent: true, code: res.code === "CODE_SENT", message: res.message });
     else setErrorMessage(res.message || "Không gửi được yêu cầu trở thành Khách của Tổ chức.");
   };
 

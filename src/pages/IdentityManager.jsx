@@ -5,13 +5,14 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Building2, FileSpreadsheet, FolderKanban, History, ShieldCheck, UserCircle, Users } from 'lucide-react';
+import { ArrowLeft, Building2, FileKey2, FileSpreadsheet, FolderKanban, History, ShieldCheck, UserCircle, Users } from 'lucide-react';
 import { identityAPI, setStepUpHandler } from '../services/api';
 import { Notice } from './identity/shared';
 import StepUpDialog from './identity/StepUpDialog';
 import UsersPanel from './identity/UsersPanel';
 import RolesPanel from './identity/RolesPanel';
 import AuditPanel from './identity/AuditPanel';
+import InvitesPanel from './identity/InvitesPanel';
 import MyProfilePanel from './identity/MyProfilePanel';
 import ImportPanel from './identity/ImportPanel';
 import UnitsPanel from './identity/UnitsPanel';
@@ -28,6 +29,8 @@ const TABS = [
   { key: 'units', label: 'Đơn vị', icon: Building2, permission: 'identity.users.read' },
   { key: 'roles', label: 'Vai trò', icon: ShieldCheck, permission: 'identity.users.read' },
   { key: 'import', label: 'Nạp / Xuất CSV', icon: FileSpreadsheet, permission: 'identity.import' },
+  // AI Platform chỉ trả quyền này khi có tệp mời (bật kênh bảo mật); bản cũ không có
+  { key: 'invites', label: 'Tệp mời', icon: FileKey2, permission: 'identity.channel.invite' },
   { key: 'audit', label: 'Nhật ký', icon: History, permission: 'identity.audit.read' },
   { key: 'me', label: 'Hồ sơ của tôi', icon: UserCircle, permission: null },
 ];
@@ -131,6 +134,7 @@ export default function IdentityManager() {
         {me && active === 'units' && <UnitsPanel onOpenUnit={setUnitFilter} />}
         {me && active === 'roles' && <RolesPanel catalog={catalog} />}
         {me && active === 'import' && <ImportPanel onChanged={refreshCatalog} />}
+        {me && active === 'invites' && <InvitesPanel />}
         {me && active === 'audit' && <AuditPanel />}
         {/* Giao diện (và Đăng xuất khi ở giao diện gọn): đầu trang trên điện thoại, cuối trang trên màn hình rộng */}
         {active === 'me' && compact && <CompactSettings />}

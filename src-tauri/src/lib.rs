@@ -11,7 +11,8 @@ pub fn run() {
     channel::channel_key,
     channel::channel_sign,
     channel::channel_save,
-    channel::channel_forget
+    channel::channel_forget,
+    channel::channel_invite
   ]);
   builder
     // Liên kết ngoài (src/services/externalLinks.js) mở bằng trình duyệt mặc định

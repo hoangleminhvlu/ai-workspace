@@ -1,6 +1,6 @@
 //! Lệnh cho giao diện dùng bộ kết nối Secure Gateway (src/services/channelState.js, src/auth/secureChannel.js).
 //! Lệnh chạy ngoài luồng giao diện (async): kho khóa của Linux có thể hỏi mật khẩu.
-use secure_channel::{Certificates, ChannelKey, Connector, Options, Status};
+use secure_channel::{Certificates, ChannelKey, Connector, Invited, Options, Status};
 use tauri::{Emitter, Manager, State};
 
 type Reply<T> = Result<T, String>;
@@ -55,4 +55,10 @@ pub fn channel_save(connector: State<'_, Connector>, gateway: String, user: Stri
 #[tauri::command(async)]
 pub fn channel_forget(connector: State<'_, Connector>, gateway: String) -> Reply<()> {
   connector.forget(&gateway).map_err(|e| e.to_string())
+}
+
+/// Tệp mời do Quản trị viên cấp. apply false: chỉ đọc, để giao diện hỏi người dùng trước.
+#[tauri::command(async)]
+pub fn channel_invite(connector: State<'_, Connector>, text: String, apply: bool) -> Reply<Invited> {
+  connector.invite(&text, apply).map_err(|e| e.to_string())
 }

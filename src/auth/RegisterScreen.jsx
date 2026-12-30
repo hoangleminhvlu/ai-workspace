@@ -1,12 +1,15 @@
 // Màn hình Đăng ký Tài khoản mới (hoặc nhận liên kết gia nhập Tổ chức cho tài khoản đã có).
 // Tách từ App.jsx: trạng thái và xử lý vẫn nằm ở App, thành phần này chỉ hiển thị và gọi lại qua props.
+import { useState } from 'react';
 import {
   ShieldCheck, Loader2, CircleAlert, UserPlus, CornerDownLeft
 } from 'lucide-react';
 import iThunderAPI from '../services/api';
 import { GatewayOrgLine } from './GatewayWidgets';
+import EmailCodeForm from './EmailCodeForm';
 
 export default function RegisterScreen({ email, errorMessage, fullName, isLoading, orgInfo, setEmail, setErrorMessage, setFullName, setIsLoading, setStatusMessage, setViewState, statusMessage }) {
+  const [codeStep, setCodeStep] = useState(null);   // { email, message }: đang nhập mã trong Email (AI Platform không gửi liên kết)
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
@@ -19,7 +22,10 @@ export default function RegisterScreen({ email, errorMessage, fullName, isLoadin
     // Email đã có tài khoản định danh trên iThunder AI OS: không đăng ký mới.
     // - JOIN_LINK_SENT: tài khoản của Tổ chức khác => Backend gửi liên kết gia nhập Tổ chức (vai trò Khách) tới Email;
     // - ACCOUNT_EXISTS: đã có vai trò trong Tổ chức => đăng nhập bằng PassCode.
-    if (res.status === "SUCCESS") {
+    // - CODE_SENT: Email có mã để nhập ngay tại đây.
+    if (res.status === "SUCCESS" && res.code === "CODE_SENT") {
+      setCodeStep({ email: email.trim(), message: res.message });
+    } else if (res.status === "SUCCESS") {
       setStatusMessage(res.code === "JOIN_LINK_SENT"
         ? `${res.message} Hãy mở Email và bấm liên kết "Thêm tài khoản vào Tổ chức"; sau đó đăng nhập bằng PassCode được gửi kèm.`
         : (res.message || "Gửi yêu cầu đăng ký tài khoản mới lên hệ thống thành công. Vui lòng đợi phê duyệt."));
@@ -39,9 +45,13 @@ export default function RegisterScreen({ email, errorMessage, fullName, isLoadin
           </h3>
           <p className="text-[11px] text-slate-400 mt-1">Khởi tạo hồ sơ định danh làm việc trên iThunder AI OS</p>
           <GatewayOrgLine org={orgInfo} />
-          <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">Đã có tài khoản ở Tổ chức khác? Nhập Email đó: hệ thống gửi liên kết để thêm tài khoản vào Tổ chức này.</p>
+          <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">Đã có tài khoản ở Tổ chức khác? Nhập Email đó: hệ thống gửi {orgInfo.emailCode ? 'mã' : 'liên kết'} để thêm tài khoản vào Tổ chức này.</p>
         </div>
 
+        {codeStep ? (
+          <EmailCodeForm email={codeStep.email} message={codeStep.message}
+            onDone={(message) => { setCodeStep(null); setEmail(''); setFullName(''); setErrorMessage(''); setStatusMessage(message); }} />
+        ) : (
         <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
           <div className="flex flex-col gap-1.5">
             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Email đăng ký *</label>
@@ -88,7 +98,12 @@ export default function RegisterScreen({ email, errorMessage, fullName, isLoadin
           >
             {isLoading ? <Loader2 size={14} className="animate-spin" /> : <span>Gửi yêu cầu đăng ký</span>}
           </button>
+          {orgInfo.emailCode && (
+            <button type="button" onClick={() => { setErrorMessage(''); setStatusMessage(''); setCodeStep({ email: email.trim(), message: '' }); }}
+              className="block mx-auto text-[11px] text-emerald-300 hover:text-emerald-200 underline">Tôi đã có mã trong Email</button>
+          )}
         </form>
+        )}
 
         <div className="mt-5 pt-3 border-t border-slate-800/60 text-center">
           <button 
