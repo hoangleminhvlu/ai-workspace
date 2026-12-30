@@ -12,6 +12,8 @@ chk clang clang "sudo apt install clang"; chk lld-link lld-link "sudo apt instal
 echo "Android (Capacitor 8)"
 [ -x "$JAVA_HOME/bin/java" ] && ok "JDK" "$("$JAVA_HOME/bin/java" -version 2>&1 | head -1)" || miss JDK "JDK 21 tại $JAVA_HOME"
 [ -d "$ANDROID_HOME/platforms/android-36" ] && ok "Android SDK 36" "$ANDROID_HOME" || miss "Android SDK 36" "sdkmanager 'platforms;android-36'"
+ls -d "$ANDROID_HOME"/ndk/29.* >/dev/null 2>&1 && ok "Android NDK 29" "$(ls -d "$ANDROID_HOME"/ndk/29.* | tail -1)" || miss "Android NDK 29" "sdkmanager 'ndk;29.0.14206865'"
+for t in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android; do rustup target list --installed 2>/dev/null | grep -qx "$t" && ok "Rust target" "$t" || miss "Rust target" "rustup target add $t"; done
 chk adb adb "sdkmanager platform-tools"
 chk emulator emulator "sdkmanager emulator 'system-images;android-36;google_apis;x86_64'"
 [ -r /dev/kvm ] && [ -w /dev/kvm ] && ok KVM "/dev/kvm" || { getent group kvm | grep -qw "$USER" && ok KVM "nhóm kvm (có hiệu lực sau wsl --shutdown)" || miss KVM "sudo usermod -aG kvm \$USER"; }

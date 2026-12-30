@@ -5,8 +5,10 @@
 mod proxy;
 mod ssh;
 mod store;
+mod vault;
 
 pub use store::{Certificates, Route};
+pub use vault::Vault;
 
 use rustls_platform_verifier::Verifier;
 use serde::Serialize;
@@ -57,6 +59,8 @@ pub struct Options {
     /// Chỉ để thử LOCAL: CA của AI Gateway thử (PEM) và máy chủ DNS thử
     pub test_ca: Option<Vec<u8>>,
     pub test_dns: Option<SocketAddr>,
+    /// Nơi cất khóa; None: của hệ điều hành (vault.rs)
+    pub vault: Option<Arc<dyn Vault>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -299,7 +303,8 @@ fn https_host(gateway: &str) -> Option<(String, String)> {
 
 impl Connector {
     pub fn new(options: Options, on_change: impl Fn(Status) + Send + Sync + 'static) -> Self {
-        Self { store: Store::new(&options.dir), options, on_change: Arc::new(on_change), running: Mutex::new(None) }
+        let vault = options.vault.clone().unwrap_or_else(vault::system);
+        Self { store: Store::new(&options.dir, vault), options, on_change: Arc::new(on_change), running: Mutex::new(None) }
     }
 
     fn running(&self) -> std::sync::MutexGuard<'_, Option<Running>> {
@@ -372,7 +377,10 @@ impl Connector {
         }
         self.stop();
         let Some((name, host)) = https_host(gateway) else { return Ok(self.status()) };
-        let Some(record) = self.store.load(gateway).filter(|r| r.certs.is_some()) else { return Ok(self.status()) };
+        // Kho khóa của hệ điều hành có thể hỏi mật khẩu: không giữ luồng của tokio
+        let (store, address) = (self.store.clone(), gateway.to_string());
+        let record = tokio::task::spawn_blocking(move || store.load(&address)).await.ok().flatten();
+        let Some(record) = record.filter(|r| r.certs.is_some()) else { return Ok(self.status()) };
         let listener = TcpListener::bind(("127.0.0.1", 0)).await.map_err(Error::io)?;
         let port = listener.local_addr().map_err(Error::io)?.port();
         let mut secret = [0u8; 32];
@@ -520,9 +528,13 @@ impl Inner {
         let provider = Arc::new(ring::default_provider());
         let verifier = match &self.options.test_ca {
             None => Verifier::new(provider.clone()),
+            // Android chỉ dùng kho của hệ thống: khi thử thì cài CA thử vào trình giả lập
+            #[cfg(target_os = "android")]
+            Some(_) => return Err(fail("không nhận CA thử trên Android".into())),
+            #[cfg(not(target_os = "android"))]
             Some(ca) => Verifier::new_with_extra_roots(CertificateDer::pem_slice_iter(ca).filter_map(|c| c.ok()), provider.clone()),
         }.map_err(|e| fail(e.to_string()))?;
-        // Kiểm chứng chỉ máy chủ như trình duyệt: Verifier dùng kho chứng chỉ của Windows, không bỏ qua bước nào
+        // Kiểm chứng chỉ máy chủ như trình duyệt: Verifier dùng kho chứng chỉ của hệ điều hành, không bỏ qua bước nào
         let config = ClientConfig::builder_with_provider(provider).with_safe_default_protocol_versions().map_err(|e| fail(e.to_string()))?
             .dangerous().with_custom_certificate_verifier(Arc::new(verifier))
             .with_client_auth_cert(chain, key).map_err(|e| fail(e.to_string()))?;

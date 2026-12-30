@@ -55,8 +55,9 @@ async function check() {
 }
 
 // Được gọi khi lượt trước chưa xong (vd. người khác vừa đăng nhập): chạy thêm một lượt sau đó, lượt đang chạy là của phiên cũ
-let again = false;
+let again = false, lastEnsure = 0;
 function ensure() {
+  lastEnsure = Date.now();
   if (running) { again = true; return running; }
   running = check().catch(error => console.warn('[Secure Channel]', error)).finally(() => {
     running = null;
@@ -79,6 +80,8 @@ export async function initSecureChannel() {
   if (!channelSupported() || !gatewayAPI.isClientApp()) return;
   window.addEventListener('tara:auth', ensure);
   window.addEventListener('online', ensure);
+  // Điện thoại ngưng bộ đếm giờ khi ứng dụng ở nền: chứng thư có thể đã hết hạn lúc mở lại
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastEnsure > RETRY_MS) ensure(); });
   onChannelChange(onChange);
   setInterval(ensure, CHECK_MS);
   if (gatewayAPI.saved()) await startChannel(gatewayAPI.saved(), BOOT_WAIT_MS);

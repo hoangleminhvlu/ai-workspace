@@ -18,12 +18,17 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 61221
         versionName "6.12.21"
+        // Chỉ để thử LOCAL trên trình giả lập: ./gradlew -PchannelTestDns=<IP>:<cổng>, kèm CHANNEL_FEATURES=channel-test khi build .so
+        buildConfigField "String", "CHANNEL_TEST_DNS", "\"${project.findProperty('channelTestDns') ?: ''}\""
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+    }
+    buildFeatures {
+        buildConfig = true
     }
     signingConfigs {
         if (signingProps['storeFile']) {
@@ -50,6 +55,13 @@ repositories {
     flatDir{
         dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
     }
+    // Phần Java của rustls-platform-verifier (kiểm chứng chỉ bằng hệ thống), chỉ lấy đúng gói này từ kho của dự án rustls
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://github.com/rustls/rustls-platform-verifier/raw/maven-archive/android-release-support/maven/' }
+        }
+        filter { includeGroup 'org.rustls' }
+    }
 }
 
 dependencies {
@@ -58,6 +70,8 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // Phải trùng bản rustls-platform-verifier-android trong src-tauri/secure-channel-android/Cargo.lock
+    implementation 'org.rustls:rustls-platform-verifier:0.2.0'
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

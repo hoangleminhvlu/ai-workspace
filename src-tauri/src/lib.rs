@@ -1,10 +1,10 @@
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod channel;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let builder = tauri::Builder::default();
-  #[cfg(windows)]
+  #[cfg(any(windows, target_os = "linux"))]
   let builder = builder.invoke_handler(tauri::generate_handler![
     channel::channel_start,
     channel::channel_stop,
@@ -24,7 +24,7 @@ pub fn run() {
             .build(),
         )?;
       }
-      #[cfg(windows)]
+      #[cfg(any(windows, target_os = "linux"))]
       channel::setup(app)?;
       #[cfg(target_os = "linux")]
       linux_media::enable(app)?;

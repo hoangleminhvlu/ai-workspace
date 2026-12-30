@@ -25,6 +25,7 @@ globalThis.window = Object.assign(new EventTarget(), {
     },
   },
 });
+globalThis.document = Object.assign(new EventTarget(), { visibilityState: 'visible' });
 globalThis.fetch = async (url, init) => { calls.push(['fetch', String(url)]); return server(String(url), init); };
 // IndexedDB tối thiểu cho khóa thiết bị
 const keys = new Map();
@@ -160,4 +161,34 @@ test('kênh đứt: gửi lại qua HTTPS đúng một lần', async () => {
   assert.deepEqual(calls.map(c => c[1]), [`${URL1}/api/x?a=1`, `${GW}/api/x?a=1`]);
   assert.equal(api.getGatewayConfig().wsUrl, 'wss://ai.example.vn');   // /ws/auth mở ngay sau đó không có đường lùi: phải đi HTTPS
   await state.stopChannel();
+});
+
+test('chỉ mở bộ kết nối trong ứng dụng Windows, Linux, Android', () => {
+  const agent = navigator.userAgent, tauri = window.__TAURI_INTERNALS__;
+  const supported = (userAgent) => { Object.defineProperty(globalThis, 'navigator', { value: { userAgent }, configurable: true }); return state.channelSupported(); };
+  assert.equal(supported('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15'), true);
+  assert.equal(supported('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'), false);
+  delete window.__TAURI_INTERNALS__;
+  const android = 'Mozilla/5.0 (Linux; Android 16; Pixel 9)';
+  assert.equal(supported(android), false);              // trình duyệt trên điện thoại
+  window.Capacitor = { getPlatform: () => 'android', isPluginAvailable: () => false };
+  assert.equal(supported(android), false);              // ứng dụng bản cũ chưa có plugin
+  window.Capacitor.isPluginAvailable = (name) => name === 'SecureChannel';
+  assert.equal(supported(android), true);
+  window.Capacitor.getPlatform = () => 'ios';
+  assert.equal(supported('iPhone'), false);
+  delete window.Capacitor;
+  window.__TAURI_INTERNALS__ = tauri;
+  supported(agent);
+});
+
+test('kho khóa đang chờ mật khẩu: màn hình mở ứng dụng không bị giữ', async () => {
+  let open;
+  connector = (cmd) => (cmd === 'channel_start' ? new Promise(resolve => { open = () => resolve(status()); }) : null);
+  const began = Date.now();
+  await state.startChannel(GW, 100);
+  assert.ok(Date.now() - began < 2000);
+  assert.equal(state.channelAddress(GW), '');
+  open();
+  await until(() => state.channelAddress(GW) === URL1);
 });
