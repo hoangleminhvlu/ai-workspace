@@ -97,8 +97,8 @@ export const getGatewayConfig = () => {
 
 const gatewayUrl = () => getGatewayConfig().httpUrl;
 
-// fetch tới AI Gateway khi chưa cần step-up; tự lùi về HTTPS khi kết nối bảo mật vừa đứt
-export const gatewayFetch = (url, init) => channelFetch(url, init, (message) => handleUnauthorized(message));
+// fetch tới AI Gateway khi chưa cần step-up; tự lùi về HTTPS khi kết nối bảo mật vừa đứt (trừ thao tác quản trị ở chế độ Tăng cường)
+export const gatewayFetch = (url, init) => channelFetch(url, init, (message) => handleUnauthorized(message), getGatewayConfig().gateway);
 
 // Chọn / ghi nhớ AI Gateway của ứng dụng máy trạm (trang Đăng nhập)
 export const gatewayAPI = {
