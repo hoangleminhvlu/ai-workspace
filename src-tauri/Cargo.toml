@@ -1,6 +1,6 @@
 [package]
 name = "ai-workspace"
-version = "6.12.21"
+version = "6.12.30"
 description = "iThunder AI Workspace - ứng dụng Windows, macOS, Linux"
 authors = ["AI-TECH Center - Van Lang University"]
 license = "GPL-3.0-only"

@@ -56,7 +56,7 @@ dependencies = [
 
 [[package]]
 name = "ai-workspace"
-version = "6.12.21"
+version = "6.12.30"
 dependencies = [
  "log",
  "secure-channel",
