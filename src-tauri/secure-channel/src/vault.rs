@@ -4,6 +4,8 @@ use std::sync::Arc;
 pub trait Vault: Send + Sync {
     fn seal(&self, data: &[u8]) -> Option<Vec<u8>>;
     fn open(&self, data: &[u8]) -> Option<Vec<u8>>;
+    /// Người dùng vừa tự làm việc cần kho khóa: lần từ chối trước không còn tính
+    fn retry(&self) {}
 }
 
 /// Windows: DPAPI. Linux: khóa nằm trong GNOME Keyring / KWallet. Nơi khác phải đưa Vault riêng (Android: Android Keystore).
@@ -89,7 +91,7 @@ mod linux {
         #[default]
         Unknown,
         Key([u8; 32]),
-        /// Người dùng đã bấm Hủy hoặc bỏ qua hộp hỏi mật khẩu: không hỏi lại tới khi mở lại ứng dụng, dùng HTTPS như trước
+        /// Người dùng đã bấm Hủy hoặc bỏ qua hộp hỏi mật khẩu: không tự hỏi lại tới khi mở lại ứng dụng, dùng HTTPS như trước
         Refused,
     }
 
@@ -174,6 +176,12 @@ mod linux {
         fn open(&self, data: &[u8]) -> Option<Vec<u8>> {
             decrypt(&self.key(false)?, data)
         }
+        fn retry(&self) {
+            let mut saved = self.0.lock().unwrap_or_else(|e| e.into_inner());
+            if matches!(*saved, Saved::Refused) {
+                *saved = Saved::Unknown;
+            }
+        }
     }
 
     #[cfg(test)]
@@ -202,6 +210,10 @@ mod linux {
             let vault = SecretService::default();
             assert_eq!(vault.key_from(|| Saved::Refused), None);
             assert_eq!(vault.key_from(|| panic!("đã từ chối thì không hỏi lại")), None);
+            crate::Vault::retry(&vault); // người dùng tự nhập tệp mời: hỏi lại
+            assert_eq!(vault.key_from(|| Saved::Key([7; 32])), Some([7; 32]));
+            crate::Vault::retry(&vault);
+            assert_eq!(vault.key_from(|| panic!("đã có khóa")), Some([7; 32]));
         }
     }
 }

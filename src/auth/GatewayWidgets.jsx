@@ -1,10 +1,10 @@
 // Khối chọn AI Gateway và hiển thị Tổ chức trên các màn hình xác thực (tách từ App.jsx)
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
-  Loader2, Building2, Eye, EyeOff, ShieldCheck
+  Loader2, Building2, Eye, EyeOff, FileKey2, ShieldCheck
 } from 'lucide-react';
 import { gatewayAPI, normalizeGatewayUrl } from '../services/api';
-import { useChannelActive } from '../services/channelState';
+import { channelSupported, openInvite, useChannelActive } from '../services/channelState';
 import { OTHER_ORG_HINT, ONPREM_ORG_HINT, isSafeWorkspaceUrl } from './gatewayUtils';
 import { EDITION_LABEL } from './useGatewayFeatures';
 
@@ -105,6 +105,39 @@ export const GatewayOrgCard = ({ org, onRetry, onSwitch, onManual, client = fals
   );
 };
 
+// Tổ chức không mở HTTPS ra Internet: Quản trị viên cấp tệp mời thay cho địa chỉ AI Gateway. Hỏi lại kèm tên máy chủ vì tên Tổ chức
+// trong tệp do người cấp tệp ghi, chưa được kiểm.
+const InviteButton = ({ onConnect, onError, disabled }) => {
+  const input = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const open = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';                       // chọn lại đúng tệp đó vẫn có sự kiện
+    if (!file) return;
+    setBusy(true); onError('');
+    try {
+      const text = file.size > 65536 ? '' : await file.text();
+      const { gateway, org_name: name, org_id: id } = await openInvite(text, false);
+      const { url } = normalizeGatewayUrl(gateway);
+      if (url !== gateway) throw new Error('Địa chỉ AI Gateway trong tệp mời không hợp lệ');
+      if (!window.confirm(`Tệp mời vào ${name || id || 'Tổ chức'}, máy chủ ${new URL(url).host}.\n\nChỉ tiếp tục khi bạn nhận tệp từ Quản trị viên của Tổ chức.`)) return;
+      await openInvite(text, true);
+      onConnect(url);
+    } catch (error) {
+      onError(`${error?.message || error}.`);
+    } finally { setBusy(false); }
+  };
+  return (
+    <>
+      <input ref={input} type="file" onChange={open} className="hidden" aria-label="Tệp mời" />
+      <button type="button" onClick={() => input.current?.click()} disabled={disabled || busy}
+        className="inline-flex items-center gap-1 text-[11px] text-cyan-300 hover:text-cyan-200 underline disabled:text-slate-500">
+        {busy ? <Loader2 size={12} className="animate-spin" /> : <FileKey2 size={12} />} Dùng tệp mời
+      </button>
+    </>
+  );
+};
+
 // Ứng dụng máy trạm: nhập địa chỉ AI Gateway do Quản trị viên cung cấp. Hiện khi chưa có AI Gateway (lần đầu mở ứng dụng),
 // khi bấm "Nhập địa chỉ AI Gateway khác" hoặc khi AI Gateway hiện tại không phản hồi. Ô nhập che ký tự (nút mắt để xem khi gõ), chặn sao chép; địa chỉ chỉ được ghi nhớ
 // sau khi xác thực PassCode thành công và không hiển thị lại.
@@ -142,9 +175,10 @@ export const GatewayAddressForm = ({ status, onConnect, onCancel, disabled }) =>
         </button>
       </div>
       {error && <div role="alert" className="text-[11px] text-red-300 leading-relaxed">{error}</div>}
-      {onCancel && (
-        <button type="button" onClick={onCancel} className="self-end text-[11px] text-slate-400 hover:text-slate-200 underline">Hủy</button>
-      )}
+      <div className="flex items-center justify-between gap-3">
+        {channelSupported() ? <InviteButton onConnect={onConnect} onError={setError} disabled={disabled || status === 'loading'} /> : <span />}
+        {onCancel && <button type="button" onClick={onCancel} className="text-[11px] text-slate-400 hover:text-slate-200 underline">Hủy</button>}
+      </div>
     </form>
   );
 };

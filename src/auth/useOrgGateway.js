@@ -21,7 +21,7 @@ export default function useOrgGateway({ onGatewayChange }) {
     if (res?.status === 'SUCCESS' && res.org_id) {
       setOrgInfo({
         status: 'ok', orgId: res.org_id, orgName: res.org_name || res.org_id, orgUrl: res.org_url || '', location: res.location || '',
-        network: res.network || '', edition: res.edition || '', switchEnabled: !!res.switch_enabled,
+        network: res.network || '', edition: res.edition || '', emailCode: res.features?.email_code === true, switchEnabled: !!res.switch_enabled,
         organizations: Array.isArray(res.organizations) ? res.organizations : []
       });
       return true;

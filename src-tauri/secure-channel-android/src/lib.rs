@@ -105,6 +105,10 @@ struct Args {
     user: String,
     #[serde(default)]
     nonce: String,
+    #[serde(default)]
+    text: String,
+    #[serde(default)]
+    apply: bool,
     certificates: Option<secure_channel::Certificates>,
 }
 
@@ -123,6 +127,7 @@ fn run(command: &str, args: &str) -> Result<serde_json::Value, String> {
         "channel_sign" => json(c.sign(&a.gateway, &a.org, &a.user, &a.nonce).map_err(text)?),
         "channel_save" => json(c.save(&a.gateway, &a.user, a.certificates.ok_or("Thiếu chứng thư")?).map_err(text)?),
         "channel_forget" => json(c.forget(&a.gateway).map_err(text)?),
+        "channel_invite" => json(c.invite(&a.text, a.apply).map_err(text)?),
         _ => Err("Lệnh không có".into()),
     }
 }

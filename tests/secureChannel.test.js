@@ -266,3 +266,88 @@ test('AI Platform cũ không có danh sách cửa: như trước, chỉ hỏi m�
   assert.equal(sent('/api/gateway/policy').length, 1);
   assert.equal((await api.gatewayFetch('https://khac.example.vn/api/identity/users', POST)).status, 200);
 });
+
+// ── Chế độ Đóng ──
+const SHUT = { status: 'ERROR', code: 'CHANNEL_ONLY', detail: { code: 'CHANNEL_ONLY', message: 'đóng' }, message: 'đóng', org_id: 'A' };
+const shut = () => { const base = server; server = (url, init) => (url.startsWith(`${GW}/`) ? json(SHUT, 403) : base(url, init)); };
+const outside = () => calls.filter(c => c[0] === 'fetch' && c[1].startsWith(GW) && !c[1].endsWith('/api/gateway/policy')).map(c => c[1]);
+
+test('Đóng, chưa có kênh: PassCode không rời máy, lý do chỉ cách dùng tệp mời', async () => {
+  shut();
+  const r = await api.gatewayFetch(`${GW}/api/auth/login`, { method: 'POST', body: '{"passcode":"123456"}' });
+  assert.equal(r.status, 403);
+  assert.equal((await r.json()).code, 'CHANNEL_ONLY');
+  assert.deepEqual(outside(), []);
+  const org = await api.default.getOrgInfo();
+  assert.equal(org.status, 'FAIL');
+  assert.match(org.detail, /chỉ nhận kết nối bảo mật|đóng/);
+  assert.equal(sent('/api/gateway/policy').length, 1);        // không hỏi lại dồn dập
+});
+
+test('Đóng: vừa đăng nhập, việc đầu tiên chờ chứng thư rồi đi qua kênh', async () => {
+  shut();
+  let stage = 'login';
+  connector = ((base) => (cmd, args) => {
+    if (cmd === 'channel_start') return status({ stage, user: stage === 'work' ? '1' : '', renew: stage !== 'work' });
+    if (cmd === 'channel_save') { setTimeout(() => { stage = 'work'; emit(status({ user: '1' })); }, 200); return null; }
+    return base(cmd, args);
+  })(connector);
+  await channel.initSecureChannel();
+  await until(() => api.getGatewayConfig().httpUrl === URL1);          // trang Đăng nhập đã đi qua kênh
+  login(1);
+  assert.equal(api.getGatewayConfig().httpUrl, GW);
+  const r = await api.gatewayFetch(`${GW}/api/identity/users`, POST);
+  assert.equal(r.status, 200);
+  assert.deepEqual(sent('/api/identity/users'), [`${URL1}/api/identity/users`]);
+  assert.equal(count('channel_save'), 1);
+  assert.deepEqual(outside(), []);
+});
+
+test('Đóng: thiết bị không đủ điều kiện thì báo ngay lý do, không chờ', async () => {
+  shut();
+  const base = server;
+  server = (url, init) => (url === `${URL1}/api/channel/certificate` ? json({ detail: { code: 'CHANNEL_INVITE_USED', message: 'x' } }, 409) : base(url, init));
+  connector = ((prev) => (cmd, args) => (cmd === 'channel_start' ? status({ stage: 'login', user: '', renew: true }) : prev(cmd, args)))(connector);
+  await channel.initSecureChannel(); login(1);
+  const began = Date.now();
+  const r = await api.gatewayFetch(`${GW}/api/identity/users`, POST);
+  assert.match((await r.json()).message, /đã được dùng trên thiết bị khác/);
+  assert.ok(Date.now() - began < 5000);
+  assert.deepEqual(outside(), []);
+});
+
+test('Đóng, máy ở mạng nội bộ: đi HTTPS; không hỏi được chế độ sau khi mở lại thì vẫn đóng', async () => {
+  policy = { status: 'SUCCESS', mode: 'closed', door_order: [], doors: {}, access: { admin: true, work: true } };
+  assert.equal((await api.gatewayFetch(`${GW}/api/identity/users`, POST)).status, 200);
+  assert.equal((await api.gatewayFetch(`${GW}/api/chat/x`)).status, 200);
+  assert.equal(sent('/api/gateway/policy').length, 1);
+  const base = server;
+  server = (url) => { if (url.endsWith('/api/gateway/policy')) throw new TypeError('mạng'); return base(url); };
+  vite.moduleGraph.invalidateAll();
+  const again = await vite.ssrLoadModule('/src/services/api.js');
+  calls.length = 0;
+  assert.equal((await again.gatewayFetch(`${GW}/api/auth/login`, POST)).status, 403);
+  assert.equal((await again.gatewayFetch(`${GW}/api/chat/x`)).status, 403);
+  assert.deepEqual(outside(), []);
+  policy = { ...enhanced(), mode: 'parallel' }; server = base;              // Tổ chức mở lại
+  vite.moduleGraph.invalidateAll();
+  const open = await vite.ssrLoadModule('/src/services/api.js');
+  assert.equal((await open.gatewayFetch(`${GW}/api/chat/x`, POST)).status, 200);
+  assert.equal(store.has('tara_gateway_mode'), false);
+});
+
+test('tệp mời: hỏi trước rồi mới lưu, sau đó nối kênh; tệp bị thu hồi thì nói rõ', async () => {
+  shut();
+  store.delete('tara_gateway');
+  connector = (cmd) => (cmd === 'channel_invite' ? { gateway: GW, org_id: 'A', org_name: 'Tổ chức A' } : cmd === 'channel_start' ? status({ stage: 'login', user: '', renew: true }) : null);
+  assert.equal((await state.openInvite('{}', false)).gateway, GW);
+  await state.openInvite('{}', true);
+  assert.deepEqual(calls.filter(c => c[0] === 'channel_invite').map(c => c[1].apply), [false, true]);
+  api.gatewayAPI.setCandidate(GW);
+  await state.startChannel(GW, 4000);
+  assert.equal((await api.default.getOrgInfo()).org_id, 'A');
+  assert.deepEqual(outside(), []);
+  await state.stopChannel(); revoked = true;
+  await state.startChannel(GW, 4000); await until(() => count('channel_forget') > 0);
+  assert.equal((await api.default.getOrgInfo()).detail, 'thu hồi');
+});

@@ -1,12 +1,20 @@
 // Xin và gia hạn chứng thư kết nối bảo mật (AI Platform: /api/channel). Khóa kênh do bộ kết nối giữ, giao diện chỉ chuyển chữ ký.
 // Điều kiện: AI Platform bật secure_channel, đã đăng nhập, thiết bị đã đăng ký FaceID. Thiếu điều kiện nào thì vẫn dùng HTTPS như trước.
 import iThunderAPI, { gatewayAPI, gatewayKind } from '../services/api';
-import { channelAddress, channelFetch, channelStatus, channelSupported, currentUser, forgetChannel, invokeChannel, onChannelChange, startChannel, stopChannel } from '../services/channelState';
+import { channelAddress, channelFetch, channelStatus, channelSupported, currentUser, forgetChannel, invokeChannel, onChannelChange, setChannelProblem, startChannel, stopChannel } from '../services/channelState';
 import { signWithDeviceKey } from './deviceKey';
 
 const CHECK_MS = 10 * 60 * 1000, BOOT_WAIT_MS = 4000, RETRY_MS = 2 * 60 * 1000;
 let running = null;
 let declined = '';   // phiên đăng nhập mà AI Platform đã trả lời là thiết bị chưa đủ điều kiện: không hỏi lại
+
+// Ở chế độ Đóng người dùng thấy lý do này; các chế độ khác vẫn dùng HTTPS
+const PROBLEMS = {
+  NO_DEVICE_KEY: 'Thiết bị này chưa đăng ký FaceID nên chưa có kết nối bảo mật. Hãy đăng xuất rồi đăng nhập lại và quét FaceID.',
+  CHANNEL_DEVICE_INACTIVE: 'Thiết bị này chưa đăng ký FaceID hoặc đã bị thu hồi nên chưa có kết nối bảo mật. Hãy đăng nhập lại và quét FaceID, hoặc liên hệ Quản trị viên.',
+  CHANNEL_FORBIDDEN: 'Vai trò của bạn chưa được dùng kết nối bảo mật. Hãy liên hệ Quản trị viên.',
+  CHANNEL_INVITE_USED: 'Tệp mời đã được dùng trên thiết bị khác. Hãy xin Quản trị viên tệp mời mới.',
+};
 
 const currentToken = () => { try { return localStorage.getItem('tara_token') || ''; } catch { return ''; } };
 
@@ -38,18 +46,21 @@ async function requestCertificate(gateway, token) {
 async function check() {
   const gateway = gatewayAPI.current(), token = currentToken();
   if (!token || gatewayKind(gateway) !== 'onclouds' || declined === token) return;
-  const org = await iThunderAPI.getOrgInfo();
+  // Hỏi qua kênh khi có, kể cả chặng đăng nhập: ở chế độ Đóng, các yêu cầu khác đang chờ chính lượt xin này
+  await startChannel(gateway, BOOT_WAIT_MS);
+  const org = await iThunderAPI.getOrgInfo(channelAddress(gateway) || gateway);
   if (org?.status !== 'SUCCESS') return;
   if (org.features?.secure_channel !== true) { await stopChannel(); return; }
   await startChannel(gateway);      // đang chạy thì chỉ đọc lại trạng thái: thời hạn trôi qua không tạo sự kiện
   const { gateway: active, renew, user } = channelStatus();
   if (active === gateway && !renew && user === currentUser()) return;
+  setChannelProblem('');
   let problem = await requestCertificate(gateway, token);
   if (problem === 'CHANNEL_REVOKED') {          // khóa cũ đã thu hồi mà thiết bị còn hiệu lực: xin bằng khóa mới
     await forgetChannel(gateway);
     problem = await requestCertificate(gateway, token);
   }
-  if (['CHANNEL_DEVICE_INACTIVE', 'CHANNEL_FORBIDDEN', 'NO_DEVICE_KEY'].includes(problem)) declined = token;
+  if (PROBLEMS[problem]) { declined = token; setChannelProblem(PROBLEMS[problem]); }
   if (problem) { console.warn('[Secure Channel] Chưa có chứng thư, dùng HTTPS:', problem); return; }
   if (channelStatus().gateway !== gateway) await startChannel(gateway);
 }
@@ -67,11 +78,12 @@ function ensure() {
 }
 
 // Kênh vừa cần chứng thư mới (hết hạn lúc máy ngủ, bị Contact Point từ chối, vừa bị thu hồi): xin ngay, không chờ lượt định kỳ
-let needed = false, lastTry = 0;
+let needed = 0, lastTry = 0;
 function onChange() {
   const { gateway, renew } = channelStatus();
-  const now = Boolean(gateway) && renew;
-  if (now && !needed && Date.now() - lastTry > RETRY_MS) { lastTry = Date.now(); ensure(); }
+  // 2: đã gọi được AI Gateway qua kênh. Lúc mới cần (1) mà kênh chưa nối thì ở chế độ Đóng chưa xin được, phải xin lại khi kênh nối xong
+  const now = !gateway || !renew ? 0 : channelAddress(gateway) ? 2 : 1;
+  if (now > needed && !running && Date.now() - lastTry > (now === 2 ? RETRY_MS / 4 : RETRY_MS)) { lastTry = Date.now(); ensure(); }
   needed = now;
 }
 

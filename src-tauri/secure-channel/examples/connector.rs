@@ -1,5 +1,5 @@
 //! Chạy bộ kết nối ngoài ứng dụng để thử. Mỗi dòng nhập là một lệnh, mỗi lệnh in một dòng JSON:
-//!   key | sign <tổ chức> <người dùng> <nonce> | save <tệp JSON> [người dùng] | start | status | stop | forget
+//!   invite <tệp mời> [xem] | key | sign <tổ chức> <người dùng> <nonce> | save <tệp JSON> [người dùng] | start | status | stop | forget
 //! connector <thư mục khóa> <https://ai-gateway> [CA thử .pem] [DNS thử IP:cổng]
 use secure_channel::{Connector, Options, Vault};
 use tokio::io::{AsyncBufReadExt, BufReader, stdin};
@@ -45,6 +45,7 @@ async fn main() {
             ["key"] => show(c.key(gateway)),
             ["sign", org, user, nonce] => show(c.sign(gateway, org, user, nonce)),
             ["save", file, user @ ..] => show(outside(|| c.save(gateway, user.first().unwrap_or(&""), serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap()))),
+            ["invite", file, look @ ..] => show(outside(|| c.invite(&std::fs::read_to_string(file).unwrap(), look.is_empty()))),
             ["start"] => show(c.start(gateway).await),
             ["status"] => show(Ok(c.status())),
             ["stop"] => { outside(|| c.stop()); show(Ok(())) }

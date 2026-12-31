@@ -226,6 +226,22 @@ export const iThunderAPI = {
     }
   },
 
+  // Mã trong Email thay cho liên kết kích hoạt / gia nhập (chế độ Đóng, features.email_code)
+  confirmEmailCode: async (email, code) => {
+    try {
+      const response = await authFetch(`${gatewayUrl()}/api/register/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code })
+      });
+      const data = await response.json().catch(() => ({}));
+      return response.ok ? data : { status: "FAIL", message: describeError(data, response.status) };
+    } catch (error) {
+      console.error("[iThunder API] Lỗi xác nhận mã trong Email:", error);
+      return { status: "FAIL", message: "Không kết nối được AI Gateway để xác nhận mã." };
+    }
+  },
+
   // Tài khoản hợp lệ (PassCode đúng) nhưng chưa thuộc Tổ chức: /api/auth/login trả JOIN_REQUIRED kèm join_token.
   // Người dùng đồng ý => Backend gửi liên kết xác nhận trở thành Khách (visitor) tới Email đăng ký của tài khoản.
   requestJoin: async (joinToken) => {
@@ -259,8 +275,10 @@ export const iThunderAPI = {
     const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
     try {
       const response = await gatewayFetch(`${base}/api/org/info`, { method: "GET", signal: controller.signal });
-      if (!response.ok) return { status: "FAIL", detail: `Địa chỉ này chưa phải AI Gateway của iThunder AI OS (HTTP ${response.status}).` };
       const data = await response.json().catch(() => null);
+      // Chế độ Đóng, tệp mời hết hạn, thiết bị bị thu hồi: đúng địa chỉ nhưng chưa vào được, lý do nằm trong câu trả lời
+      if (response.status === 403 && /^CHANNEL_/.test(data?.code || "")) return { status: "FAIL", code: data.code, detail: data.message };
+      if (!response.ok) return { status: "FAIL", detail: `Địa chỉ này chưa phải AI Gateway của iThunder AI OS (HTTP ${response.status}).` };
       if (data?.status !== "SUCCESS" || !data.org_id) return { status: "FAIL", detail: "Địa chỉ này chưa phải AI Gateway của iThunder AI OS." };
       return data;
     } catch (error) {
@@ -840,6 +858,10 @@ export const identityAPI = {
   deleteUserFacePhotos: (uidNumber, ids) => identitySend("POST", `${uidPath(uidNumber)}/faceid/photos/delete`, { ids }, "xóa ảnh FaceID"),
   // Bắt buộc Xác thực FaceID bằng Liveness ở mọi lần đăng nhập => { liveness: { required, updated_by, updated_at }, message }
   setUserFaceLiveness: (uidNumber, required) => identitySend("PUT", `${uidPath(uidNumber)}/faceid/liveness`, { required }, "cập nhật yêu cầu Liveness"),
+  // Tệp mời vào kết nối bảo mật (/api/channel/invites): { invites, max_days }; tạo trả { file_name, invite }
+  listInvites: () => stepUpSend("/api/channel/invites", "GET", undefined, "truy vấn tệp mời"),
+  createInvite: (days, note) => stepUpSend("/api/channel/invites", "POST", { days, note }, "cấp tệp mời"),
+  revokeInvite: (id) => stepUpSend(`/api/channel/invites/${encodeURIComponent(id)}/revoke`, "POST", {}, "thu hồi tệp mời"),
   getUserFaceDevices: (uidNumber) => identityGet(`${uidPath(uidNumber)}/faceid/devices`, "truy vấn thiết bị FaceID"),
   setUserFaceDevice: (uidNumber, id, revoked) => identitySend("POST", `${uidPath(uidNumber)}/faceid/devices/${encodeURIComponent(id)}`, { revoked }, "cập nhật thiết bị FaceID"),
   getMyFaceDevices: () => identityGet("/me/faceid/devices", "truy vấn thiết bị FaceID của bạn"),

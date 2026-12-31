@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { CLIENT_APP } from './gatewayUtils';
 import { useState } from 'react';
+import EmailCodeForm from './EmailCodeForm';
 import { GatewayAddressForm, GatewayOrgCard } from './GatewayWidgets';
 
 export default function LoginScreen({ acceptJoinOffer, activeGateway, connectGateway, errorMessage, handlePasscodeSubmit, isLoading, joinOffer, loadOrgInfo, onShowApps, orgInfo, passcode, setErrorMessage, setJoinOffer, setPasscode, setViewState }) {
@@ -57,6 +58,7 @@ export default function LoginScreen({ acceptJoinOffer, activeGateway, connectGat
                 {joinOffer.sent ? <ShieldCheck size={14} className="shrink-0 mt-0.5 text-emerald-400" /> : <UserPlus size={14} className="shrink-0 mt-0.5 text-amber-400" />}
                 <span>{joinOffer.message}</span>
               </div>
+              {joinOffer.sent && joinOffer.code && <EmailCodeForm onDone={(message) => setJoinOffer({ ...joinOffer, code: false, message })} />}
               {errorMessage && (
                 <div className="p-3.5 bg-red-950/40 border border-red-500/60 text-red-200 text-xs rounded-xl flex items-start gap-2 leading-relaxed font-medium">
                   <CircleAlert size={14} className="shrink-0 mt-0.5 text-red-400" />
