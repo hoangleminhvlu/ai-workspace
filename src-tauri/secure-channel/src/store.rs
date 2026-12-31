@@ -250,6 +250,10 @@ impl Store {
         Self { dir: dir.into(), vault }
     }
 
+    pub fn retry(&self) {
+        self.vault.retry();
+    }
+
     fn path(&self, gateway: &str) -> PathBuf {
         let name: String = Sha256::digest(gateway.as_bytes()).iter().take(16).map(|b| format!("{b:02x}")).collect();
         self.dir.join(format!("{name}.key"))
@@ -266,7 +270,7 @@ impl Store {
         let fail = |e: std::io::Error| Error::new(format!("Không lưu được khóa kênh: {e}"));
         std::fs::create_dir_all(&self.dir).map_err(fail)?;
         let raw = serde_json::to_vec(rec).map_err(|e| Error::new(e.to_string()))?;
-        let sealed = self.vault.seal(&raw).ok_or_else(|| Error::new("Máy không có nơi cất khóa để giữ khóa kênh"))?;
+        let sealed = self.vault.seal(&raw).ok_or_else(|| Error::new("Không mở được kho khóa của máy để giữ khóa kênh. Hãy thử lại và mở khóa khi được hỏi"))?;
         let path = self.path(&rec.gateway);
         let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
         write_private(&tmp, &sealed).and_then(|_| std::fs::rename(&tmp, &path)).map_err(|e| {

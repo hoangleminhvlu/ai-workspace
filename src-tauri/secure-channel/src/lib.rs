@@ -346,6 +346,9 @@ impl Connector {
 
     /// Nhập tệp mời: máy chưa có chứng thư vào được cổng đăng nhập của AI Gateway ghi trong tệp. `apply` false: chỉ đọc và kiểm, để hỏi trước.
     pub fn invite(&self, text: &str, apply: bool) -> Result<Invited> {
+        if !apply {
+            self.store.retry(); // mỗi lần người dùng chọn tệp thì kho khóa được hỏi lại một lần
+        }
         let invite = Invite::parse(text)?;
         https_host(&invite.gateway).ok_or_else(|| Error::new("Địa chỉ AI Gateway trong tệp mời không hợp lệ"))?;
         let info = Invited { gateway: invite.gateway.clone(), org_id: invite.org_id.clone(), org_name: invite.org_name.clone() };
