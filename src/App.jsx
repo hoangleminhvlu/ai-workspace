@@ -42,7 +42,6 @@ export default function App() {
   const [passcode, setPasscode] = useState('');
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
-  const [clientIp, setClientIp] = useState('127.0.0.1');
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   // PassCode đúng nhưng tài khoản chưa thuộc Tổ chức: { token, message, orgName, sent } để đề nghị đăng ký trở thành Khách
@@ -312,14 +311,6 @@ export default function App() {
     }
   });
   useEffect(() => { restoreSession(); }, [restoreSession]);
-
-  useEffect(() => {
-    // Thu thập IP máy trạm tự động
-    fetch('https://api.ipify.org?format=json')
-      .then(res => res.json())
-      .then(data => setClientIp(data.ip))
-      .catch(() => console.warn("[iThunder] Sử dụng IP mạng nội bộ dự phòng."));
-  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -641,7 +632,8 @@ export default function App() {
       const response = await gatewayFetch(`${getGatewayConfig().httpUrl}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode: passcode, clientIp: clientIp })
+        // clientIp: AI Platform bắt buộc có trường này nhưng tự lấy IP từ kết nối, không dùng giá trị máy trạm khai
+        body: JSON.stringify({ passcode: passcode, clientIp: '127.0.0.1' })
       });
 
       const res = await response.json();

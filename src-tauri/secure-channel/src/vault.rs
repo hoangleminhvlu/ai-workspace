@@ -72,6 +72,7 @@ mod linux {
     use secret_service::blocking::SecretService as Service;
     use std::collections::HashMap;
     use std::sync::Mutex;
+    use std::sync::mpsc::RecvTimeoutError;
     use std::time::Duration;
 
     const LABEL: &str = "iThunder AI Workspace: khóa kết nối bảo mật";
@@ -81,17 +82,27 @@ mod linux {
 
     /// Tệp khóa kênh mã hóa AES-256-GCM; khóa mã hóa nằm trong kho khóa của người đang đăng nhập (Secret Service).
     #[derive(Default)]
-    pub struct SecretService(Mutex<Option<[u8; 32]>>);
+    pub struct SecretService(Mutex<Saved>);
+
+    #[derive(Default)]
+    enum Saved {
+        #[default]
+        Unknown,
+        Key([u8; 32]),
+        /// Người dùng đã bấm Hủy hoặc bỏ qua hộp hỏi mật khẩu: không hỏi lại tới khi mở lại ứng dụng, dùng HTTPS như trước
+        Refused,
+    }
 
     /// D-Bus chạy ở luồng riêng: lệnh có thể được gọi từ trong tokio, và hộp hỏi mật khẩu có thể chờ lâu
-    fn fetch(create: bool) -> Option<[u8; 32]> {
+    fn fetch(create: bool) -> Saved {
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
             let _ = tx.send(talk(create));
         });
         match rx.recv_timeout(PROMPT_WAIT) {
-            Ok(Ok(key)) => key,
-            _ => None,
+            Ok(Ok(Some(key))) => Saved::Key(key),
+            Ok(Err(secret_service::Error::Prompt)) | Err(RecvTimeoutError::Timeout) => Saved::Refused,
+            _ => Saved::Unknown,
         }
     }
 
@@ -141,11 +152,18 @@ mod linux {
 
     impl SecretService {
         fn key(&self, create: bool) -> Option<[u8; 32]> {
+            self.key_from(|| fetch(create))
+        }
+
+        fn key_from(&self, fetch: impl FnOnce() -> Saved) -> Option<[u8; 32]> {
             let mut saved = self.0.lock().unwrap_or_else(|e| e.into_inner());
-            if saved.is_none() {
-                *saved = fetch(create);
+            if matches!(*saved, Saved::Unknown) {
+                *saved = fetch();
             }
-            *saved
+            match *saved {
+                Saved::Key(key) => Some(key),
+                _ => None,
+            }
         }
     }
 
@@ -172,6 +190,18 @@ mod linux {
             *sealed.last_mut().unwrap() ^= 1;
             assert!(decrypt(&a, &sealed).is_none());
             assert!(decrypt(&a, b"ngan").is_none());
+        }
+
+        #[test]
+        fn asks_again_only_when_nobody_refused() {
+            let vault = SecretService::default();
+            assert_eq!(vault.key_from(|| Saved::Unknown), None); // chưa có kho khóa hoặc chưa có khóa: lần sau xem lại
+            assert_eq!(vault.key_from(|| Saved::Key([7; 32])), Some([7; 32]));
+            assert_eq!(vault.key_from(|| panic!("đã có khóa")), Some([7; 32]));
+
+            let vault = SecretService::default();
+            assert_eq!(vault.key_from(|| Saved::Refused), None);
+            assert_eq!(vault.key_from(|| panic!("đã từ chối thì không hỏi lại")), None);
         }
     }
 }
