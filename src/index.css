@@ -159,6 +159,15 @@ body { font-size: calc(1rem * var(--font-scale)); }
 .text-\[13px\] { font-size: calc(13px * var(--font-scale)); }
 .text-\[15px\] { font-size: calc(15px * var(--font-scale)); }
 
+/* iPhone tự phóng to cả trang khi chạm vào ô nhập có chữ nhỏ hơn 16px, đẩy nội dung ra ngoài mép và không tự thu lại: các ô này
+   dùng cỡ 16px. Ô chữ lớn (PassCode, mã xác nhận) giữ nguyên. Chỉ iOS có -webkit-touch-callout; iPad không tự phóng to nên giới hạn
+   ở cỡ điện thoại (dọc hoặc xoay ngang). */
+@supports (-webkit-touch-callout: none) {
+  @media (width < 48rem), (height < 31.25rem) {
+    :is(input, select, textarea):not(.text-lg, .text-xl, .text-2xl) { font-size: max(16px, calc(1rem * var(--font-scale))); }
+  }
+}
+
 body {
   background-color: var(--bg-workspace);
   color: var(--text-main);

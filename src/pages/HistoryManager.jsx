@@ -28,6 +28,14 @@ export default function HistoryManager() {
   const [selected, setSelected] = useState(null);
   const [messages, setMessages] = useState(null);       // null: đang tải | [] | [...]
   const detailRequestRef = useRef(0);
+  const detailRef = useRef(null);
+  const selectedId = selected?.thread_id;
+  const detailLoading = messages === null;
+
+  // Màn hình hẹp: nội dung phiên nằm dưới danh sách, chọn phiên thì đưa tới đó (đưa lại khi tải xong: lúc đang tải trang chưa đủ cao)
+  useEffect(() => {
+    if (selectedId && window.matchMedia('(max-width: 1023px)').matches) detailRef.current?.scrollIntoView({ block: 'start' });
+  }, [selectedId, detailLoading]);
 
   useEffect(() => {
     iThunderAPI.getCollections().then(data => Array.isArray(data) && setStores(data)).catch(() => {});
@@ -116,8 +124,9 @@ export default function HistoryManager() {
           <Button icon={RefreshCw} onClick={() => setReloadKey(k => k + 1)}>Làm mới</Button>
         </div>
 
-        <div className="flex-1 min-h-0 grid gap-3 lg:grid-cols-[minmax(18rem,26rem)_1fr]">
-          <section className="min-h-0 flex flex-col gap-1.5 lg:overflow-y-auto" aria-label="Danh sách phiên">
+        {/* Màn hình hẹp: hai khung xếp chồng, cả trang cuộn; chỉ từ khổ lg mỗi khung mới cuộn riêng */}
+        <div className="flex-1 lg:min-h-0 grid gap-3 grid-cols-1 lg:grid-cols-[minmax(18rem,26rem)_minmax(0,1fr)]">
+          <section className="lg:min-h-0 flex flex-col gap-1.5 lg:overflow-y-auto" aria-label="Danh sách phiên">
             {result === null && !notice && <p className="text-xs text-fg-subtle italic py-4 text-center">Đang tải...</p>}
             {result && items.length === 0 && (
               <p className="text-xs text-fg-subtle italic py-4 text-center">{q || domain ? 'Không có phiên nào phù hợp.' : 'Chưa có phiên hội thoại nào được lưu.'}</p>
@@ -147,7 +156,7 @@ export default function HistoryManager() {
             })}
           </section>
 
-          <section className="min-h-[16rem] border border-line rounded-2xl bg-panel flex flex-col overflow-hidden" aria-label="Nội dung phiên">
+          <section ref={detailRef} className="min-h-[16rem] border border-line rounded-2xl bg-panel flex flex-col overflow-hidden" aria-label="Nội dung phiên">
             {!selected ? (
               <div className="flex-1 flex flex-col items-center justify-center gap-2 text-fg-subtle p-6 text-center">
                 <History size={28} />
