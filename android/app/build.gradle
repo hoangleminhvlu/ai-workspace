@@ -16,8 +16,8 @@ android {
         applicationId "vn.aitech.aiworkspace"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 61230
-        versionName "6.12.30"
+        versionCode 70101
+        versionName "7.1.1"
         // Chỉ để thử LOCAL trên trình giả lập: ./gradlew -PchannelTestDns=<IP>:<cổng>, kèm CHANNEL_FEATURES=channel-test khi build .so
         buildConfigField "String", "CHANNEL_TEST_DNS", "\"${project.findProperty('channelTestDns') ?: ''}\""
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
