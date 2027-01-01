@@ -46,7 +46,7 @@
       box.textContent = Object.keys(out).map(function (k) { return k + ': ' + out[k]; }).join('\n');
       document.body.appendChild(box);
       var body = JSON.stringify(out);
-      [LOOP, LAN].forEach(function (u) { try { fetch(u + '/report', { method: 'POST', body: body, mode: 'no-cors' }).catch(function () {}); } catch (e) {} });
+      [LOOP, LAN].forEach(function (u) { try { fetch(u + '/report', { method: 'POST', body: body, mode: 'no-cors' }).catch(function () { /* máy chủ chẩn đoán không chạy: bỏ qua */ }); } catch { /* fetch không có: bỏ qua */ } });
     });
   }, 8000);
 })();
