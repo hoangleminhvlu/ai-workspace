@@ -16,7 +16,7 @@ Trung tâm AI-TECH (AI-TECH Center), Trường Đại học Văn Lang - đóng g
        Tài liệu này
 
 2. BẠN CẦN CHUẨN BỊ
-   - Máy tính Linux 64-bit (x86_64) có giao diện đồ họa: Ubuntu 22.04, Debian 12 trở lên hoặc tương đương,
+   - Máy tính Linux 64-bit ({{ARCH}}) có giao diện đồ họa: Ubuntu 22.04, Debian 12 trở lên hoặc tương đương,
      có camera (để quét khuôn mặt FaceID khi hệ thống yêu cầu).
    - Địa chỉ AI Gateway của Tổ chức do Quản trị viên của Tổ chức cung cấp: qua Internet (https://...)
      hoặc trong mạng nội bộ (http://IP-nội-bộ:cổng).
@@ -31,6 +31,10 @@ Trung tâm AI-TECH (AI-TECH Center), Trường Đại học Văn Lang - đóng g
        chmod +x {{APPIMAGE_FILE}}
        ./{{APPIMAGE_FILE}}
      Nếu báo thiếu FUSE (Ubuntu 22.04 trở lên): sudo apt install libfuse2 (Ubuntu 24.04: libfuse2t64).
+   Gói x86_64 (amd64) dành cho máy Intel, AMD; gói aarch64 (arm64) dành cho máy ARM64 như NVIDIA DGX Spark (DGX OS).
+     Xem kiến trúc của máy: uname -m. Cài trên DGX Spark nên dùng Cách A.
+     DGX Spark: ứng dụng tự tắt bộ dựng DMA-BUF của WebKitGTK để tránh cửa sổ trắng. Muốn bật lại để thử:
+       WEBKIT_DISABLE_DMABUF_RENDERER=0 ai-workspace
    Chỉ dùng tệp nhận từ trang GitHub chính thức của Trung tâm AI-TECH hoặc từ Quản trị viên của Tổ chức.
 
 4. LẦN ĐẦU SỬ DỤNG

@@ -5,7 +5,7 @@ Cùng một mã nguồn React/Vite (`src/`) được đóng gói thành:
 | Nền tảng | Công nghệ | Thư mục | Build trong WSL |
 |---|---|---|---|
 | Windows 11 | Tauri 2 (WebView2) | `src-tauri/` | Có, biên dịch chéo bằng `cargo-xwin` |
-| Linux x86_64 (Ubuntu 22.04, Debian 12 trở lên) | Tauri 2 (WebKitGTK 4.1): AppImage, .deb | `src-tauri/` | Có, để thử; bản phát hành build trên GitHub Actions (`.github/workflows/linux.yml`, Ubuntu 22.04) |
+| Linux x86_64, ARM64 (Ubuntu 22.04, Debian 12 trở lên; DGX OS) | Tauri 2 (WebKitGTK 4.1): AppImage, .deb | `src-tauri/` | Có, để thử; bản phát hành build trên GitHub Actions (`.github/workflows/linux.yml`, Ubuntu 22.04) |
 | Android | Capacitor 8 | `android/` | Có (JDK 21 + Android SDK 36) |
 | iOS, iPadOS | Capacitor 8 | `ios/` | Không: build trên GitHub Actions (`.github/workflows/apple.yml`) |
 | macOS 11+ (Apple Silicon, Intel) | Tauri 2 (WKWebView) | `src-tauri/` | Không: build trên GitHub Actions |
@@ -134,12 +134,16 @@ Developer ID (`src-tauri/Entitlements.plist`: camera, micro, mạng) và notariz
   mặc định.
 - Khóa thiết bị (CryptoKey trong IndexedDB) cần dịch vụ khóa của máy (GNOME Keyring / libsecret); không có thì ứng dụng
   quét FaceID theo kiểu kiểm tra người thật như bản Web.
-- **Bản phát hành build trên CI** (`.github/workflows/linux.yml`, máy `ubuntu-22.04`, glibc 2.35), chạy khi đẩy nhánh
+- **Bản phát hành build trên CI** (`.github/workflows/linux.yml`, máy `ubuntu-22.04` và `ubuntu-22.04-arm`, glibc 2.35), chạy khi đẩy nhánh
   `linux-*`, khi PR sửa `src-tauri/`…, hoặc Run workflow. Gói build trong WSL Ubuntu 26.04 cần glibc mới hơn, không chạy trên
-  Ubuntu 22.04, 24.04 của người dùng. Artifact `linux-x86_64` (giữ 14 ngày): AppImage, .deb, `SHA256SUMS.txt`, `glibc.txt`,
+  Ubuntu 22.04, 24.04 của người dùng. Artifact `linux-x86_64`, `linux-aarch64` (giữ 14 ngày): AppImage, .deb, `SHA256SUMS.txt`, `glibc.txt`,
   thông tin gói, ảnh chụp ứng dụng (Xvfb) và kết quả chẩn đoán (`diag.js` như bản Apple, chỉ trong bản chạy thử).
 - Đóng gói phát hành: tải artifact rồi `LINUX_DIR=<thư mục> bash scripts/native/release.sh --linux` (kiểm tra glibc
   <= 2.35, tạo `…-Linux.zip` gồm AppImage, .deb, TL1, `HUONG_DAN_CAI_DAT.txt`, `SHA256SUMS.txt` xuống dòng LF).
+- **ARM64 (NVIDIA DGX Spark)**: `LINUX_DIR=<thư mục> bash scripts/native/release.sh --linux-arm64`, ra `…-Linux-arm64.zip`. Build
+  ngay trên DGX Spark để thử: `npm run linux:build`. CI cài và mở gói ARM64 trên Ubuntu 24.04 (nền của DGX OS), không có GPU.
+  Trên ARM64 có driver NVIDIA, `linux_graphics` (`src-tauri/src/lib.rs`) đặt `WEBKIT_DISABLE_DMABUF_RENDERER=1` để tránh cửa
+  sổ trắng; đặt sẵn biến này thì ứng dụng giữ giá trị của người dùng.
 - Thư viện build (sudo): `libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf file`.
   Người dùng cuối: gói .deb tự kéo `libwebkit2gtk-4.1-0`; AppImage cần `libfuse2` (Ubuntu 24.04: `libfuse2t64`).
 

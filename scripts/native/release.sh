@@ -11,6 +11,7 @@
 #                   release/<phiên bản>-Linux/  và  release/iThunder-AI-Workspace-<phiên bản>-Linux.zip
 #                   Lấy AppImage, .deb từ LINUX_DIR = thư mục tải về từ CI (workflow linux.yml, artifact linux-x86_64,
 #                   build trên Ubuntu 22.04): bản build trong WSL Ubuntu 26.04 cần glibc mới, không chạy trên máy cũ hơn.
+#   --linux-arm64   như --linux, cho máy ARM64 (NVIDIA DGX Spark): artifact linux-aarch64, ra ...-Linux-arm64.zip
 #   --copy-windows  chép thêm bộ phát hành vào thư mục Downloads của người dùng Windows
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
@@ -19,17 +20,21 @@ cd "$ROOT"
 WINDOWS_ONLY=0
 ANDROID_ONLY=0
 LINUX_ONLY=0
+LINUX_ARCH=x86_64
+LINUX_DEB=amd64
+LINUX_SUFFIX=Linux
 COPY_WINDOWS=0
 for arg in "$@"; do
   case "$arg" in
     --windows) WINDOWS_ONLY=1 ;;
     --android) ANDROID_ONLY=1 ;;
     --linux) LINUX_ONLY=1 ;;
+    --linux-arm64) LINUX_ONLY=1; LINUX_ARCH=aarch64; LINUX_DEB=arm64; LINUX_SUFFIX=Linux-arm64 ;;
     --copy-windows) COPY_WINDOWS=1 ;;
     *) echo "Tham số không hợp lệ: $arg"; exit 2 ;;
   esac
 done
-[ $((WINDOWS_ONLY + ANDROID_ONLY + LINUX_ONLY)) -gt 1 ] && { echo "Chỉ chọn một trong --windows, --android, --linux"; exit 2; }
+[ $((WINDOWS_ONLY + ANDROID_ONLY + LINUX_ONLY)) -gt 1 ] && { echo "Chỉ chọn một trong --windows, --android, --linux, --linux-arm64"; exit 2; }
 
 VERSION=$(node -p "require('./package.json').version")
 NAME="iThunder-AI-Workspace-$VERSION"
@@ -46,18 +51,19 @@ if [ "$WINDOWS_ONLY$ANDROID_ONLY$LINUX_ONLY" != 000 ]; then
 fi
 
 if [ "$LINUX_ONLY" = 1 ]; then
-  OUT="$ROOT/release/$VERSION-Linux"
-  ZIP="$NAME-Linux.zip"
-  APPIMAGE_FILE="$NAME-Linux-x86_64.AppImage"
-  DEB_FILE="$NAME-Linux-amd64.deb"
+  OUT="$ROOT/release/$VERSION-$LINUX_SUFFIX"
+  ZIP="$NAME-$LINUX_SUFFIX.zip"
+  APPIMAGE_FILE="$NAME-Linux-$LINUX_ARCH.AppImage"
+  DEB_FILE="$NAME-Linux-$LINUX_DEB.deb"
   [ -n "${LINUX_DIR:-}" ] || { echo "Đặt LINUX_DIR = thư mục AppImage, .deb tải từ CI, vd:"
-    echo "  gh run download <số lần chạy> -n linux-x86_64 -D /tmp/linux && LINUX_DIR=/tmp/linux $0 --linux"; exit 2; }
-  APPIMAGE_SRC="$(ls "$LINUX_DIR"/*"$VERSION"*.AppImage | head -1)"
-  DEB_SRC="$(ls "$LINUX_DIR"/*"$VERSION"*.deb | head -1)"
+    echo "  gh run download <số lần chạy> -n linux-$LINUX_ARCH -D /tmp/linux && LINUX_DIR=/tmp/linux $0 $*"; exit 2; }
+  APPIMAGE_SRC="$(ls "$LINUX_DIR"/*"$VERSION"*"$LINUX_ARCH".AppImage | head -1)"
+  DEB_SRC="$(ls "$LINUX_DIR"/*"$VERSION"*"$LINUX_DEB".deb | head -1)"
   [ -f "$APPIMAGE_SRC" ] && [ -f "$DEB_SRC" ] || { echo "Không thấy AppImage, .deb bản $VERSION trong $LINUX_DIR"; exit 1; }
+  [ "$(dpkg-deb -f "$DEB_SRC" Architecture)" = "$LINUX_DEB" ] || { echo "Gói .deb không phải kiến trúc $LINUX_DEB"; exit 1; }
   # Gói build trên máy CI cũ (Ubuntu 22.04, glibc 2.35): bản build trong WSL mới hơn sẽ không chạy trên máy người dùng
   NEED=$(dpkg-deb --fsys-tarfile "$DEB_SRC" | tar -xO --wildcards '*usr/bin/*' | strings | grep -oP '^GLIBC_\K[0-9.]+' | sort -V | tail -1)
-  echo "== Linux $VERSION + TL1 bản $TL1_VERSION (cần glibc ${NEED:-?})"
+  echo "== Linux $LINUX_ARCH $VERSION + TL1 bản $TL1_VERSION (cần glibc ${NEED:-?})"
   [ -n "$NEED" ] && [ "$(printf '%s\n' "$NEED" 2.35 | sort -V | tail -1)" != 2.35 ] && { echo "Gói cần glibc $NEED > 2.35: hãy dùng bản build từ CI"; exit 1; }
   rm -rf "${OUT:?}"
   mkdir -p "$OUT"
@@ -66,7 +72,7 @@ if [ "$LINUX_ONLY" = 1 ]; then
   cp "$DEB_SRC" "$OUT/$DEB_FILE"
   cp "$TL1_PDF" "$OUT/$TL1_FILE"
   # Tệp cho người dùng Linux: giữ xuống dòng LF để sha256sum -c đọc được
-  sed -e "s|{{VERSION}}|$VERSION|g" -e "s|{{DATE}}|$(date +%d/%m/%Y)|g" -e "s|{{APPIMAGE_FILE}}|$APPIMAGE_FILE|g" \
+  sed -e "s|{{ARCH}}|$LINUX_ARCH|g" -e "s|{{VERSION}}|$VERSION|g" -e "s|{{DATE}}|$(date +%d/%m/%Y)|g" -e "s|{{APPIMAGE_FILE}}|$APPIMAGE_FILE|g" \
       -e "s|{{DEB_FILE}}|$DEB_FILE|g" -e "s|{{TL1_FILE}}|$TL1_FILE|g" -e "s|{{TL1_VERSION}}|$TL1_VERSION|g" \
       scripts/native/release/HUONG_DAN_CAI_DAT_LINUX.txt > "$OUT/HUONG_DAN_CAI_DAT.txt"
   (cd "$OUT" && sha256sum "$APPIMAGE_FILE" "$DEB_FILE" "$TL1_FILE" > SHA256SUMS.txt)

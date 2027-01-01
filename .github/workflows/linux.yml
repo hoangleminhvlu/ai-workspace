@@ -1,6 +1,7 @@
 # Build AI Workspace cho Linux (Tauri: AppImage + .deb) trên Ubuntu 22.04 của GitHub.
 # Build trên hệ cũ nhất còn hỗ trợ (glibc 2.35) để gói chạy được trên Ubuntu 22.04, 24.04, Debian 12 trở lên; bản build
-# trong WSL Ubuntu 26.04 cần glibc mới hơn. Chưa ký số. Xem docs/NATIVE_APPS.md, mục Linux.
+# trong WSL Ubuntu 26.04 cần glibc mới hơn. Hai kiến trúc: x86_64 và ARM64 (NVIDIA DGX Spark, DGX OS = Ubuntu 24.04);
+# AppImage ARM64 phải build trên máy ARM64, không biên dịch chéo được. Chưa ký số. Xem docs/NATIVE_APPS.md, mục Linux.
 name: Linux (AppImage, deb)
 
 on:
@@ -28,8 +29,14 @@ env:
 
 jobs:
   linux:
-    name: Linux x86_64 (Ubuntu 22.04, chưa ký)
-    runs-on: ubuntu-22.04
+    name: Linux ${{ matrix.arch }} (Ubuntu 22.04, chưa ký)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, deb: amd64, os: ubuntu-22.04 }
+          - { arch: aarch64, deb: arm64, os: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -41,7 +48,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev \
-            librsvg2-dev patchelf file xvfb imagemagick dbus-x11 gnome-keyring
+            librsvg2-dev patchelf file xdg-utils xvfb imagemagick dbus-x11 gnome-keyring
       - name: Rust
         run: |
           rustup toolchain install stable --profile minimal
@@ -52,8 +59,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             src-tauri/target
-          key: linux-cargo-${{ hashFiles('src-tauri/Cargo.lock') }}
-          restore-keys: linux-cargo-
+          key: linux-${{ matrix.arch }}-cargo-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: linux-${{ matrix.arch }}-cargo-
       - run: npm ci
       - name: Build AppImage và .deb
         # Cache src-tauri/target (restore-keys) có thể còn gói của phiên bản trước: xóa để out/ chỉ nhận đúng một tệp mỗi loại
@@ -65,8 +72,9 @@ jobs:
           V=$(node -p 'require("./package.json").version')
           B=src-tauri/target/release/bundle
           mkdir -p out
-          cp "$B"/appimage/*.AppImage "out/iThunder-AI-Workspace-$V-Linux-x86_64.AppImage"
-          cp "$B"/deb/*.deb "out/iThunder-AI-Workspace-$V-Linux-amd64.deb"
+          cp "$B"/appimage/*.AppImage "out/iThunder-AI-Workspace-$V-Linux-${{ matrix.arch }}.AppImage"
+          cp "$B"/deb/*.deb "out/iThunder-AI-Workspace-$V-Linux-${{ matrix.deb }}.deb"
+          [ "$(dpkg-deb -f out/*.deb Architecture)" = "${{ matrix.deb }}" ] || { echo "Gói .deb sai kiến trúc"; exit 1; }
           dpkg-deb -I out/*.deb | tee out/deb-info.txt
           dpkg-deb -c out/*.deb >> out/deb-info.txt
           # glibc cao nhất mà chương trình cần (phải <= 2.35 để chạy trên Ubuntu 22.04)
@@ -108,6 +116,45 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: linux-x86_64
+          name: linux-${{ matrix.arch }}
           path: out/
+          retention-days: 14
+
+  # Cài và mở đúng tệp phát hành trên Ubuntu 24.04 ARM64, nền của DGX OS (máy CI không có GPU NVIDIA)
+  dgx:
+    name: Chạy thử trên Ubuntu 24.04 ARM64
+    needs: linux
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-aarch64
+          path: pkg
+      - name: Cài .deb và công cụ chạy thử
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ./pkg/*.deb xvfb imagemagick dbus-x11 gnome-keyring
+      - name: Mở .deb và AppImage, mỗi bản phải còn chạy sau 20 giây
+        run: |
+          mkdir -p shots
+          chmod +x pkg/*.AppImage
+          BIN=$(dpkg -L "$(dpkg-deb -f pkg/*.deb Package)" | grep '^/usr/bin/.' | head -1)
+          ldd "$BIN" | grep 'not found' && { echo "Thiếu thư viện"; exit 1; }
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          try() {
+            xvfb-run -a -s "-screen 0 1366x860x24" dbus-run-session -- bash -c '
+              "$2" > "shots/$1.log" 2>&1 & P=$!
+              sleep 20
+              import -window root "shots/$1.png"
+              kill -0 $P && { kill $P; exit 0; }
+              exit 1' _ "$1" "$2" || { echo "$1 không chạy được"; cat "shots/$1.log"; return 1; }
+          }
+          try deb "$BIN"
+          try appimage "$(ls "$PWD"/pkg/*.AppImage)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dgx-ubuntu-24.04
+          path: shots/
           retention-days: 14
