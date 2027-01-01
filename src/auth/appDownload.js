@@ -1,6 +1,7 @@
 // Khuyến nghị dùng ứng dụng Windows Desktop / Android Mobile trước khi đăng nhập bằng trình duyệt (Web App).
 // Web luôn phải kiểm tra người thật (FaceID Liveness); ứng dụng có khóa thiết bị nên chỉ cần nhìn thẳng (xem deviceKey.js).
 import { clientKind } from '../services/api';
+import { DGX } from '../dgx/edition';
 
 // releases/latest: GitHub tự chuyển tới bản phát hành mới nhất (tên tệp ZIP có số phiên bản nên không gắn cứng vào mã nguồn)
 export const RELEASE_URL = 'https://github.com/hoangleminhvlu/ai-workspace/releases/latest';
@@ -12,7 +13,7 @@ export const TL1_PDF_URL = 'https://github.com/hoangleminhvlu/ai-os-reference/ra
 const NOTICE_KEY = 'tara_web_notice';
 
 // Chỉ nhắc trên trình duyệt; người dùng đã chọn "Tiếp tục bằng Web App" thì không nhắc lại trong cùng thẻ (tab)
-export const isWebClient = () => clientKind() === 'web';
+export const isWebClient = () => !DGX && clientKind() === 'web';
 
 // Web App đã đóng: trình duyệt chỉ thấy trang giới thiệu + tải ứng dụng (WebPortal), không đăng nhập được.
 // Mở lại cho một Tổ chức bằng WEB_APP_ACCESS: true trong window.TARA_CONFIG (index.html trên máy chủ Web của Tổ chức đó).

@@ -22,6 +22,10 @@ const EduClassPage = React.lazy(() => import('./pages/edu/ClassPage')); // Một
 import CommProvider from './comm/CommProvider'; // Kết nối /ws/comm dùng chung: cuộc gọi đến đổ chuông ở mọi trang
 import CompactTabBar from './mobile/CompactTabBar'; // Giao diện gọn (điện thoại): thanh tab dưới cùng
 import StepUpHost from './auth/StepUpHost';   // hộp thoại nhập lại PassCode dùng chung (HTTP 428)
+import DgxRail from './dgx/DgxRail';
+import AdminHome from './dgx/AdminHome';
+import { isAdminSession } from './dgx/adminConsole';
+import { DGX } from './dgx/edition';
 import DesktopOnlyRoute from './mobile/DesktopOnly'; // Trang quản trị: thẻ "dùng trên máy tính" trong giao diện gọn
 
 // --- RÀO CHẮN BẢO MẬT PHÂN QUYỀN (ROUTER GUARD) ---
@@ -42,6 +46,9 @@ const MonitorRoute = ({ children }) => {
   try { role = JSON.parse(localStorage.getItem("tara_user") || "null")?.userRole || ''; } catch { /* phiên hỏng */ }
   return ['admin', 'manager'].includes(role) ? <ProtectedRoute>{children}</ProtectedRoute> : <Navigate to="/" replace />;
 };
+
+// Trang Quản trị AI Platform (bản DGX Spark): đọc vai trò mỗi lần mở trang, không phải lúc dựng danh sách trang (khi đó chưa đăng nhập)
+const AdminRoute = ({ children }) => (isAdminSession() ? <ProtectedRoute>{children}</ProtectedRoute> : <Navigate to="/" replace />);
 
 // Bản Giáo dục: chỉ mở khi AI Platform của Tổ chức bật EDITION=edu (GET /api/edu/info); không bật => về trang chủ.
 // Quyền chi tiết (xem danh mục, quản trị) vẫn do AI Platform kiểm tra ở từng API /api/edu/*.
@@ -174,10 +181,14 @@ export default function AppRoutes() {
         }
       />
 
+      {/* 9. Bản DGX Spark: trang Quản trị AI Platform của Quản trị viên (AI Platform vẫn kiểm tra quyền ở từng API) */}
+      {DGX && <Route path="/admin" element={<AdminRoute><AdminHome /></AdminRoute>} />}
+
       {/* Rẽ nhánh dự phòng: Mọi đường dẫn không hợp lệ đều chuyển hướng về trang chủ */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     <CompactTabBar />
+    {DGX && <DgxRail />}
     <StepUpHost />
     </CommProvider>
   );

@@ -83,6 +83,17 @@ jobs:
           G=$(cat out/glibc.txt); [ -n "$G" ] || { echo "Không đọc được glibc của chương trình"; exit 1; }
           [ "$(printf '%s\n' "$G" 2.35 | sort -V | tail -1)" = 2.35 ] || { echo "Chương trình cần glibc $G > 2.35"; exit 1; }
           (cd out && sha256sum *.AppImage *.deb | tee SHA256SUMS.txt)
+      # Bản riêng cho DGX Spark (src/dgx, tauri.dgx.conf.json): AI Platform trên chính máy này, chỉ ARM64, chỉ .deb
+      - name: Build .deb bản DGX Spark
+        if: matrix.arch == 'aarch64'
+        run: |
+          rm -rf src-tauri/target/release/bundle
+          npm run dgx:build
+          V=$(node -p 'require("./package.json").version')
+          mkdir -p out/dgx
+          cp src-tauri/target/release/bundle/deb/*.deb "out/dgx/iThunder-AI-Workspace-DGX-$V-Linux-arm64.deb"
+          (cd out/dgx && sha256sum *.deb | tee SHA256SUMS.txt)
+          rm -rf src-tauri/target/release/bundle
       - name: Máy chủ chẩn đoán
         run: |
           LAN_IP=$(hostname -I | awk '{print $1}')
@@ -127,6 +138,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: linux-aarch64
@@ -134,7 +146,7 @@ jobs:
       - name: Cài .deb và công cụ chạy thử
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ./pkg/*.deb xvfb imagemagick dbus-x11 gnome-keyring
+          sudo apt-get install -y -qq ./pkg/*.deb ./pkg/dgx/*.deb xvfb imagemagick dbus-x11 gnome-keyring
       - name: Mở .deb và AppImage, mỗi bản phải còn chạy sau 20 giây
         run: |
           mkdir -p shots
@@ -152,6 +164,10 @@ jobs:
           }
           try deb "$BIN"
           try appimage "$(ls "$PWD"/pkg/*.AppImage)"
+          # Bản DGX: AI Platform giả lập ở cổng 8088, ứng dụng phải tự tìm thấy
+          python3 scripts/native/apple/mock_gateway.py 8088 scripts/native/apple/fixtures.json 2> shots/mock.log &
+          try dgx /usr/bin/ai-workspace-dgx
+          grep -q 'GET /api/org/info' shots/mock.log || { echo "Bản DGX không gọi AI Platform trên máy này"; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

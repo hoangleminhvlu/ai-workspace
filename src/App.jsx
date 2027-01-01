@@ -27,6 +27,9 @@ import useOrgGateway from './auth/useOrgGateway';
 import useGatewayFeatures, { loadGatewayFeatures, OCR_IMAGE_EXTENSIONS } from './auth/useGatewayFeatures';
 import FaceIdScreen from './auth/FaceIdScreen';
 import { createDeviceProof } from './auth/deviceKey';
+import { DGX } from './dgx/edition';
+import DgxLoginScreen from './dgx/DgxLoginScreen';
+import { shouldOpenConsole } from './dgx/adminConsole';
 import useCompactUI, { setWorkspaceReady, COMPACT_SLASH_COMMANDS } from './mobile/compactUI';
 
 export default function App() {
@@ -312,6 +315,11 @@ export default function App() {
   });
   useEffect(() => { restoreSession(); }, [restoreSession]);
 
+  // Bản DGX Spark: Quản trị viên vừa đăng nhập vào thẳng trang Quản trị AI Platform; vai trò khác ở lại giao diện làm việc
+  useEffect(() => {
+    if (DGX && viewState === 'WORKSPACE' && !compact && shouldOpenConsole(userData.userRole)) navigate('/admin', { replace: true });
+  }, [viewState, compact, userData.userRole, navigate]);
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
@@ -400,7 +408,8 @@ export default function App() {
       wsRef.current = socket;
       // Ứng dụng Desktop / Mobile chứng minh khóa thiết bị trước khi quét; không được thì AI Platform kiểm tra người thật như Web
       deviceOkRef.current = false;
-      deviceProofRef.current = createDeviceProof(socket, clientKind(), (proven) => {
+      // Bản DGX Spark không trình khóa thiết bị: luôn kiểm tra người thật, không đòi mã qua Email
+      deviceProofRef.current = createDeviceProof(socket, DGX ? 'web' : clientKind(), (proven) => {
         deviceOkRef.current = proven;
         if (wsRef.current === socket && onOpenCallback) onOpenCallback();
       });
@@ -1231,6 +1240,15 @@ export default function App() {
     return <AppRecommendScreen orgInfo={orgInfo} onContinue={() => { dismissWebNotice(); setWebNotice(false); }} />;
   }
 
+  if (viewState === 'LOGIN' && DGX) {
+    return (
+      <DgxLoginScreen
+        errorMessage={errorMessage} handlePasscodeSubmit={handlePasscodeSubmit} isLoading={isLoading} joinOffer={joinOffer}
+        loadOrgInfo={loadOrgInfo} orgInfo={orgInfo} passcode={passcode} setErrorMessage={setErrorMessage}
+        setJoinOffer={setJoinOffer} setPasscode={setPasscode} setViewState={setViewState} />
+    );
+  }
+
   if (viewState === 'LOGIN') {
     return (
       <LoginScreen
@@ -1247,7 +1265,7 @@ export default function App() {
       <FaceIdScreen
         deviceConfirm={deviceConfirm} deviceConfirmBusy={deviceConfirmBusy} sendDeviceConfirm={sendDeviceConfirm} setDeviceConfirm={setDeviceConfirm}
         canvasRef={canvasRef} errorMessage={errorMessage} faceHint={faceHint} faceScanStopped={faceScanStopped}
-        clientKind={clientKind()} isFaceProcessing={isFaceProcessing} liveness={liveness} orgInfo={orgInfo} retryFaceScan={retryFaceScan} setErrorMessage={setErrorMessage} setFaceScanStopped={setFaceScanStopped}
+        clientKind={DGX ? 'web' : clientKind()} isFaceProcessing={isFaceProcessing} liveness={liveness} orgInfo={orgInfo} retryFaceScan={retryFaceScan} setErrorMessage={setErrorMessage} setFaceScanStopped={setFaceScanStopped}
         setViewState={setViewState} statusMessage={statusMessage} stopWebcamHardware={stopWebcamHardware} videoRef={videoRef} />
     );
   }

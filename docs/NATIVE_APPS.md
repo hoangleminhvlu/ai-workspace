@@ -19,6 +19,15 @@ Phiên bản lấy theo `package.json` (hiện `6.12.9`): Tauri đọc trực ti
 Các ứng dụng native là "ứng dụng máy trạm" (`isClientApp()` trong `src/services/api.js`): người dùng chọn AI Gateway
 trên trang Đăng nhập. Origin của từng ứng dụng đã nằm trong `CLIENT_APP_ORIGINS` của AI Platform (`config.py`):
 
+| Nơi làm việc | Giao thức tới AI Gateway |
+|---|---|
+| Ngay trên DGX Spark (bản DGX) | `http://localhost` |
+| LAN / WAN nội bộ (IP riêng, tên máy một nhãn, `.local`, `.lan`, `.internal`, `.corp`...) | `http://` hoặc `https://` |
+| Internet, Windows, Linux, Android | Secure Contact Points khi Tổ chức bật, không thì `https://` |
+| Internet, macOS, iOS | `https://` (chưa có Secure Contact Points) |
+
+`http://` tới địa chỉ Internet bị từ chối (`normalizeGatewayUrl`). Origin của từng ứng dụng:
+
 - Windows (Tauri): `http://tauri.localhost`
 - Android: `http://localhost` (`server.androidScheme = "http"` trong `capacitor.config.json`, để gọi được AI Gateway
   On-Premise `http://IP-nội-bộ` mà không vướng Mixed Content; `usesCleartextTraffic` đã bật)
@@ -144,6 +153,13 @@ Developer ID (`src-tauri/Entitlements.plist`: camera, micro, mạng) và notariz
   ngay trên DGX Spark để thử: `npm run linux:build`. CI cài và mở gói ARM64 trên Ubuntu 24.04 (nền của DGX OS), không có GPU.
   Trên ARM64 có driver NVIDIA, `linux_graphics` (`src-tauri/src/lib.rs`) đặt `WEBKIT_DISABLE_DMABUF_RENDERER=1` để tránh cửa
   sổ trắng; đặt sẵn biến này thì ứng dụng giữ giá trị của người dùng.
+- **Bản riêng cho DGX Spark** (`src/dgx/`, `.env.dgx`, `src-tauri/tauri.dgx.conf.json`): gói `i-thunder-ai-workspace-dgx`, lệnh
+  `ai-workspace-dgx`, cài song song được với bản thường. AI Platform cài trên chính máy này: ứng dụng dò `http://localhost` rồi
+  `http://localhost:8088`, không có ô nhập địa chỉ. Đăng nhập bằng PassCode rồi FaceID; không trình khóa thiết bị nên AI Platform
+  kiểm tra người thật mỗi lần quét và không đòi mã qua Email. Quản trị viên đăng nhập xong vào trang Quản trị AI Platform
+  (`/admin`) và có thanh quản trị ở mọi trang; "Làm việc" mở giao diện chung. Vai trò khác vào thẳng giao diện chung như trên các máy khác.
+  `npm run dgx:dev` để phát triển, `npm run dgx:build` (trên máy ARM64) để đóng gói .deb; CI đưa gói vào `dgx/` của artifact
+  `linux-aarch64`. DGX Spark không có camera sẵn: cần camera USB cho FaceID.
 - Thư viện build (sudo): `libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf file`.
   Người dùng cuối: gói .deb tự kéo `libwebkit2gtk-4.1-0`; AppImage cần `libfuse2` (Ubuntu 24.04: `libfuse2t64`).
 

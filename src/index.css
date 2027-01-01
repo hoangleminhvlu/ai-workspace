@@ -52,6 +52,11 @@ html.compact-ui {
   --tabbar-h: calc(3.5rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* Bản DGX Spark: thanh điều hướng hẹp bên trái (src/dgx/DgxRail.jsx bật class này), các trang w-screen chừa chỗ */
+:root { --rail-w: 5.25rem; }
+html.dgx-ui #root { padding-left: var(--rail-w); }
+html.dgx-ui #root .w-screen { width: calc(100vw - var(--rail-w)); }
+
 /* Tailwind v4 mặc định cho `dark:` theo hệ điều hành; ép theo class `.dark` trên <html> do App.jsx điều khiển */
 @custom-variant dark (&:where(.dark, .dark *));
 

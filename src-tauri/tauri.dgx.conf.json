@@ -1,0 +1,25 @@
+{
+  "productName": "iThunder AI Workspace DGX",
+  "mainBinaryName": "ai-workspace-dgx",
+  "identifier": "vn.aitech.aiworkspace.dgx",
+  "build": {
+    "beforeBuildCommand": "npm run build:dgx"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "iThunder AI OS",
+        "width": 1366,
+        "height": 860,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true,
+        "maximized": true
+      }
+    ]
+  },
+  "bundle": {
+    "shortDescription": "iThunder AI OS trên DGX Spark",
+    "longDescription": "Giao diện quản trị và sử dụng iThunder AI OS trên NVIDIA DGX Spark, kết nối AI Platform cài trên chính máy này."
+  }
+}

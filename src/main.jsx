@@ -11,7 +11,8 @@ import { webAppClosed } from './auth/appDownload';
 import './index.css';
 import { initZoom } from './services/appZoom';
 import { initExternalLinks } from './services/externalLinks';
-import { isClientApp } from './services/api';
+import { isClientApp, resolveLocalGateway } from './services/api';
+import { DGX } from './dgx/edition';
 import { initSecureChannel } from './auth/secureChannel';
 
 // Ứng dụng Windows: áp dụng mức phóng to đã lưu, phím tắt Ctrl + / Ctrl - / Ctrl 0
@@ -21,7 +22,7 @@ initExternalLinks();
 
 // Ứng dụng máy trạm (Windows, Android, iOS): bỏ menu chuột phải mặc định của WebView (sao chép liên kết, tải lại...) ngoài các
 // ô nhập liệu; công cụ gỡ lỗi đã tắt ở bản phát hành (Tauri release, Capacitor webContentsDebuggingEnabled=false)
-if (isClientApp() && !window.location.port) {
+if ((DGX || isClientApp()) && !window.location.port) {
   window.addEventListener('contextmenu', (e) => {
     const el = e.target;
     if (el instanceof Element && el.closest('input, textarea, [contenteditable="true"]')) return;
@@ -46,4 +47,6 @@ const render = () => ReactDOM.createRoot(document.getElementById('root')).render
 );
 
 // Ứng dụng Windows: mở kết nối bảo mật qua Contact Point trước (chờ tối đa 4 giây); nơi khác vẽ ngay
-initSecureChannel().catch(() => {}).finally(render);
+// Bản DGX Spark: biết địa chỉ AI Platform trên máy này trước khi khôi phục phiên (chờ tối đa 3 giây)
+const prepare = DGX ? Promise.race([resolveLocalGateway(), new Promise(done => setTimeout(done, 3000))]) : initSecureChannel();
+prepare.catch(() => {}).finally(render);

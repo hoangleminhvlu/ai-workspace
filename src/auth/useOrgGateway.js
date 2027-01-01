@@ -2,7 +2,8 @@
 // Tách từ App.jsx. onGatewayChange(): App đặt lại trạng thái đăng nhập gắn với AI Gateway cũ khi người dùng đổi AI Gateway.
 // Trả setOrgInfo để App bổ sung Tổ chức từ /api/auth/me khi AI Gateway chưa phản hồi /api/org/info.
 import { useEffect, useRef, useState } from 'react';
-import iThunderAPI, { gatewayAPI } from '../services/api';
+import iThunderAPI, { gatewayAPI, resolveLocalGateway } from '../services/api';
+import { DGX } from '../dgx/edition';
 import { startChannel } from '../services/channelState';
 import useLatestCallback from '../hooks/useLatestCallback';
 import { ORG_LOADING, CLIENT_APP } from './gatewayUtils';
@@ -16,7 +17,7 @@ export default function useOrgGateway({ onGatewayChange }) {
   const loadOrgInfo = async ({ fresh = false } = {}) => {
     const request = ++orgRequestRef.current;   // chỉ nhận kết quả của lần đọc mới nhất (đổi AI Gateway liên tiếp)
     setOrgInfo(prev => (!fresh && prev.status === 'ok' ? prev : ORG_LOADING));
-    const res = await iThunderAPI.getOrgInfo();
+    const res = DGX ? await resolveLocalGateway() : await iThunderAPI.getOrgInfo();
     if (request !== orgRequestRef.current) return false;
     if (res?.status === 'SUCCESS' && res.org_id) {
       setOrgInfo({

@@ -4,6 +4,7 @@
  * Version 6.09.27
  */
 import { channelFetch, channelUrl } from "./channelState";
+import { DGX, LOCAL_GATEWAYS } from "../dgx/edition.js";
 
 // ── AI Gateway mà AI Workspace kết nối ───────────────────────────────────────────────────────────────────────────
 // 1. Web (https://<tên miền của Tổ chức>): AI Gateway là CHÍNH TÊN MIỀN đang mở AI Workspace — nginx của mỗi Tổ chức
@@ -11,6 +12,7 @@ import { channelFetch, channelUrl } from "./channelState";
 // 2. Ứng dụng máy trạm (AI Workspace mở tại http://localhost trên máy Desktop, ứng dụng Desktop Tauri/Electron, Mobile
 //    Capacitor): không có tên miền của Tổ chức, người dùng TỰ NHẬP địa chỉ AI Gateway do Quản trị viên cung cấp ngay trên
 //    trang Đăng nhập — On-Premise (http, IP/tên máy nội bộ) hoặc On-Clouds (https qua Internet); không có danh sách sẵn.
+//    (Bản DGX Spark: luôn là AI Platform trên chính máy này, src/dgx/edition.js.)
 //    Địa chỉ chỉ được GHI NHỚ khi đăng nhập thành công (gatewayAPI.commit); trước đó là "AI Gateway ứng viên" trong bộ nhớ.
 // 3. API_GATEWAY_URL trong window.TARA_CONFIG (index.html): cố định một AI Gateway, không cho chọn.
 const GATEWAY_KEY = "tara_gateway";
@@ -20,7 +22,8 @@ let candidateGateway = "";
 
 const trimUrl = (url) => String(url || "").trim().replace(/\/+$/, "");
 const readStorage = (key) => { try { return localStorage.getItem(key) || ""; } catch { return ""; } };
-const fixedGateway = () => trimUrl(window.TARA_CONFIG?.API_GATEWAY_URL);
+let localGateway = LOCAL_GATEWAYS[0];     // bản DGX Spark: địa chỉ của máy này đã phản hồi (resolveLocalGateway)
+const fixedGateway = () => (DGX ? localGateway : trimUrl(window.TARA_CONFIG?.API_GATEWAY_URL));
 
 // AI Workspace chạy như ứng dụng máy trạm (không do AI Gateway của Tổ chức phục vụ) => cần chọn AI Gateway
 export const isClientApp = () => {
@@ -91,7 +94,7 @@ export const getGatewayConfig = () => {
   httpUrl = trimUrl(httpUrl);
   const gateway = httpUrl;
   httpUrl = (!fixed && channelUrl(gateway)) || gateway;
-  const wsUrl = trimUrl((fixed && config.WS_GATEWAY_URL) || httpUrl.replace(/^http/, "ws"));
+  const wsUrl = trimUrl((fixed && !DGX && config.WS_GATEWAY_URL) || httpUrl.replace(/^http/, "ws"));
   return { gateway, httpUrl, wsUrl };
 };
 
@@ -106,6 +109,13 @@ export const gatewayAPI = {
   // Địa chỉ đang dùng; '' khi ứng dụng máy trạm chưa chọn AI Gateway
   current: () => getGatewayConfig().gateway,
   saved: () => readStorage(GATEWAY_KEY),
+  // Chế độ truy cập do Tổ chức đặt: { mode: parallel | enhanced | closed }; null khi AI Platform chưa có API này
+  getPolicy: async () => {
+    try {
+      const response = await authFetch(`${gatewayUrl()}/api/gateway/policy`, { headers: getAuthHeaders() });
+      return response.ok ? await response.json() : null;
+    } catch { return null; }
+  },
   // Thứ tự tự dò khi chưa ghi nhớ: chỉ chính địa chỉ đang mở khi đó có thể là AI Gateway (dev proxy của Vite). Ứng dụng
   // Desktop / Mobile không có danh sách AI Gateway sẵn: người dùng tự nhập địa chỉ do Quản trị viên của Tổ chức cung cấp.
   discoveryOrder: () => (pageMayBeGateway() ? [window.location.origin] : []),
@@ -1103,6 +1113,16 @@ export const commAPI = {
       return { status: "FAIL", detail: "Không thể kết nối AI Gateway. Hãy thử lại!" };
     }
   }
+};
+
+// Bản DGX Spark: dò AI Gateway rồi AI Platform trên chính máy này, trả thông tin Tổ chức như getOrgInfo
+export const resolveLocalGateway = async () => {
+  let res;
+  for (const url of LOCAL_GATEWAYS) {
+    res = await iThunderAPI.getOrgInfo(url);
+    if (res?.status === "SUCCESS") { localGateway = url; break; }
+  }
+  return res;
 };
 
 /**
